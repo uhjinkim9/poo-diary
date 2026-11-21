@@ -100,8 +100,8 @@ export class ReminderService {
   private diff(from: string, to: string) { return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000); }
 
   async runScheduledReminders(now = new Date()) {
-    if (!this.enabled || new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }).format(now) !== "8") return { menstrual: 0, bowel: 0 };
-    const today = this.koreaDate(now); let menstrual = 0; let bowel = 0;
+    if (!this.enabled || new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }).format(now) !== "8") return { menstrual: 0, fertility: 0, bowel: 0 };
+    const today = this.koreaDate(now); let menstrual = 0; let fertility = 0; let bowel = 0;
     const settings = await this.settings.find({ where: [{ menstrualEnabled: true }, { bowelCheerEnabled: true }] });
     for (const setting of settings) {
       const principal: AuthPrincipal = setting.mercuryUserId ? { kind: "mercury", mercuryUserId: setting.mercuryUserId } : { kind: "legacy", legacyDeviceUserId: setting.userId! };
@@ -112,12 +112,25 @@ export class ReminderService {
       const average = intervals.length ? Math.round(intervals.reduce((sum, days) => sum + days, 0) / intervals.length) : null;
       const latest = cycles.at(-1); if (!latest || !average) continue;
       const expected = this.add(latest.startedAt, average); const remaining = this.diff(today, expected);
-      if (![7, 3, 0].includes(remaining)) continue;
-      const label = remaining === 0 ? "오늘" : `${remaining}일 전`;
-      const sent = await this.send(principal, "menstrual", "🌷 생리 예정 알림", `평균 주기 기준 다음 생리 예정일이 ${label}이에요. (${expected.replace(/-/g, ".")})`, `menstrual:${setting.id}:${expected}:${remaining}`);
-      menstrual += Number(sent.sent);
+      if ([7, 3, 0].includes(remaining)) {
+        const label = remaining === 0 ? "오늘" : `${remaining}일 전`;
+        const sent = await this.send(principal, "menstrual", "🌷 생리 예정 알림", `평균 주기 기준 다음 생리 예정일이 ${label}이에요. (${expected.replace(/-/g, ".")})`, `menstrual:${setting.id}:${expected}:${remaining}`);
+        menstrual += Number(sent.sent);
+      }
+
+      // 배란일은 다음 생리 예상일 14일 전, 가임기는 배란일 포함 직전 5일로 계산한다.
+      const ovulation = this.add(expected, -14);
+      const fertileStart = this.add(ovulation, -5);
+      if (today === fertileStart) {
+        const sent = await this.send(principal, "fertile-start", "🌿 가임기 시작 추정", `평균 주기 기준 가임기가 시작되는 날이에요. 배란일은 ${ovulation.replace(/-/g, ".")} 전후로 예상돼요.`, `fertile-start:${setting.id}:${expected}`);
+        fertility += Number(sent.sent);
+      }
+      if (today === ovulation) {
+        const sent = await this.send(principal, "ovulation", "✨ 배란일 추정", "평균 주기 기준 오늘은 배란일 전후로 예상돼요. 몸의 변화는 개인차가 커요.", `ovulation:${setting.id}:${expected}`);
+        fertility += Number(sent.sent);
+      }
     }
-    this.logger.log(`Discord reminders complete: menstrual=${menstrual}, bowel=${bowel}`);
-    return { menstrual, bowel };
+    this.logger.log(`Discord reminders complete: menstrual=${menstrual}, fertility=${fertility}, bowel=${bowel}`);
+    return { menstrual, fertility, bowel };
   }
 }
