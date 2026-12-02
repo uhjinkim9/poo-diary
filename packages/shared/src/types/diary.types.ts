@@ -155,9 +155,8 @@ export interface WeeklyStats {
 }
 
 export type WorkoutKind = "strength" | "climbing" | "other";
-export type StrengthPerson = "어진" | "민주";
 export type BodyPart = "가슴" | "어깨" | "등" | "엉덩이" | "허벅지";
-export interface StrengthSet { id?: string; person: StrengthPerson; exercise: string; setNumber: number; weightKg?: number | null; reps: number; }
+export interface StrengthSet { id?: string; exercise: string; setNumber: number; weightKg?: number | null; reps: number; }
 export interface ClimbingResult { id?: string; level: number; successCount: number; }
 export interface WorkoutSession { id: string; workoutDate: string; kind: WorkoutKind; bodyParts: BodyPart[]; note?: string; strengthSets: StrengthSet[]; climbingResults: ClimbingResult[]; createdAt: string; updatedAt: string; }
 export interface SaveWorkoutDayDto { sessions: Array<{ kind: WorkoutKind; bodyParts?: BodyPart[]; note?: string; strengthSets?: StrengthSet[]; climbingResults?: ClimbingResult[]; }>; }

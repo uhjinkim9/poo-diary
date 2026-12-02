@@ -2,36 +2,53 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 const NAV_ITEMS = [
   { href: "/", label: "홈", icon: "🏠" },
   { href: "/diary", label: "기록", icon: "📋" },
-  { href: "/diary/new", label: "", icon: "💩" },
+  { href: "#record", label: "", icon: "➕" },
   { href: "/stats", label: "분석", icon: "📊" },
   { href: "/cycle", label: "주기", icon: "🌙" },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
+  const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false);
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+  }).format(new Date());
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-t border-amber-100 pb-safe">
       <div className="max-w-md mx-auto flex items-end justify-around px-2 h-16">
         {NAV_ITEMS.map((item) => {
-          const isRecord = item.href === "/diary/new";
+          const isRecord = item.href === "#record";
           const isActive = pathname === item.href;
 
           if (isRecord) {
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex flex-col items-center -mt-5"
-              >
-                <span className="w-14 h-14 bg-amber-800 rounded-full flex items-center justify-center text-2xl shadow-lg shadow-amber-800/30 active:scale-90 transition-transform">
+              <div key={item.href} className="relative flex flex-col items-center -mt-5">
+                {isQuickMenuOpen && (
+                  <div className="absolute bottom-16 left-1/2 flex -translate-x-1/2 items-end gap-2 whitespace-nowrap">
+                    <Link href="/diary/new" onClick={() => setIsQuickMenuOpen(false)} aria-label="배변 기록" className="group flex flex-col items-center gap-1">
+                      <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-amber-100 transition-transform group-active:scale-90">💩</span>
+                      <span className="rounded-full bg-amber-800 px-2 py-1 text-[10px] font-bold text-white shadow">배변</span>
+                    </Link>
+                    <Link href={`/day/${today}`} onClick={() => setIsQuickMenuOpen(false)} aria-label="운동 기록" className="group flex flex-col items-center gap-1">
+                      <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-violet-100 transition-transform group-active:scale-90">💪</span>
+                      <span className="rounded-full bg-violet-700 px-2 py-1 text-[10px] font-bold text-white shadow">운동</span>
+                    </Link>
+                    <Link href="/food" onClick={() => setIsQuickMenuOpen(false)} aria-label="식단 기록" className="group flex flex-col items-center gap-1">
+                      <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-emerald-100 transition-transform group-active:scale-90">🍽️</span>
+                      <span className="rounded-full bg-emerald-700 px-2 py-1 text-[10px] font-bold text-white shadow">식단</span>
+                    </Link>
+                  </div>
+                )}
+                <button type="button" onClick={() => setIsQuickMenuOpen((open) => !open)} aria-label={isQuickMenuOpen ? "기록 메뉴 닫기" : "빠른 기록 메뉴 열기"} aria-expanded={isQuickMenuOpen} className="w-14 h-14 bg-amber-800 rounded-full flex items-center justify-center text-2xl shadow-lg shadow-amber-800/30 active:scale-90 transition-transform">
                   {item.icon}
-                </span>
-              </Link>
+                </button>
+              </div>
             );
           }
 
