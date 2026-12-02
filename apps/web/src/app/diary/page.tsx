@@ -4,6 +4,8 @@ import React from "react";
 import { useDiaryList } from "@/hooks/useDiary";
 import type { DiaryEntry, StoolColor } from "@poo-diary/shared";
 import Link from "next/link";
+import { useMemo, useState } from "react";
+import { useWorkouts } from "@/hooks/useWorkout";
 
 const COLOR_SWATCHES: Record<StoolColor, string> = {
   brown: "#8B4513",
@@ -81,6 +83,10 @@ function EntryCard({ entry }: { entry: DiaryEntry }) {
 
 export default function DiaryListPage() {
   const { data: entries, isLoading, isError } = useDiaryList();
+  const { data: workouts = [] } = useWorkouts();
+  const [cursor, setCursor] = useState(() => new Date());
+  const calendar = useMemo(() => { const year = cursor.getFullYear(); const month = cursor.getMonth(); const offset = new Date(year, month, 1).getDay(); const count = new Date(year, month + 1, 0).getDate(); return { year, month, cells: Array.from({ length: offset + count }, (_, index) => index < offset ? null : `${year}-${String(month + 1).padStart(2, "0")}-${String(index - offset + 1).padStart(2, "0")}`) }; }, [cursor]);
+  const datesWithEntries = new Set([...(entries ?? []).map((entry) => new Date(entry.recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" })), ...workouts.map((workout) => workout.workoutDate)]);
 
   return (
     <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
@@ -95,6 +101,7 @@ export default function DiaryListPage() {
           + 기록
         </Link>
       </header>
+      <section className="card mb-5 p-4"><div className="mb-3 flex items-center justify-between"><button onClick={() => setCursor((value) => new Date(value.getFullYear(), value.getMonth() - 1, 1))} className="px-2 text-xl">‹</button><h2 className="font-black text-amber-900">{calendar.year}년 {calendar.month + 1}월</h2><button onClick={() => setCursor((value) => new Date(value.getFullYear(), value.getMonth() + 1, 1))} className="px-2 text-xl">›</button></div><div className="grid grid-cols-7 text-center text-[10px] font-bold text-gray-400">{"일월화수목금토".split("").map((day) => <span key={day}>{day}</span>)}</div><div className="mt-2 grid grid-cols-7 gap-y-1">{calendar.cells.map((date, index) => date ? <Link key={date} href={`/day/${date}`} className={`mx-auto grid h-9 w-9 place-items-center rounded-full text-xs ${datesWithEntries.has(date) ? "bg-amber-100 font-black text-amber-900" : "text-gray-600"}`}>{date.slice(-2).replace(/^0/, "")}</Link> : <span key={index} />)}</div><p className="mt-3 text-center text-[10px] text-gray-400">날짜를 누르면 식단 · 배변 · 운동 기록을 함께 볼 수 있어요.</p></section>
 
       {isLoading && (
         <div className="flex flex-col items-center gap-3 mt-24 text-amber-600">

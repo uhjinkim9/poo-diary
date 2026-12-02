@@ -3,10 +3,11 @@
 import { DiaryForm } from "@/components/DiaryForm";
 import { useCreateDiary } from "@/hooks/useDiary";
 import { useCycles } from "@/hooks/useCycle";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 export default function NewDiaryPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { mutate: createDiary, isPending } = useCreateDiary();
   const { data: menstrualCycles = [] } = useCycles();
 
@@ -27,6 +28,7 @@ export default function NewDiaryPage() {
       </header>
 
       <DiaryForm
+        initialValue={searchParams.get("date") ? { bristolType: 4, color: "brown", hasPain: false, foods: [], recordedAt: `${searchParams.get("date")}T12:00:00+09:00` } : undefined}
         menstrualCycles={menstrualCycles}
         allowRecordedAtEdit
         isPending={isPending}

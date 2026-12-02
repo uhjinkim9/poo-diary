@@ -9,6 +9,8 @@ import { DailyBowelStatusEntity } from "./diary/daily-bowel-status.entity";
 import { MenstrualCycleEntity } from "./cycle/menstrual-cycle.entity";
 import { CycleModule } from "./cycle/cycle.module";
 import { ReminderModule } from "./reminders/reminder.module";
+import { WorkoutModule } from "./workout/workout.module";
+import { ClimbingResultEntity, StrengthSetEntity, WorkoutSessionEntity } from "./workout/workout.entities";
 import { DiscordReminderDeliveryEntity, DiscordReminderSettingEntity } from "./reminders/reminder.entities";
 import { AuthModule } from "./auth/auth.module";
 import {
@@ -25,6 +27,7 @@ import { AddBowelExperienceAndDailyStatus1790208000000 } from "./migrations/1790
 import { AddMenstrualCycles1790294400000 } from "./migrations/1790294400000-add-menstrual-cycles";
 import { AddPushNotifications1790380800000 } from "./migrations/1790380800000-add-push-notifications";
 import { ReplacePushWithDiscordReminders1790467200000 } from "./migrations/1790467200000-replace-push-with-discord-reminders";
+import { AddWorkoutRecords1790553600000 } from "./migrations/1790553600000-add-workout-records";
 
 @Module({
   imports: [
@@ -44,6 +47,9 @@ import { ReplacePushWithDiscordReminders1790467200000 } from "./migrations/17904
           MenstrualCycleEntity,
           DiscordReminderSettingEntity,
           DiscordReminderDeliveryEntity,
+          WorkoutSessionEntity,
+          StrengthSetEntity,
+          ClimbingResultEntity,
           LegacyDeviceUserEntity,
           MercuryUserEntity,
           AccountLinkEntity,
@@ -58,6 +64,7 @@ import { ReplacePushWithDiscordReminders1790467200000 } from "./migrations/17904
           AddMenstrualCycles1790294400000,
           AddPushNotifications1790380800000,
           ReplacePushWithDiscordReminders1790467200000,
+          AddWorkoutRecords1790553600000,
         ],
         migrationsRun:
           config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
@@ -74,6 +81,7 @@ import { ReplacePushWithDiscordReminders1790467200000 } from "./migrations/17904
     DiaryModule,
     CycleModule,
     ReminderModule,
+    WorkoutModule,
   ],
   controllers: [AppController],
   providers: [AppService],
