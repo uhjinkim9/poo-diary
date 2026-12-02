@@ -4,8 +4,17 @@ import { DiaryForm } from "@/components/DiaryForm";
 import { useCreateDiary } from "@/hooks/useDiary";
 import { useCycles } from "@/hooks/useCycle";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 export default function NewDiaryPage() {
+  return (
+    <Suspense fallback={<main className="min-h-[100dvh] p-5 max-w-md mx-auto" />}>
+      <NewDiaryContent />
+    </Suspense>
+  );
+}
+
+function NewDiaryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { mutate: createDiary, isPending } = useCreateDiary();
