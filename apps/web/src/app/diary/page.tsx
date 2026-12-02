@@ -2,9 +2,9 @@
 
 import React from "react";
 import { useDiaryList } from "@/hooks/useDiary";
-import type { DiaryEntry, StoolColor } from "@poo-diary/shared";
+import type { DiaryEntry, StoolColor, WorkoutSession } from "@poo-diary/shared";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useWorkouts } from "@/hooks/useWorkout";
 
 const COLOR_SWATCHES: Record<StoolColor, string> = {
@@ -81,12 +81,23 @@ function EntryCard({ entry }: { entry: DiaryEntry }) {
   );
 }
 
+function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
+  const strength = workouts.find((workout) => workout.kind === "strength");
+  const climbing = workouts.find((workout) => workout.kind === "climbing");
+  const other = workouts.find((workout) => workout.kind === "other");
+  const exercises = strength ? [...new Set(strength.strengthSets.map((set) => set.exercise))] : [];
+  const climbed = climbing?.climbingResults.filter((result) => result.successCount > 0) ?? [];
+  return <li><div className="card border border-violet-100 bg-violet-50/40 p-4"><div className="flex items-center justify-between gap-2"><span className="text-base font-bold text-violet-950">💪 운동 기록</span><Link href={`/day/${workouts[0].workoutDate}`} className="rounded-full border border-violet-200 px-2 py-0.5 text-xs text-violet-700">수정</Link></div>{strength && <p className="mt-2 text-xs text-violet-900">🏋️ {strength.bodyParts.join(" · ") || "헬스"}{exercises.length ? ` · ${exercises.join(", ")}` : ""}{strength.strengthSets.length ? ` · ${strength.strengthSets.length}세트` : ""}</p>}{climbed.length > 0 && <p className="mt-1 text-xs text-violet-900">🧗 {climbed.map((result) => `L${result.level} ${result.successCount}회`).join(" · ")}</p>}{other?.note && <p className="mt-1 text-xs text-gray-500">📝 {other.note}</p>}</div></li>;
+}
+
 export default function DiaryListPage() {
   const { data: entries, isLoading, isError } = useDiaryList();
   const { data: workouts = [] } = useWorkouts();
-  const [cursor, setCursor] = useState(() => new Date());
-  const calendar = useMemo(() => { const year = cursor.getFullYear(); const month = cursor.getMonth(); const offset = new Date(year, month, 1).getDay(); const count = new Date(year, month + 1, 0).getDate(); return { year, month, cells: Array.from({ length: offset + count }, (_, index) => index < offset ? null : `${year}-${String(month + 1).padStart(2, "0")}-${String(index - offset + 1).padStart(2, "0")}`) }; }, [cursor]);
-  const datesWithEntries = new Set([...(entries ?? []).map((entry) => new Date(entry.recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" })), ...workouts.map((workout) => workout.workoutDate)]);
+  const groupedDates = useMemo(() => {
+    const keyOf = (recordedAt: string) => new Date(recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+    const dates = new Set([...(entries ?? []).map((entry) => keyOf(entry.recordedAt)), ...workouts.map((workout) => workout.workoutDate)]);
+    return [...dates].sort((a, b) => b.localeCompare(a)).map((date) => ({ date, entries: (entries ?? []).filter((entry) => keyOf(entry.recordedAt) === date), workouts: workouts.filter((workout) => workout.workoutDate === date) }));
+  }, [entries, workouts]);
 
   return (
     <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
@@ -101,8 +112,6 @@ export default function DiaryListPage() {
           + 기록
         </Link>
       </header>
-      <section className="card mb-5 p-4"><div className="mb-3 flex items-center justify-between"><button onClick={() => setCursor((value) => new Date(value.getFullYear(), value.getMonth() - 1, 1))} className="px-2 text-xl">‹</button><h2 className="font-black text-amber-900">{calendar.year}년 {calendar.month + 1}월</h2><button onClick={() => setCursor((value) => new Date(value.getFullYear(), value.getMonth() + 1, 1))} className="px-2 text-xl">›</button></div><div className="grid grid-cols-7 text-center text-[10px] font-bold text-gray-400">{"일월화수목금토".split("").map((day) => <span key={day}>{day}</span>)}</div><div className="mt-2 grid grid-cols-7 gap-y-1">{calendar.cells.map((date, index) => date ? <Link key={date} href={`/day/${date}`} className={`mx-auto grid h-9 w-9 place-items-center rounded-full text-xs ${datesWithEntries.has(date) ? "bg-amber-100 font-black text-amber-900" : "text-gray-600"}`}>{date.slice(-2).replace(/^0/, "")}</Link> : <span key={index} />)}</div><p className="mt-3 text-center text-[10px] text-gray-400">날짜를 누르면 식단 · 배변 · 운동 기록을 함께 볼 수 있어요.</p></section>
-
       {isLoading && (
         <div className="flex flex-col items-center gap-3 mt-24 text-amber-600">
           <span className="text-4xl animate-bounce">💩</span>
@@ -117,7 +126,7 @@ export default function DiaryListPage() {
         </div>
       )}
 
-      {!isLoading && !isError && entries?.length === 0 && (
+      {!isLoading && !isError && groupedDates.length === 0 && (
         <div className="flex flex-col items-center gap-3 mt-24 text-amber-600">
           <span className="text-5xl">💩</span>
           <p className="font-semibold">첫 기록을 남겨보세요!</p>
@@ -127,50 +136,13 @@ export default function DiaryListPage() {
         </div>
       )}
 
-      {!isLoading && !isError && entries && entries.length > 0 && (
+      {!isLoading && !isError && groupedDates.length > 0 && (
         <>
           <p className="text-xs text-amber-500 mb-3">
-            총 {entries.length}개의 기록
+            배변 {entries?.length ?? 0}개 · 운동 {workouts.length}개
           </p>
           <ul className="flex flex-col gap-3">
-            {entries.reduce<React.ReactNode[]>((acc, entry, i) => {
-              const date = new Date(entry.recordedAt).toLocaleDateString(
-                "ko-KR",
-                {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                },
-              );
-              const prevDate =
-                i > 0
-                  ? new Date(entries[i - 1].recordedAt).toLocaleDateString(
-                      "ko-KR",
-                      {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      },
-                    )
-                  : null;
-
-              if (date !== prevDate) {
-                acc.push(
-                  <li
-                    key={`sep-${date}`}
-                    className="flex items-center gap-3 py-1"
-                  >
-                    <span className="flex-1 h-px bg-amber-100" />
-                    <span className="text-[11px] font-semibold text-amber-400 whitespace-nowrap">
-                      {date}
-                    </span>
-                    <span className="flex-1 h-px bg-amber-100" />
-                  </li>,
-                );
-              }
-              acc.push(<EntryCard key={entry.id} entry={entry} />);
-              return acc;
-            }, [])}
+            {groupedDates.map((group) => <React.Fragment key={group.date}><li className="flex items-center gap-3 py-1"><span className="flex-1 h-px bg-amber-100" /><span className="text-[11px] font-semibold text-amber-400 whitespace-nowrap">{new Date(`${group.date}T12:00:00`).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" })}</span><span className="flex-1 h-px bg-amber-100" /></li>{group.entries.map((entry) => <EntryCard key={entry.id} entry={entry} />)}{group.workouts.length > 0 && <WorkoutSummaryCard workouts={group.workouts} />}</React.Fragment>)}
           </ul>
         </>
       )}

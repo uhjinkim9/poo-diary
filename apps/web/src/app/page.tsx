@@ -1,10 +1,7 @@
 "use client";
 
-import {
-  useDailyBowelStatuses,
-  useDiaryList,
-  useSetNoBowelMovement,
-} from "@/hooks/useDiary";
+import { useDiaryList } from "@/hooks/useDiary";
+import { useWorkouts } from "@/hooks/useWorkout";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -54,34 +51,24 @@ function calcBestStreak(recordedDates: string[]): number {
   return best;
 }
 
-function localDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 export default function HomePage() {
   const { data: entries = [] } = useDiaryList();
-  const { data: dailyStatuses = [] } = useDailyBowelStatuses();
-  const { mutate: setNoBowelMovement, isPending: isSettingNoBowel } =
-    useSetNoBowelMovement();
-  const [noBowelError, setNoBowelError] = useState(false);
+  const { data: workouts = [] } = useWorkouts();
+  const [cursor, setCursor] = useState(() => new Date());
   const lv = calcLevel(entries.length);
   const bestStreak = calcBestStreak(entries.map((entry) => entry.recordedAt));
   const tip = TIPS[new Date().getDate() % TIPS.length];
-  const today = localDateKey(new Date());
-  const hasNoBowelMovement = dailyStatuses.some(
-    (status) => status.date === today && status.noBowelMovement,
-  );
-
-  function toggleNoBowelMovement() {
-    setNoBowelError(false);
-    setNoBowelMovement(
-      { date: today, noBowelMovement: !hasNoBowelMovement },
-      { onError: () => setNoBowelError(true) },
-    );
-  }
+  const calendar = (() => {
+    const year = cursor.getFullYear();
+    const month = cursor.getMonth();
+    const offset = new Date(year, month, 1).getDay();
+    const count = new Date(year, month + 1, 0).getDate();
+    return { year, month, cells: Array.from({ length: offset + count }, (_, index) => index < offset ? null : `${year}-${String(month + 1).padStart(2, "0")}-${String(index - offset + 1).padStart(2, "0")}`) };
+  })();
+  const datesWithEntries = new Set([
+    ...entries.map((entry) => new Date(entry.recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" })),
+    ...workouts.map((workout) => workout.workoutDate),
+  ]);
 
   return (
     <main className="min-h-[100dvh] flex flex-col p-5 max-w-md mx-auto">
@@ -112,37 +99,16 @@ export default function HomePage() {
         <p className="text-sm text-amber-800">{tip}</p>
       </div>
 
-      {/* 메인 CTA */}
-      <Link
-        href="/diary/new"
-        className="btn-primary w-full py-5 text-center text-xl mb-4 block"
-      >
-        기록하기 💩
-      </Link>
-
-      <div className="mb-6">
-        <button
-          type="button"
-          disabled={isSettingNoBowel}
-          onClick={toggleNoBowelMovement}
-          className={`w-full rounded-2xl border py-3 text-sm font-bold transition-colors disabled:opacity-50 ${
-            hasNoBowelMovement
-              ? "border-sky-200 bg-sky-50 text-sky-700"
-              : "border-gray-200 bg-white text-gray-500"
-          }`}
-        >
-          {isSettingNoBowel
-            ? "저장하는 중..."
-            : hasNoBowelMovement
-              ? "오늘 배변 없음을 기록했어요 · 취소하기"
-              : "오늘 배변 없었어요"}
-        </button>
-        {noBowelError && (
-          <p className="mt-2 text-center text-xs text-red-500">
-            오늘 배변 기록이 있으면 ‘배변 없음’으로 표시할 수 없어요.
-          </p>
-        )}
-      </div>
+      <section className="card mb-6 p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <button aria-label="이전 달" onClick={() => setCursor((value) => new Date(value.getFullYear(), value.getMonth() - 1, 1))} className="px-2 text-xl text-amber-900">‹</button>
+          <h2 className="font-black text-amber-900">{calendar.year}년 {calendar.month + 1}월</h2>
+          <button aria-label="다음 달" onClick={() => setCursor((value) => new Date(value.getFullYear(), value.getMonth() + 1, 1))} className="px-2 text-xl text-amber-900">›</button>
+        </div>
+        <div className="grid grid-cols-7 text-center text-[10px] font-bold text-gray-400">{"일월화수목금토".split("").map((day) => <span key={day}>{day}</span>)}</div>
+        <div className="mt-2 grid grid-cols-7 gap-y-1">{calendar.cells.map((date, index) => date ? <Link key={date} href={`/day/${date}`} className={`mx-auto grid h-9 w-9 place-items-center rounded-full text-xs ${datesWithEntries.has(date) ? "bg-amber-100 font-black text-amber-900" : "text-gray-600"}`}>{date.slice(-2).replace(/^0/, "")}</Link> : <span key={index} />)}</div>
+        <p className="mt-3 text-center text-[10px] text-gray-400">날짜를 누르면 배변 · 운동 · 식단 기록을 함께 볼 수 있어요.</p>
+      </section>
 
       {/* 퀘 이모지 그리드 */}
       <div className="grid grid-cols-3 gap-3 mb-6">
