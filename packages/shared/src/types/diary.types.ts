@@ -154,9 +154,10 @@ export interface WeeklyStats {
   painCount: number;
 }
 
-export type WorkoutKind = "strength" | "climbing" | "other";
+export type WorkoutKind = "strength" | "climbing" | "running" | "other";
 export type BodyPart = "가슴" | "어깨" | "등" | "엉덩이" | "허벅지";
 export interface StrengthSet { id?: string; exercise: string; setNumber: number; weightKg?: number | null; reps: number; }
 export interface ClimbingResult { id?: string; level: number; successCount: number; }
-export interface WorkoutSession { id: string; workoutDate: string; kind: WorkoutKind; bodyParts: BodyPart[]; note?: string; strengthSets: StrengthSet[]; climbingResults: ClimbingResult[]; createdAt: string; updatedAt: string; }
-export interface SaveWorkoutDayDto { sessions: Array<{ kind: WorkoutKind; bodyParts?: BodyPart[]; note?: string; strengthSets?: StrengthSet[]; climbingResults?: ClimbingResult[]; }>; }
+export interface RunningRecord { distanceKm?: number | null; pace?: string | null; cadence?: number | null; }
+export interface WorkoutSession { id: string; workoutDate: string; kind: WorkoutKind; bodyParts: BodyPart[]; note?: string; strengthSets: StrengthSet[]; climbingResults: ClimbingResult[]; running?: RunningRecord; createdAt: string; updatedAt: string; }
+export interface SaveWorkoutDayDto { sessions: Array<{ kind: WorkoutKind; bodyParts?: BodyPart[]; note?: string; strengthSets?: StrengthSet[]; climbingResults?: ClimbingResult[]; running?: RunningRecord; }>; }

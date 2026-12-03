@@ -84,10 +84,11 @@ function EntryCard({ entry }: { entry: DiaryEntry }) {
 function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
   const strength = workouts.find((workout) => workout.kind === "strength");
   const climbing = workouts.find((workout) => workout.kind === "climbing");
+  const running = workouts.find((workout) => workout.kind === "running");
   const other = workouts.find((workout) => workout.kind === "other");
   const exercises = strength ? [...new Set(strength.strengthSets.map((set) => set.exercise))] : [];
   const climbed = climbing?.climbingResults.filter((result) => result.successCount > 0) ?? [];
-  return <li><div className="card border border-violet-100 bg-violet-50/40 p-4"><div className="flex items-center justify-between gap-2"><span className="text-base font-bold text-violet-950">💪 운동 기록</span><Link href={`/day/${workouts[0].workoutDate}`} className="rounded-full border border-violet-200 px-2 py-0.5 text-xs text-violet-700">수정</Link></div>{strength && <p className="mt-2 text-xs text-violet-900">🏋️ {strength.bodyParts.join(" · ") || "헬스"}{exercises.length ? ` · ${exercises.join(", ")}` : ""}{strength.strengthSets.length ? ` · ${strength.strengthSets.length}세트` : ""}</p>}{climbed.length > 0 && <p className="mt-1 text-xs text-violet-900">🧗 {climbed.map((result) => `L${result.level} ${result.successCount}회`).join(" · ")}</p>}{other?.note && <p className="mt-1 text-xs text-gray-500">📝 {other.note}</p>}</div></li>;
+  return <li><div className="card border border-violet-100 bg-violet-50/40 p-4"><div className="flex items-center justify-between gap-2"><span className="text-base font-bold text-violet-950">💪 운동 기록</span><Link href={`/day/${workouts[0].workoutDate}?focus=workout`} className="rounded-full border border-violet-200 px-2 py-0.5 text-xs text-violet-700">수정</Link></div>{strength && <p className="mt-2 text-xs text-violet-900">🏋️ {strength.bodyParts.join(" · ") || "헬스"}{exercises.length ? ` · ${exercises.join(", ")}` : ""}{strength.strengthSets.length ? ` · ${strength.strengthSets.length}세트` : ""}</p>}{climbed.length > 0 && <p className="mt-1 text-xs text-violet-900">🧗 {climbed.map((result) => `L${result.level} ${result.successCount}회`).join(" · ")}</p>}{running && <p className="mt-1 text-xs text-violet-900">🏃 러닝{running.running?.distanceKm != null ? ` · ${running.running.distanceKm}km` : ""}{running.running?.pace ? ` · ${running.running.pace}/km` : ""}</p>}{other?.note && <p className="mt-1 text-xs text-gray-500">📝 {other.note}</p>}</div></li>;
 }
 
 export default function DiaryListPage() {

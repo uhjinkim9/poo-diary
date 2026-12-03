@@ -1,11 +1,13 @@
 "use client";
 
 import { useDailyBowelStatuses, useDiaryList } from "@/hooks/useDiary";
+import { useWorkouts } from "@/hooks/useWorkout";
 import { FOOD_TAG_META } from "@poo-diary/shared";
 import type { DiaryEntry, FoodTag } from "@poo-diary/shared";
 import { useMemo, useState } from "react";
 
 type PeriodType = "day" | "week" | "month" | "all";
+type StatsCategory = "bowel" | "workout" | "food";
 
 const PERIOD_LABELS: Record<PeriodType, string> = {
   day: "일간",
@@ -13,6 +15,14 @@ const PERIOD_LABELS: Record<PeriodType, string> = {
   month: "월간",
   all: "전체",
 };
+
+function CategoryTabs({ category, onChange }: { category: StatsCategory; onChange: (category: StatsCategory) => void }) {
+  return <div className="mb-4 flex gap-1 rounded-2xl bg-amber-100/60 p-1">{([ ["bowel", "💩 배변"], ["workout", "💪 운동"], ["food", "🍽️ 식단"] ] as const).map(([key, label]) => <button key={key} type="button" onClick={() => onChange(key)} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${category === key ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{label}</button>)}</div>;
+}
+
+function StatsTitle({ category, onCategoryChange }: { category: StatsCategory; onCategoryChange: (category: StatsCategory) => void }) {
+  return <><header className="pt-10 pb-4"><p className="text-xs font-medium text-amber-500 tracking-widest uppercase mb-1">Analytics</p><h1 className="text-3xl font-black text-amber-900">통계</h1></header><CategoryTabs category={category} onChange={onCategoryChange} /></>;
+}
 
 function startOfPeriod(type: Exclude<PeriodType, "all">, date: Date): Date {
   if (type === "day") {
@@ -733,6 +743,8 @@ function AnalysisView({ entries }: { entries: DiaryEntry[] }) {
 export default function StatsPage() {
   const { data: allEntries = [] } = useDiaryList();
   const { data: dailyStatuses = [] } = useDailyBowelStatuses();
+  const { data: allWorkouts = [] } = useWorkouts();
+  const [category, setCategory] = useState<StatsCategory>("bowel");
   const [periodType, setPeriodType] = useState<PeriodType>("week");
   const [cursor, setCursor] = useState(() => new Date());
 
@@ -766,15 +778,24 @@ export default function StatsPage() {
   const streak = calcStreak(allEntries);
   const foodCorrelations = calcFoodCorrelation(filtered);
   const topMenus = calcTopMenus(filtered);
+  const filteredWorkouts = useMemo(() => {
+    if (periodType === "all") return allWorkouts;
+    const { start, end } = getPeriodRange(periodType, cursor);
+    const startKey = dateKey(start);
+    const endKey = dateKey(new Date(end.getTime() - 1));
+    return allWorkouts.filter((workout) => workout.workoutDate >= startKey && workout.workoutDate <= endKey);
+  }, [allWorkouts, cursor, periodType]);
+
+  if (category === "workout") {
+    const runningDistance = filteredWorkouts.filter((workout) => workout.kind === "running").reduce((sum, workout) => sum + (workout.running?.distanceKm ?? 0), 0);
+    return <main className="min-h-[100dvh] p-5 max-w-md mx-auto"><StatsTitle category={category} onCategoryChange={setCategory} /><div className="flex gap-1 mb-4 bg-amber-100/60 p-1 rounded-2xl">{(["day", "week", "month", "all"] as PeriodType[]).map((type) => <button key={type} type="button" onClick={() => { setPeriodType(type); if (type !== "all") setCursor(new Date()); }} className={`flex-1 py-2 rounded-xl text-xs font-semibold ${periodType === type ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{PERIOD_LABELS[type]}</button>)}</div><p className="mb-5 text-center text-xs font-semibold text-amber-600">{periodType === "all" ? "지금까지 작성한 운동 기록을 분석해요" : formatPeriod(periodType, cursor)}</p><div className="grid grid-cols-2 gap-3"><div className="card p-4"><p className="text-xs text-amber-500">운동 기록</p><p className="mt-1 text-3xl font-black text-amber-900">{filteredWorkouts.length}<span className="ml-1 text-sm">회</span></p></div><div className="card p-4"><p className="text-xs text-amber-500">러닝 거리</p><p className="mt-1 text-3xl font-black text-amber-900">{runningDistance.toFixed(1)}<span className="ml-1 text-sm">km</span></p></div></div><section className="card mt-4 p-5"><h2 className="font-black text-amber-900">운동 종류별 기록</h2><div className="mt-4 space-y-3">{([ ["strength", "🏋️ 헬스"], ["climbing", "🧗 클라이밍"], ["running", "🏃 러닝"], ["other", "📝 기타"] ] as const).map(([kind, label]) => <div key={kind} className="flex justify-between text-sm"><span>{label}</span><b>{filteredWorkouts.filter((workout) => workout.kind === kind).length}회</b></div>)}</div></section></main>;
+  }
+
+  if (category === "food") return <main className="min-h-[100dvh] p-5 max-w-md mx-auto"><StatsTitle category={category} onCategoryChange={setCategory} /><section className="card border border-emerald-100 bg-emerald-50/50 p-6 text-center"><span className="text-4xl">🍽️</span><h2 className="mt-4 text-xl font-black text-emerald-900">식단 분석을 준비 중이에요</h2><p className="mt-2 text-sm leading-6 text-gray-600">식단 기록 기능이 완성되면 식사 패턴과 배변·운동의 관계를 따로 분석해 드릴게요.</p></section></main>;
 
   return (
     <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
-      <header className="pt-10 pb-4">
-        <p className="text-xs font-medium text-amber-500 tracking-widest uppercase mb-1">
-          Analytics
-        </p>
-        <h1 className="text-3xl font-black text-amber-900">통계</h1>
-      </header>
+      <StatsTitle category={category} onCategoryChange={setCategory} />
 
       <div className="flex gap-1 mb-4 bg-amber-100/60 p-1 rounded-2xl">
         {(["day", "week", "month", "all"] as PeriodType[]).map((type) => (

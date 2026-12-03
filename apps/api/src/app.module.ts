@@ -29,6 +29,7 @@ import { AddPushNotifications1790380800000 } from "./migrations/1790380800000-ad
 import { ReplacePushWithDiscordReminders1790467200000 } from "./migrations/1790467200000-replace-push-with-discord-reminders";
 import { AddWorkoutRecords1790553600000 } from "./migrations/1790553600000-add-workout-records";
 import { RemoveStrengthSetPerson1790557200000 } from "./migrations/1790557200000-remove-strength-set-person";
+import { AddRunningRecord1790640000000 } from "./migrations/1790640000000-add-running-record";
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { RemoveStrengthSetPerson1790557200000 } from "./migrations/1790557200000
           ReplacePushWithDiscordReminders1790467200000,
           AddWorkoutRecords1790553600000,
           RemoveStrengthSetPerson1790557200000,
+          AddRunningRecord1790640000000,
         ],
         migrationsRun:
           config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",

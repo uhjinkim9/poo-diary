@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const NAV_ITEMS = [
   { href: "/", label: "홈", icon: "🏠" },
   { href: "/diary", label: "기록", icon: "📋" },
-  { href: "#record", label: "", icon: "➕" },
+  { href: "#record", label: "", icon: "+" },
   { href: "/stats", label: "분석", icon: "📊" },
   { href: "/cycle", label: "주기", icon: "🌙" },
 ];
@@ -15,6 +15,7 @@ const NAV_ITEMS = [
 export function BottomNav() {
   const pathname = usePathname();
   const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false);
+  const quickMenuRef = useRef<HTMLDivElement>(null);
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
   }).format(new Date());
@@ -30,6 +31,18 @@ export function BottomNav() {
     return () => window.removeEventListener("poo-diary:open-quick-record", openQuickRecord);
   }, [today]);
 
+  useEffect(() => {
+    const closeOnOutsidePress = (event: MouseEvent | TouchEvent) => {
+      if (isQuickMenuOpen && !quickMenuRef.current?.contains(event.target as Node)) setIsQuickMenuOpen(false);
+    };
+    document.addEventListener("mousedown", closeOnOutsidePress);
+    document.addEventListener("touchstart", closeOnOutsidePress);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsidePress);
+      document.removeEventListener("touchstart", closeOnOutsidePress);
+    };
+  }, [isQuickMenuOpen]);
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-t border-amber-100 pb-safe">
       <div className="max-w-md mx-auto flex items-end justify-around px-2 h-16">
@@ -39,7 +52,7 @@ export function BottomNav() {
 
           if (isRecord) {
             return (
-              <div key={item.href} className="relative flex flex-col items-center -mt-5">
+              <div key={item.href} ref={quickMenuRef} className="relative flex flex-col items-center -mt-5">
                 {isQuickMenuOpen && (
                   <div className="absolute bottom-16 left-1/2 flex -translate-x-1/2 items-end gap-2 whitespace-nowrap">
                     <Link href={`/diary/new?date=${recordDate}`} onClick={() => setIsQuickMenuOpen(false)} aria-label="배변 기록" className="group flex flex-col items-center gap-1">
@@ -56,7 +69,7 @@ export function BottomNav() {
                     </Link>
                   </div>
                 )}
-                <button type="button" onClick={() => { setRecordDate(today); setIsQuickMenuOpen((open) => !open); }} aria-label={isQuickMenuOpen ? "기록 메뉴 닫기" : "빠른 기록 메뉴 열기"} aria-expanded={isQuickMenuOpen} className="w-14 h-14 bg-amber-800 rounded-full flex items-center justify-center text-2xl shadow-lg shadow-amber-800/30 active:scale-90 transition-transform">
+                <button type="button" onClick={() => { setRecordDate(today); setIsQuickMenuOpen((open) => !open); }} aria-label={isQuickMenuOpen ? "기록 메뉴 닫기" : "빠른 기록 메뉴 열기"} aria-expanded={isQuickMenuOpen} className="w-14 h-14 bg-amber-800 rounded-full flex items-center justify-center text-3xl font-light leading-none text-white shadow-lg shadow-amber-800/30 active:scale-90 transition-transform">
                   {item.icon}
                 </button>
               </div>

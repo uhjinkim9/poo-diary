@@ -28,6 +28,8 @@ export default function HomePage() {
   })();
   const bowelDates = new Set(entries.map((entry) => new Date(entry.recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" })));
   const workoutDates = new Set(workouts.map((workout) => workout.workoutDate));
+  const selectedEntries = entries.filter((entry) => new Date(entry.recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }) === selectedDate);
+  const selectedWorkouts = workouts.filter((workout) => workout.workoutDate === selectedDate);
 
   return (
     <main className="min-h-[100dvh] flex flex-col p-5 max-w-md mx-auto">
@@ -66,7 +68,10 @@ export default function HomePage() {
         </div>
         <div className="grid grid-cols-7 text-center text-[10px] font-bold text-gray-400">{"일월화수목금토".split("").map((day) => <span key={day}>{day}</span>)}</div>
         <div className="mt-2 grid grid-cols-7 gap-y-1">{calendar.cells.map((date, index) => date ? <button key={date} type="button" onClick={() => setSelectedDate(date)} aria-label={`${date}${date === today ? " 오늘" : ""}`} className={`relative mx-auto grid h-9 w-9 place-items-center rounded-full text-xs ${date === selectedDate ? "ring-2 ring-amber-500 ring-offset-1 font-black text-amber-900" : "text-gray-600"}`}>{date.slice(-2).replace(/^0/, "")}{(bowelDates.has(date) || workoutDates.has(date)) && <span className="absolute bottom-0.5 flex gap-0.5" aria-hidden="true">{bowelDates.has(date) && <i className="h-1.5 w-1.5 rounded-full bg-amber-800" />}{workoutDates.has(date) && <i className="h-1.5 w-1.5 rounded-full bg-yellow-400" />}</span>}</button> : <span key={index} />)}</div>
-        <div className="mt-4 border-t border-amber-100 pt-3"><div className="flex items-center justify-between"><p className="text-sm font-black text-amber-900">{selectedDate}</p><span className="text-xs text-gray-400">선택한 날짜</span></div><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("poo-diary:open-quick-record", { detail: { date: selectedDate } }))} className="mt-3 w-full rounded-xl border border-amber-200 bg-amber-50 py-3 text-left text-sm font-bold text-amber-800">＋ 새로운 기록</button></div>
+        <div className="mt-4 border-t border-amber-100 pt-3"><div className="flex items-center justify-between"><p className="text-sm font-black text-amber-900">{selectedDate}</p><span className="text-xs text-gray-400">선택한 날짜</span></div>
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("poo-diary:open-quick-record", { detail: { date: selectedDate } }))} className="mt-3 w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm font-bold text-amber-800">＋ 새로운 기록</button>
+          {(selectedEntries.length > 0 || selectedWorkouts.length > 0) && <ul className="mt-3 divide-y divide-amber-100 border-t border-amber-100 text-sm text-gray-700">{selectedEntries.map((entry) => <li key={entry.id}><Link href={`/diary/${entry.id}/edit`} className="block py-2 transition-colors active:bg-amber-50">배변 · {entry.bristolType}형</Link></li>)}{selectedWorkouts.map((workout) => <li key={workout.id}><Link href={`/day/${selectedDate}?focus=workout`} className="block py-2 transition-colors active:bg-amber-50">운동 · {workout.kind === "strength" ? "헬스" : workout.kind === "climbing" ? "클라이밍" : workout.kind === "running" ? "러닝" : "기타"}</Link></li>)}</ul>}
+        </div>
       </section>
 
       {/* 브리스톨 차트 미니 가이드 */}
