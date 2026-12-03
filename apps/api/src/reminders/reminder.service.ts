@@ -100,7 +100,8 @@ export class ReminderService {
   private diff(from: string, to: string) { return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000); }
 
   async runScheduledReminders(now = new Date()) {
-    if (!this.enabled || new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }).format(now) !== "8") return { menstrual: 0, fertility: 0, bowel: 0 };
+    const koreaHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }).format(now));
+    if (!this.enabled || koreaHour !== 8) return { menstrual: 0, fertility: 0, bowel: 0 };
     const today = this.koreaDate(now); let menstrual = 0; let fertility = 0; let bowel = 0;
     const settings = await this.settings.find({ where: [{ menstrualEnabled: true }, { bowelCheerEnabled: true }] });
     for (const setting of settings) {
