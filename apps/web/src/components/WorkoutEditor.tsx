@@ -44,7 +44,7 @@ export function WorkoutEditor({ date, initial, onSave, saving }: { date: string;
     const sessions: SaveWorkoutDayDto["sessions"] = [];
     const strengthSets = exercises.flatMap((exercise) => exercise.exercise.trim() ? exercise.sets.map((set, index) => ({ exercise: exercise.exercise.trim(), setNumber: index + 1, ...set })) : []);
     if (hasKind("strength") && strengthSets.length) sessions.push({ kind: "strength", bodyParts: parts, note, strengthSets });
-    if (hasKind("climbing") && levels.some(Boolean)) sessions.push({ kind: "climbing", climbingResults: levels.map((successCount, index) => ({ level: index + 1, successCount })) });
+    if (hasKind("climbing")) sessions.push({ kind: "climbing", climbingResults: levels.map((successCount, index) => ({ level: index + 1, successCount })) });
     if (hasKind("running")) sessions.push({ kind: "running", running: { distanceKm: runningDistanceKm, pace: runningPace || null, cadence: runningCadence } });
     GENERIC_KINDS.filter(hasKind).forEach((kind) => sessions.push({ kind, note: genericNotes[kind]?.trim() || undefined }));
     onSave({ sessions });

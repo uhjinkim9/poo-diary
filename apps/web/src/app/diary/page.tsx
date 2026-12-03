@@ -133,6 +133,9 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
               .join(" · ")}
           </p>
         )}
+        {climbing && climbed.length === 0 && (
+          <p className="mt-1 text-xs text-sky-900">🧗 클라이밍 · 레벨 기록 없음</p>
+        )}
         {running && (
           <p className="mt-1 text-xs text-sky-900">
             🏃 러닝
