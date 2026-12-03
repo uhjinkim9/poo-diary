@@ -2,10 +2,8 @@
 
 import {
   BRISTOL_LABELS,
-  FOOD_TAG_META,
   type BristolType,
   type CreateDiaryDto,
-  type FoodTag,
   type MenstrualCycle,
   type StoolColor,
 } from "@poo-diary/shared";
@@ -30,8 +28,6 @@ const COLOR_OPTIONS: { value: StoolColor; label: string; hex: string }[] = [
   { value: "red", label: "붉은색", hex: "#C0392B" },
   { value: "black", label: "검은색", hex: "#1A1A1A" },
 ];
-
-const FOOD_TAGS = Object.keys(FOOD_TAG_META) as FoodTag[];
 
 const EXPERIENCE_OPTIONS = [
   { key: "hadUrgency", label: "급했어요", emoji: "⚡" },
@@ -73,7 +69,6 @@ export function DiaryForm({
       bristolType: 4,
       color: "brown",
       hasPain: false,
-      foods: [],
       ...(allowRecordedAtEdit
         ? { recordedAt: new Date().toISOString() }
         : {}),
@@ -191,80 +186,6 @@ export function DiaryForm({
             </button>
           ))}
         </div>
-      </section>
-
-      <section className="card p-5">
-        <h2 className="text-xs font-bold text-amber-500 tracking-widest uppercase mb-1">
-          오늘 먹은 것 (선택)
-        </h2>
-        <p className="text-[11px] text-gray-400 mb-4">
-          선택하면 식단과 배변 상태의 관계를 분석할 수 있어요
-        </p>
-        <div className="grid grid-cols-4 gap-2">
-          {FOOD_TAGS.map((tag) => {
-            const { label, emoji } = FOOD_TAG_META[tag];
-            const selected = (form.foods ?? []).includes(tag);
-            return (
-              <button
-                key={tag}
-                type="button"
-                onClick={() =>
-                  setForm((value) => ({
-                    ...value,
-                    foods: selected
-                      ? (value.foods ?? []).filter((food) => food !== tag)
-                      : [...(value.foods ?? []), tag],
-                  }))
-                }
-                className={`flex flex-col items-center gap-1 py-2 px-1 rounded-2xl border-2 text-center transition-all duration-150 ${
-                  selected
-                    ? "border-amber-600 bg-amber-50 scale-105"
-                    : "border-gray-200 bg-gray-50"
-                }`}
-              >
-                <span className="text-xl leading-none">{emoji}</span>
-                <span
-                  className={`text-[10px] font-medium leading-tight ${selected ? "text-amber-800" : "text-gray-400"}`}
-                >
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {(form.foods ?? []).length > 0 && (
-          <p className="text-xs text-amber-600 mt-3">
-            선택됨:{" "}
-            {(form.foods ?? [])
-              .map((tag) => FOOD_TAG_META[tag].emoji)
-              .join(" ")}
-          </p>
-        )}
-      </section>
-
-      <section className="card p-5">
-        <h2 className="text-xs font-bold text-amber-500 tracking-widest uppercase mb-1">
-          오늘 먹은 메뉴 (선택)
-        </h2>
-        <p className="text-[11px] text-gray-400 mb-3">
-          구체적인 메뉴를 쉼표로 구분해 적으면 월별 통계에서 확인할 수 있어요
-        </p>
-        <input
-          type="text"
-          value={form.mealNote ?? ""}
-          onChange={(event) =>
-            setForm((value) => ({
-              ...value,
-              mealNote: event.target.value || undefined,
-            }))
-          }
-          placeholder="예: 김치찌개, 삼겹살, 아메리카노"
-          maxLength={200}
-          className="w-full bg-gray-50 border border-amber-100 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-amber-400 placeholder:text-gray-300 transition-colors"
-        />
-        <p className="text-right text-[10px] text-gray-300 mt-1">
-          {(form.mealNote ?? "").length}/200
-        </p>
       </section>
 
       <section className="card p-5">

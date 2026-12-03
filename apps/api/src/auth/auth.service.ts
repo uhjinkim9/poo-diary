@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GoneException,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -293,35 +294,8 @@ export class AuthService {
   }
 
   async establishDeviceSession(deviceUserId: string): Promise<string> {
-    const linked = await this.accountLinks.findOne({
-      where: { legacyDeviceUserId: deviceUserId },
-    });
-    if (
-      linked?.linkStatus === "LINKED" &&
-      linked.migrationStatus === "COMPLETED"
-    ) {
-      throw new ConflictException(
-        "이미 Mercury 계정으로 이전된 기기 사용자입니다.",
-      );
-    }
-    await this.dataSource.query(
-      `INSERT INTO "legacy_device_user" ("id", "loginEnabled", "lastVerifiedAt")
-       VALUES ($1, true, now()) ON CONFLICT ("id") DO NOTHING`,
-      [deviceUserId],
-    );
-    const legacy = await this.legacyUsers.findOne({
-      where: { id: deviceUserId },
-    });
-    if (!legacy?.loginEnabled) throw new UnauthorizedException();
-    legacy.lastVerifiedAt = new Date();
-    await this.legacyUsers.save(legacy);
-    return this.cookie(
-      this.cookieNames.device,
-      this.signDeviceSession(deviceUserId),
-      {
-        maxAge: DEVICE_TTL_SECONDS,
-      },
-    );
+    void deviceUserId;
+    throw new GoneException("기기 기반 로그인 전환 기간이 종료되었습니다. Mercury Lab 계정으로 로그인해 주세요.");
   }
 
   private async metadata(): Promise<OidcMetadata> {
@@ -933,66 +907,21 @@ export class AuthService {
       }
     }
 
-    const signedDeviceId = this.verifyDeviceSession(
-      cookies[this.cookieNames.device],
-    );
-    const headerDeviceId = request.headers["x-user-id"];
-    const deviceUserId =
-      signedDeviceId ??
-      (typeof headerDeviceId === "string" &&
-      /^[0-9a-f-]{36}$/i.test(headerDeviceId)
-        ? headerDeviceId
-        : null);
-    if (!deviceUserId) return null;
-    const link = await this.accountLinks.findOne({
-      where: { legacyDeviceUserId: deviceUserId },
-    });
-    if (link?.linkStatus === "LINKED" && link.migrationStatus === "COMPLETED") {
-      return null;
-    }
-    const legacy = await this.legacyUsers.findOne({
-      where: { id: deviceUserId },
-    });
-    if (legacy && !legacy.loginEnabled) return null;
-    if (legacy) {
-      await this.legacyUsers.update(
-        { id: deviceUserId },
-        { lastActiveAt: new Date() },
-      );
-    }
-    return { kind: "legacy", legacyDeviceUserId: deviceUserId };
+    return null;
   }
 
   async status(request: FastifyRequest) {
     const principal = await this.resolvePrincipal(request);
     const cookies = this.parseCookies(request);
-    const headerDeviceId = request.headers["x-user-id"];
-    const deviceUserId =
-      this.verifyDeviceSession(cookies[this.cookieNames.device]) ??
-      (typeof headerDeviceId === "string" &&
-      /^[0-9a-f-]{36}$/i.test(headerDeviceId)
-        ? headerDeviceId
-        : null);
-    const deviceLink = deviceUserId
-      ? await this.accountLinks.findOne({
-          where: { legacyDeviceUserId: deviceUserId },
-        })
-      : null;
-    const linkedDevice =
-      deviceLink?.linkStatus === "LINKED" &&
-      deviceLink.migrationStatus === "COMPLETED";
     return {
       authenticated: Boolean(principal),
       mode: principal?.kind ?? "none",
       mercuryUserId:
         principal?.kind === "mercury" ? principal.mercuryUserId : undefined,
-      canLink: principal?.kind === "legacy",
-      linkedDevice,
-      migrationMode: this.config.get<string>("OIDC_MIGRATION_MODE", "prompt"),
-      reminderDays: Math.max(
-        1,
-        this.config.get<number>("OIDC_REMINDER_DAYS", 3),
-      ),
+      canLink: false,
+      linkedDevice: false,
+      migrationMode: "off",
+      reminderDays: 0,
       shouldAttemptSso:
         !principal &&
         cookies[this.cookieNames.ssoHint] === "1" &&
@@ -1004,12 +933,7 @@ export class AuthService {
   async currentUser(request: FastifyRequest) {
     const principal = await this.resolvePrincipal(request);
     if (!principal) throw new UnauthorizedException("로그인이 필요합니다.");
-    if (principal.kind === "legacy") {
-      return {
-        mode: "legacy" as const,
-        localUserId: principal.legacyDeviceUserId,
-      };
-    }
+    if (principal.kind !== "mercury") throw new UnauthorizedException("Mercury Lab 로그인이 필요합니다.");
     const user = await this.mercuryUsers.findOne({
       where: { id: principal.mercuryUserId },
     });

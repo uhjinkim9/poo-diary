@@ -1,19 +1,13 @@
+"use client";
 import Link from "next/link";
+import { useMemo, useState } from "react";
+import { useCreateFood, useFoodEntries, useFoodSuggestions } from "@/hooks/useFood";
 
+const localDateTime = () => { const d = new Date(); const offset = d.getTimezoneOffset(); return new Date(d.getTime() - offset * 60_000).toISOString().slice(0, 16); };
 export default function FoodPage() {
-  return (
-    <main className="min-h-[100dvh] max-w-md mx-auto p-5 pb-28">
-      <header className="pt-10 pb-6">
-        <Link href="/diary" className="text-sm text-amber-600">← 기록으로</Link>
-        <p className="mt-4 text-xs font-bold tracking-widest text-emerald-600">FOOD LOG</p>
-        <h1 className="mt-1 text-3xl font-black text-amber-900">식단 기록</h1>
-      </header>
-      <section className="card border border-emerald-100 bg-gradient-to-br from-emerald-50 to-amber-50 p-6 text-center">
-        <span className="text-5xl">🍽️</span>
-        <h2 className="mt-4 text-xl font-black text-emerald-900">식단 기록을 구성 중이에요</h2>
-        <p className="mt-3 text-sm leading-6 text-gray-600">식사와 운동을 한날의 기록에서 자연스럽게 함께 볼 수 있도록 준비하고 있어요.</p>
-        <Link href="/diary" className="btn-primary mt-6 inline-block px-5 py-3 text-sm">기록 목록 보기</Link>
-      </section>
-    </main>
-  );
+  const [menu, setMenu] = useState(""); const [recordedAt, setRecordedAt] = useState(localDateTime); const [focused, setFocused] = useState(false);
+  const { data: entries = [] } = useFoodEntries(); const { data: suggestions = [] } = useFoodSuggestions(menu); const create = useCreateFood();
+  const visibleSuggestions = useMemo(() => focused && menu.trim().length >= 2 ? suggestions.filter((item) => item !== menu.trim()) : [], [focused, menu, suggestions]);
+  const save = () => { if (!menu.trim()) return; create.mutate({ menu: menu.trim(), recordedAt: new Date(recordedAt).toISOString() }, { onSuccess: () => { setMenu(""); setRecordedAt(localDateTime()); } }); };
+  return <main className="min-h-[100dvh] max-w-md mx-auto p-5 pb-28"><header className="pt-10 pb-6"><Link href="/" className="text-sm text-amber-600">← 홈</Link><p className="mt-4 text-xs font-bold tracking-widest text-emerald-600">FOOD LOG</p><h1 className="mt-1 text-3xl font-black text-amber-900">식단 기록</h1></header><section className="card p-5"><label className="text-sm font-bold text-amber-900">무엇을 먹었나요?</label><div className="relative mt-2"><input value={menu} onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)} onChange={(event) => setMenu(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} placeholder="예: 닭가슴살 샐러드" className="w-full rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-300" />{visibleSuggestions.length > 0 && <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-lg">{visibleSuggestions.map((item) => <li key={item}><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setMenu(item); setFocused(false); }} className="w-full px-3 py-2.5 text-left text-sm text-gray-700 active:bg-emerald-50">{item}</button></li>)}</ul>}</div><label className="mt-4 block text-sm font-bold text-amber-900">먹은 시각</label><input type="datetime-local" value={recordedAt} onChange={(event) => setRecordedAt(event.target.value)} className="mt-2 w-full rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-3 text-sm" /><button type="button" disabled={!menu.trim() || create.isPending} onClick={save} className="btn-primary mt-5 w-full py-3 text-sm disabled:opacity-50">{create.isPending ? "저장 중..." : "식단 기록 저장"}</button><p className="mt-3 text-[11px] text-gray-400">앞 두 글자부터 이전에 입력한 식단을 자동으로 추천해요.</p></section><section className="mt-4"><h2 className="mb-3 text-sm font-black text-amber-900">최근 식단 기록</h2>{entries.length === 0 ? <p className="card p-4 text-xs text-gray-500">아직 식단 기록이 없어요.</p> : <ul className="space-y-2">{entries.slice(0, 20).map((entry) => <li key={entry.id} className="card flex items-center gap-3 p-3"><span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-100">🍽️</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-emerald-950">{entry.menu}</p><p className="text-[11px] text-gray-400">{new Date(entry.recordedAt).toLocaleString("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p></div></li>)}</ul>}</section></main>;
 }

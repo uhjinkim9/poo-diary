@@ -10,6 +10,8 @@ import { MenstrualCycleEntity } from "./cycle/menstrual-cycle.entity";
 import { CycleModule } from "./cycle/cycle.module";
 import { ReminderModule } from "./reminders/reminder.module";
 import { WorkoutModule } from "./workout/workout.module";
+import { FoodModule } from "./food/food.module";
+import { FoodEntryEntity } from "./food/food.entity";
 import { ClimbingResultEntity, StrengthSetEntity, WorkoutSessionEntity } from "./workout/workout.entities";
 import { DiscordReminderDeliveryEntity, DiscordReminderSettingEntity } from "./reminders/reminder.entities";
 import { AuthModule } from "./auth/auth.module";
@@ -30,6 +32,7 @@ import { ReplacePushWithDiscordReminders1790467200000 } from "./migrations/17904
 import { AddWorkoutRecords1790553600000 } from "./migrations/1790553600000-add-workout-records";
 import { RemoveStrengthSetPerson1790557200000 } from "./migrations/1790557200000-remove-strength-set-person";
 import { AddRunningRecord1790640000000 } from "./migrations/1790640000000-add-running-record";
+import { AddFoodEntries1790726400000 } from "./migrations/1790726400000-add-food-entries";
 
 @Module({
   imports: [
@@ -52,6 +55,7 @@ import { AddRunningRecord1790640000000 } from "./migrations/1790640000000-add-ru
           WorkoutSessionEntity,
           StrengthSetEntity,
           ClimbingResultEntity,
+          FoodEntryEntity,
           LegacyDeviceUserEntity,
           MercuryUserEntity,
           AccountLinkEntity,
@@ -69,6 +73,7 @@ import { AddRunningRecord1790640000000 } from "./migrations/1790640000000-add-ru
           AddWorkoutRecords1790553600000,
           RemoveStrengthSetPerson1790557200000,
           AddRunningRecord1790640000000,
+          AddFoodEntries1790726400000,
         ],
         migrationsRun:
           config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
@@ -86,6 +91,7 @@ import { AddRunningRecord1790640000000 } from "./migrations/1790640000000-add-ru
     CycleModule,
     ReminderModule,
     WorkoutModule,
+    FoodModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -9,7 +9,6 @@ export function UserSetup() {
   useEffect(() => {
     let active = true;
     async function checkFirstVisit() {
-      if (localStorage.getItem("poo-user-id")) return;
       try {
         const { data } = await apiClient.get<{ mode: "mercury" | "legacy" | "none" }>(
           "/auth/status",

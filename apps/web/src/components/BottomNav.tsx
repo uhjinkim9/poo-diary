@@ -69,8 +69,8 @@ export function BottomNav() {
                     </Link>
                   </div>
                 )}
-                <button type="button" onClick={() => { setRecordDate(today); setIsQuickMenuOpen((open) => !open); }} aria-label={isQuickMenuOpen ? "기록 메뉴 닫기" : "빠른 기록 메뉴 열기"} aria-expanded={isQuickMenuOpen} className="w-14 h-14 bg-amber-800 rounded-full flex items-center justify-center text-3xl font-light leading-none text-white shadow-lg shadow-amber-800/30 active:scale-90 transition-transform">
-                  {item.icon}
+                <button type="button" onClick={() => { setRecordDate(today); setIsQuickMenuOpen((open) => !open); }} aria-label={isQuickMenuOpen ? "기록 메뉴 닫기" : "빠른 기록 메뉴 열기"} aria-expanded={isQuickMenuOpen} className="w-14 h-14 bg-amber-800 rounded-full flex items-center justify-center text-white shadow-lg shadow-amber-800/30 active:scale-90 transition-transform">
+                  <span className="relative top-px text-4xl font-light leading-none">{item.icon}</span>
                 </button>
               </div>
             );
