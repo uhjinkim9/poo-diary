@@ -14,6 +14,7 @@ export function useDiaryList() {
   return useQuery({
     queryKey: DIARY_QUERY_KEYS.all,
     queryFn: diaryApi.getAll,
+    staleTime: 60_000,
   });
 }
 

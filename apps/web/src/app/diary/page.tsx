@@ -9,7 +9,7 @@ import type {
   WorkoutSession,
 } from "@poo-diary/shared";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useWorkouts } from "@/hooks/useWorkout";
 import { useFoodEntries } from "@/hooks/useFood";
 
@@ -205,27 +205,24 @@ export default function DiaryListPage() {
   const { data: entries, isLoading, isError } = useDiaryList();
   const { data: workouts = [] } = useWorkouts();
   const { data: foods = [] } = useFoodEntries();
+  const [visibleDateCount, setVisibleDateCount] = useState(14);
   const groupedDates = useMemo(() => {
     const keyOf = (recordedAt: string) =>
       new Date(recordedAt).toLocaleDateString("en-CA", {
         timeZone: "Asia/Seoul",
       });
-    const dates = new Set([
-      ...(entries ?? []).map((entry) => keyOf(entry.recordedAt)),
-      ...workouts.map((workout) => workout.workoutDate),
-      ...foods.map((food) => keyOf(food.recordedAt)),
-    ]);
-    return [...dates]
-      .sort((a, b) => b.localeCompare(a))
-      .map((date) => ({
-        date,
-        entries: (entries ?? []).filter(
-          (entry) => keyOf(entry.recordedAt) === date,
-        ),
-        workouts: workouts.filter((workout) => workout.workoutDate === date),
-        foods: foods.filter((food) => keyOf(food.recordedAt) === date),
-      }));
+    const groups = new Map<string, { date: string; entries: DiaryEntry[]; workouts: WorkoutSession[]; foods: FoodEntry[] }>();
+    const groupFor = (date: string) => {
+      const current = groups.get(date) ?? { date, entries: [], workouts: [], foods: [] };
+      groups.set(date, current);
+      return current;
+    };
+    for (const entry of entries ?? []) groupFor(keyOf(entry.recordedAt)).entries.push(entry);
+    for (const workout of workouts) groupFor(workout.workoutDate).workouts.push(workout);
+    for (const food of foods) groupFor(keyOf(food.recordedAt)).foods.push(food);
+    return [...groups.values()].sort((a, b) => b.date.localeCompare(a.date));
   }, [entries, workouts, foods]);
+  const visibleGroups = groupedDates.slice(0, visibleDateCount);
 
   return (
     <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
@@ -268,7 +265,7 @@ export default function DiaryListPage() {
             {foods.length}개
           </p>
           <ul className="flex flex-col gap-3">
-            {groupedDates.map((group) => (
+            {visibleGroups.map((group) => (
               <React.Fragment key={group.date}>
                 <li className="flex items-center gap-3 py-1">
                   <span className="flex-1 h-px bg-amber-100" />
@@ -292,6 +289,11 @@ export default function DiaryListPage() {
               </React.Fragment>
             ))}
           </ul>
+          {groupedDates.length > visibleDateCount && (
+            <button type="button" onClick={() => setVisibleDateCount((count) => count + 14)} className="mt-5 w-full rounded-xl border border-amber-200 bg-amber-50 py-3 text-sm font-bold text-amber-800">
+              이전 기록 더 보기 ({groupedDates.length - visibleDateCount}일)
+            </button>
+          )}
         </>
       )}
     </main>
