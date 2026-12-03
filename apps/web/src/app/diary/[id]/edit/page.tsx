@@ -7,11 +7,13 @@ import {
   useUpdateDiary,
 } from "@/hooks/useDiary";
 import type { CreateDiaryDto } from "@poo-diary/shared";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 export default function EditDiaryPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { id } = useParams<{ id: string }>();
+  const returnPath = searchParams.get("from") === "diary" ? "/diary" : "/";
   const { data: entry, isLoading, isError } = useDiaryDetail(id);
   const { mutate: updateDiary, isPending } = useUpdateDiary(id);
   const {
@@ -45,7 +47,7 @@ export default function EditDiaryPage() {
         </div>
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.replace(returnPath)}
           className="text-sm text-amber-700"
         >
           ← 돌아가기
@@ -79,7 +81,7 @@ export default function EditDiaryPage() {
       <header className="pt-10 pb-6">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.replace(returnPath)}
           className="text-amber-600 text-sm mb-3 flex items-center gap-1"
         >
           ← 뒤로

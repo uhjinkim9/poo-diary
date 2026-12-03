@@ -56,7 +56,7 @@ function EntryCard({ entry }: { entry: DiaryEntry }) {
                 </span>
               )}
               <Link
-                href={`/diary/${entry.id}/edit`}
+                href={`/diary/${entry.id}/edit?from=diary`}
                 aria-label="기록 수정"
                 className="text-xs text-amber-600 border border-amber-200 rounded-full px-2 py-0.5 hover:bg-amber-50"
               >
@@ -110,7 +110,7 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
         <div className="flex items-center justify-between gap-2">
           <span className="text-base font-bold text-sky-950">💪 운동 기록</span>
           <Link
-            href={`/day/${workouts[0].workoutDate}?focus=workout`}
+            href={`/day/${workouts[0].workoutDate}?focus=workout&from=diary`}
             className="rounded-full border border-sky-200 px-2 py-0.5 text-xs text-sky-700"
           >
             수정
@@ -227,7 +227,7 @@ function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
           <div className="relative w-full rounded-t-3xl bg-white p-5 pb-8 shadow-2xl">
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-gray-200" />
             <div className="mb-3 flex items-center justify-between"><h2 className="font-black text-amber-900">수정할 식단 선택</h2><button type="button" onClick={() => setIsPickerOpen(false)} className="text-sm text-gray-400">닫기</button></div>
-            <ul className="space-y-2">{editableFoods.map((food) => <li key={food.id}><Link href={`/food/${food.id}/edit`} className="flex items-center justify-between rounded-2xl border border-teal-100 bg-teal-50/50 px-4 py-3 text-sm font-semibold text-teal-950"><span className="truncate">{food.menu}</span><span className="ml-3 shrink-0 text-xs text-teal-700">수정 ›</span></Link></li>)}</ul>
+            <ul className="space-y-2">{editableFoods.map((food) => <li key={food.id}><Link href={`/food/${food.id}/edit?from=diary`} className="flex items-center justify-between rounded-2xl border border-teal-100 bg-teal-50/50 px-4 py-3 text-sm font-semibold text-teal-950"><span className="truncate">{food.menu}</span><span className="ml-3 shrink-0 text-xs text-teal-700">수정 ›</span></Link></li>)}</ul>
             {editableFoods.length === 0 && <p className="py-5 text-center text-sm text-gray-500">수정할 메뉴 기록이 없어요.</p>}
           </div>
         </div>
