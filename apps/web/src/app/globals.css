@@ -15,6 +15,21 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 입력창은 기록 화면과 같은 은은한 연노랑 테두리로 통일한다. */
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    border-color: #fef3c7 !important;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):focus,
+  textarea:focus,
+  select:focus {
+    border-color: #fbbf24 !important;
+  }
+}
+
 /* 모바일 safe area */
 .pb-safe {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));

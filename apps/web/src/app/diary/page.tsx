@@ -5,9 +5,11 @@ import { useDiaryList } from "@/hooks/useDiary";
 import type {
   DiaryEntry,
   FoodEntry,
+  FoodTag,
   StoolColor,
   WorkoutSession,
 } from "@poo-diary/shared";
+import { FOOD_TAG_META } from "@poo-diary/shared";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useWorkouts } from "@/hooks/useWorkout";
@@ -166,6 +168,24 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
 }
 
 function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const editableFoods = foods.filter((food) => food.menu !== "기존 식단 태그");
+  const rows = Array.from(
+    foods.reduce((map, food) => {
+      const key = food.recordedAt;
+      const row = map.get(key) ?? { recordedAt: food.recordedAt, tags: new Set<FoodTag>(), menus: new Set<string>() };
+      for (const tag of food.tags ?? []) row.tags.add(tag);
+      if (food.menu !== "기존 식단 태그") row.menus.add(food.menu);
+      map.set(key, row);
+      return map;
+    }, new Map<string, { recordedAt: string; tags: Set<FoodTag>; menus: Set<string> }>()),
+  ).map(([, row]) => ({
+    ...row,
+    summary: [
+      [...row.tags].map((tag) => FOOD_TAG_META[tag].label).join(", "),
+      [...row.menus].join(", "),
+    ].filter(Boolean).join(" · "),
+  }));
   return (
     <li>
       <div className="card border border-emerald-100 bg-emerald-50/40 p-4">
@@ -173,22 +193,23 @@ function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
           <span className="text-base font-bold text-emerald-950">
             🍽️ 식단 기록
           </span>
-          <Link
-            href="/food"
+          <button
+            type="button"
+            onClick={() => setIsPickerOpen(true)}
             className="rounded-full border border-emerald-200 px-2 py-0.5 text-xs text-emerald-700"
           >
-            보기
-          </Link>
+            수정
+          </button>
         </div>
         <ul className="mt-2 space-y-1">
-          {foods.map((food) => (
+          {rows.map((row) => (
             <li
-              key={food.id}
+              key={row.recordedAt}
               className="flex justify-between gap-2 text-xs text-emerald-900"
             >
-              <span className="truncate">{food.menu}</span>
+              <span className="truncate">{row.summary}</span>
               <span className="shrink-0 text-emerald-600">
-                {new Date(food.recordedAt).toLocaleTimeString("ko-KR", {
+                {new Date(row.recordedAt).toLocaleTimeString("ko-KR", {
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
@@ -197,6 +218,17 @@ function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
           ))}
         </ul>
       </div>
+      {isPickerOpen && (
+        <div className="fixed inset-0 z-[60] flex items-end bg-black/30" role="dialog" aria-modal="true" aria-label="수정할 식단 기록 선택">
+          <button type="button" className="absolute inset-0" aria-label="닫기" onClick={() => setIsPickerOpen(false)} />
+          <div className="relative w-full rounded-t-3xl bg-white p-5 pb-8 shadow-2xl">
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-gray-200" />
+            <div className="mb-3 flex items-center justify-between"><h2 className="font-black text-amber-900">수정할 식단 선택</h2><button type="button" onClick={() => setIsPickerOpen(false)} className="text-sm text-gray-400">닫기</button></div>
+            <ul className="space-y-2">{editableFoods.map((food) => <li key={food.id}><Link href={`/food/${food.id}/edit`} className="flex items-center justify-between rounded-2xl border border-teal-100 bg-teal-50/50 px-4 py-3 text-sm font-semibold text-teal-950"><span className="truncate">{food.menu}</span><span className="ml-3 shrink-0 text-xs text-teal-700">수정 ›</span></Link></li>)}</ul>
+            {editableFoods.length === 0 && <p className="py-5 text-center text-sm text-gray-500">수정할 메뉴 기록이 없어요.</p>}
+          </div>
+        </div>
+      )}
     </li>
   );
 }

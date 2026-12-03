@@ -139,6 +139,7 @@ export interface FinishMenstrualCycleDto {
 
 export interface FoodEntry { id: string; menu: string; tags: FoodTag[]; recordedAt: string; createdAt: string; updatedAt: string; }
 export interface CreateFoodEntryDto { menu: string; tags?: FoodTag[]; recordedAt?: string; }
+export interface UpdateFoodEntryDto extends Partial<CreateFoodEntryDto> {}
 
 /** 식품별 배변 상관관계 통계 */
 export interface FoodCorrelation {
