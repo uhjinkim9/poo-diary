@@ -5,6 +5,7 @@ import { AuthGuard } from "../auth/auth.guard";
 import { CycleService } from "./cycle.service";
 import { CreateMenstrualCycleDto } from "./dto/create-menstrual-cycle.dto";
 import { FinishMenstrualCycleDto } from "./dto/finish-menstrual-cycle.dto";
+import { UpdateMenstrualCycleDto } from "./dto/update-menstrual-cycle.dto";
 
 @ApiTags("cycle")
 @UseGuards(AuthGuard)
@@ -20,6 +21,9 @@ export class CycleController {
 
   @Patch(":id/end")
   finish(@Req() request: FastifyRequest, @Param("id") id: string, @Body() dto: FinishMenstrualCycleDto) { return this.cycleService.finish(request.authPrincipal!, id, dto); }
+
+  @Patch(":id")
+  update(@Req() request: FastifyRequest, @Param("id") id: string, @Body() dto: UpdateMenstrualCycleDto) { return this.cycleService.update(request.authPrincipal!, id, dto); }
 
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)

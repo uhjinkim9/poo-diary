@@ -137,6 +137,11 @@ export interface FinishMenstrualCycleDto {
   endedAt: string;
 }
 
+export interface UpdateMenstrualCycleDto {
+  startedAt?: string;
+  endedAt?: string | null;
+}
+
 export interface FoodEntry { id: string; menu: string; tags: FoodTag[]; recordedAt: string; createdAt: string; updatedAt: string; }
 export interface CreateFoodEntryDto { menu: string; tags?: FoodTag[]; recordedAt?: string; }
 export interface UpdateFoodEntryDto extends Partial<CreateFoodEntryDto> {}

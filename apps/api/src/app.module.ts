@@ -11,6 +11,7 @@ import { CycleModule } from "./cycle/cycle.module";
 import { ReminderModule } from "./reminders/reminder.module";
 import { WorkoutModule } from "./workout/workout.module";
 import { FoodModule } from "./food/food.module";
+import { FeedbackModule } from "./feedback/feedback.module";
 import { FoodEntryEntity } from "./food/food.entity";
 import {
   ClimbingResultEntity,
@@ -101,6 +102,7 @@ import { AddFoodEntryTags1790812800000 } from "./migrations/1790812800000-add-fo
     ReminderModule,
     WorkoutModule,
     FoodModule,
+    FeedbackModule,
   ],
   controllers: [AppController],
   providers: [AppService],

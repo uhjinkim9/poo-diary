@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreateMenstrualCycleDto, FinishMenstrualCycleDto } from "@poo-diary/shared";
+import type { CreateMenstrualCycleDto, FinishMenstrualCycleDto, UpdateMenstrualCycleDto } from "@poo-diary/shared";
 import { cycleApi } from "@/lib/cycleApi";
 
 export const CYCLE_QUERY_KEY = ["menstrual-cycles"] as const;
@@ -11,6 +11,10 @@ export function useCreateCycle() {
 export function useFinishCycle() {
   const client = useQueryClient();
   return useMutation({ mutationFn: ({ id, dto }: { id: string; dto: FinishMenstrualCycleDto }) => cycleApi.finish(id, dto), onSuccess: () => client.invalidateQueries({ queryKey: CYCLE_QUERY_KEY }) });
+}
+export function useUpdateCycle() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: ({ id, dto }: { id: string; dto: UpdateMenstrualCycleDto }) => cycleApi.update(id, dto), onSuccess: () => client.invalidateQueries({ queryKey: CYCLE_QUERY_KEY }) });
 }
 export function useDeleteCycle() {
   const client = useQueryClient();

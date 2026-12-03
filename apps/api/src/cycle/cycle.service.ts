@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import type { CreateMenstrualCycleDto, FinishMenstrualCycleDto, MenstrualCycle } from "@poo-diary/shared";
-import { FindOptionsWhere, IsNull, Repository } from "typeorm";
+import type { CreateMenstrualCycleDto, FinishMenstrualCycleDto, MenstrualCycle, UpdateMenstrualCycleDto } from "@poo-diary/shared";
+import { FindOptionsWhere, IsNull, Not, Repository } from "typeorm";
 import type { AuthPrincipal } from "../auth/auth.types";
 import { MenstrualCycleEntity } from "./menstrual-cycle.entity";
 import { ReminderService } from "../reminders/reminder.service";
@@ -76,6 +76,25 @@ export class CycleService {
       throw new BadRequestException("종료일은 시작일보다 빠를 수 없습니다.");
     }
     cycle.endedAt = dto.endedAt;
+    return this.toDto(await this.repo.save(cycle));
+  }
+
+  async update(principal: AuthPrincipal, id: string, dto: UpdateMenstrualCycleDto): Promise<MenstrualCycle> {
+    const cycle = await this.repo.findOne({ where: { id, ...this.ownerWhere(principal) } });
+    if (!cycle) throw new NotFoundException("생리 기록을 찾을 수 없습니다.");
+    const startedAt = dto.startedAt ?? cycle.startedAt;
+    const endedAt = dto.endedAt === undefined ? cycle.endedAt : dto.endedAt;
+    this.assertDate(startedAt);
+    if (endedAt !== null) this.assertDate(endedAt);
+    if (endedAt !== null && endedAt < startedAt) throw new BadRequestException("종료일은 시작일보다 빠를 수 없습니다.");
+    const duplicate = await this.repo.findOne({ where: { ...this.ownerWhere(principal), startedAt, id: Not(id) } });
+    if (duplicate) throw new ConflictException("같은 시작일의 생리 기록이 이미 있어요.");
+    if (endedAt === null) {
+      const open = await this.repo.findOne({ where: { ...this.ownerWhere(principal), endedAt: IsNull(), id: Not(id) } });
+      if (open) throw new ConflictException("진행 중인 생리 기록을 먼저 종료해 주세요.");
+    }
+    cycle.startedAt = startedAt;
+    cycle.endedAt = endedAt;
     return this.toDto(await this.repo.save(cycle));
   }
 
