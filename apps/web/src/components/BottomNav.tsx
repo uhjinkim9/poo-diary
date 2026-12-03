@@ -60,8 +60,8 @@ export function BottomNav() {
                       <span className="rounded-full bg-amber-800 px-2 py-1 text-[10px] font-bold text-white shadow">배변</span>
                     </Link>
                     <Link href={`/day/${recordDate}?focus=workout`} onClick={() => setIsQuickMenuOpen(false)} aria-label="운동 기록" className="group flex flex-col items-center gap-1">
-                      <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-violet-100 transition-transform group-active:scale-90">💪</span>
-                      <span className="rounded-full bg-violet-700 px-2 py-1 text-[10px] font-bold text-white shadow">운동</span>
+                      <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-sky-100 transition-transform group-active:scale-90">💪</span>
+                      <span className="rounded-full bg-sky-700 px-2 py-1 text-[10px] font-bold text-white shadow">운동</span>
                     </Link>
                     <Link href="/food" onClick={() => setIsQuickMenuOpen(false)} aria-label="식단 기록" className="group flex flex-col items-center gap-1">
                       <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-emerald-100 transition-transform group-active:scale-90">🍽️</span>
@@ -70,7 +70,9 @@ export function BottomNav() {
                   </div>
                 )}
                 <button type="button" onClick={() => { setRecordDate(today); setIsQuickMenuOpen((open) => !open); }} aria-label={isQuickMenuOpen ? "기록 메뉴 닫기" : "빠른 기록 메뉴 열기"} aria-expanded={isQuickMenuOpen} className="w-14 h-14 bg-amber-800 rounded-full flex items-center justify-center text-white shadow-lg shadow-amber-800/30 active:scale-90 transition-transform">
-                  <span className="relative top-px text-4xl font-light leading-none">{item.icon}</span>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
                 </button>
               </div>
             );

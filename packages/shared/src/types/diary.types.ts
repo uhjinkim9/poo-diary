@@ -137,8 +137,8 @@ export interface FinishMenstrualCycleDto {
   endedAt: string;
 }
 
-export interface FoodEntry { id: string; menu: string; recordedAt: string; createdAt: string; updatedAt: string; }
-export interface CreateFoodEntryDto { menu: string; recordedAt?: string; }
+export interface FoodEntry { id: string; menu: string; tags: FoodTag[]; recordedAt: string; createdAt: string; updatedAt: string; }
+export interface CreateFoodEntryDto { menu: string; tags?: FoodTag[]; recordedAt?: string; }
 
 /** 식품별 배변 상관관계 통계 */
 export interface FoodCorrelation {
@@ -157,7 +157,7 @@ export interface WeeklyStats {
   painCount: number;
 }
 
-export type WorkoutKind = "strength" | "climbing" | "running" | "other";
+export type WorkoutKind = "strength" | "climbing" | "running" | "walking" | "cycling" | "swimming" | "yoga" | "pilates" | "ball-sports" | "other";
 export type BodyPart = "가슴" | "어깨" | "등" | "엉덩이" | "허벅지";
 export interface StrengthSet { id?: string; exercise: string; setNumber: number; weightKg?: number | null; reps: number; }
 export interface ClimbingResult { id?: string; level: number; successCount: number; }

@@ -4,6 +4,12 @@ import { useState } from "react";
 import type { BodyPart, SaveWorkoutDayDto, StrengthSet, WorkoutSession, WorkoutKind } from "@poo-diary/shared";
 
 const PARTS: BodyPart[] = ["가슴", "어깨", "등", "엉덩이", "허벅지"];
+const WORKOUT_OPTIONS: Array<{ kind: WorkoutKind; label: string }> = [
+  { kind: "strength", label: "🏋️ 헬스" }, { kind: "climbing", label: "🧗 클라이밍" }, { kind: "running", label: "🏃 러닝" },
+  { kind: "walking", label: "🚶 걷기" }, { kind: "cycling", label: "🚴 자전거" }, { kind: "swimming", label: "🏊 수영" },
+  { kind: "yoga", label: "🧘 요가" }, { kind: "pilates", label: "🤸 필라테스" }, { kind: "ball-sports", label: "🏸 구기 운동" }, { kind: "other", label: "📝 기타" },
+];
+const GENERIC_KINDS: WorkoutKind[] = ["walking", "cycling", "swimming", "yoga", "pilates", "ball-sports", "other"];
 type ExerciseDraft = { exercise: string; sets: Array<Pick<StrengthSet, "weightKg" | "reps">> };
 const blankSet = (previous?: Pick<StrengthSet, "weightKg" | "reps">) => ({ weightKg: previous?.weightKg ?? null, reps: previous?.reps ?? 10 });
 const toExercises = (sets: StrengthSet[]): ExerciseDraft[] => {
@@ -20,12 +26,11 @@ export function WorkoutEditor({ date, initial, onSave, saving }: { date: string;
   const strength = initial.find((item) => item.kind === "strength");
   const climbing = initial.find((item) => item.kind === "climbing");
   const running = initial.find((item) => item.kind === "running");
-  const other = initial.find((item) => item.kind === "other");
   const [selectedKinds, setSelectedKinds] = useState<WorkoutKind[]>(initial.map((item) => item.kind));
   const [parts, setParts] = useState<BodyPart[]>(strength?.bodyParts ?? []);
   const [exercises, setExercises] = useState<ExerciseDraft[]>(toExercises(strength?.strengthSets ?? []));
   const [levels, setLevels] = useState<number[]>(Array.from({ length: 10 }, (_, i) => climbing?.climbingResults.find((r) => r.level === i + 1)?.successCount ?? 0));
-  const [otherNote, setOtherNote] = useState(other?.note ?? "");
+  const [genericNotes, setGenericNotes] = useState<Partial<Record<WorkoutKind, string>>>(() => Object.fromEntries(initial.filter((item) => GENERIC_KINDS.includes(item.kind)).map((item) => [item.kind, item.note ?? ""])));
   const [runningDistanceKm, setRunningDistanceKm] = useState<number | null>(running?.running?.distanceKm ?? null);
   const [runningPace, setRunningPace] = useState(running?.running?.pace ?? "");
   const [runningCadence, setRunningCadence] = useState<number | null>(running?.running?.cadence ?? null);
@@ -41,21 +46,21 @@ export function WorkoutEditor({ date, initial, onSave, saving }: { date: string;
     if (hasKind("strength") && strengthSets.length) sessions.push({ kind: "strength", bodyParts: parts, note, strengthSets });
     if (hasKind("climbing") && levels.some(Boolean)) sessions.push({ kind: "climbing", climbingResults: levels.map((successCount, index) => ({ level: index + 1, successCount })) });
     if (hasKind("running")) sessions.push({ kind: "running", running: { distanceKm: runningDistanceKm, pace: runningPace || null, cadence: runningCadence } });
-    if (hasKind("other") && otherNote.trim()) sessions.push({ kind: "other", note: otherNote.trim() });
+    GENERIC_KINDS.filter(hasKind).forEach((kind) => sessions.push({ kind, note: genericNotes[kind]?.trim() || undefined }));
     onSave({ sessions });
   };
 
   return <section className="card p-5">
-    <p className="text-xs font-bold tracking-widest text-amber-500">운동 기록 · {date}</p><h2 className="mt-1 text-lg font-black text-amber-900">날짜 → 운동 종류 → 기록</h2>
-    <div className="mt-4 grid grid-cols-2 gap-2">{([ ["strength", "🏋️ 헬스"], ["climbing", "🧗 클라이밍"], ["running", "🏃 러닝"], ["other", "📝 기타"] ] as const).map(([kind, label]) => <button key={kind} type="button" onClick={() => toggleKind(kind)} className={`rounded-xl px-2 py-3 text-xs font-bold ${hasKind(kind) ? "bg-amber-800 text-white" : "bg-amber-50 text-amber-800"}`}>{label}</button>)}</div>
-    {!selectedKinds.length && <p className="mt-4 text-center text-xs text-gray-500">오늘 한 운동을 선택해 주세요. 여러 개 선택할 수 있어요.</p>}
+    <p className="text-xs font-bold tracking-widest text-amber-500">운동 기록 · {date}</p>
+    <div className="mt-3 grid grid-cols-3 gap-1.5">{WORKOUT_OPTIONS.map(({ kind, label }) => <button key={kind} type="button" onClick={() => toggleKind(kind)} className={`rounded-xl px-1.5 py-2.5 text-[11px] font-bold ${hasKind(kind) ? "bg-amber-800 text-white" : "bg-amber-50 text-amber-800"}`}>{label}</button>)}</div>
+    {!selectedKinds.length && <p className="mt-3 text-center text-xs text-gray-500">오늘 한 운동을 골라주세요. 여러 개 선택할 수 있어요.</p>}
     {hasKind("strength") && <div className="mt-5 border-t border-amber-100 pt-5"><p className="text-xs font-bold text-amber-800">🏋️ 헬스 · 운동 부위</p><div className="mt-2 flex flex-wrap gap-2">{PARTS.map((part) => <button type="button" key={part} onClick={() => setParts((value) => value.includes(part) ? value.filter((item) => item !== part) : [...value, part])} className={`rounded-full px-3 py-2 text-xs font-bold ${parts.includes(part) ? "bg-amber-800 text-white" : "bg-amber-50 text-amber-700"}`}>{part}</button>)}</div><textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="헬스 메모 (선택)" className="mt-3 w-full rounded-xl border border-amber-100 p-2 text-xs" />
       <div className="mt-4 space-y-3">{exercises.map((exercise, exerciseIndex) => <div key={exerciseIndex} className="rounded-xl bg-amber-50 p-3"><input value={exercise.exercise} onChange={(event) => updateExercise(exerciseIndex, { exercise: event.target.value })} placeholder="동작 예: 스쿼트" className="w-full rounded-lg border p-2 text-sm font-bold" />{exercise.sets.map((set, setIndex) => <div key={setIndex} className="mt-2 flex items-center gap-2 text-xs"><span className="w-10 font-bold">{setIndex + 1}세트</span><input type="number" min="0" value={set.weightKg ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { weightKg: event.target.value === "" ? null : Number(event.target.value) })} placeholder="kg" className="w-20 rounded-lg border p-2" /><span>kg</span><input type="number" min="1" value={set.reps} onChange={(event) => updateSet(exerciseIndex, setIndex, { reps: Number(event.target.value) })} className="w-20 rounded-lg border p-2" /><span>회</span></div>)}<button type="button" onClick={() => addSet(exerciseIndex)} className="mt-3 rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-amber-800">+ 세트 추가</button></div>)}</div>
       <button type="button" onClick={() => setExercises((current) => [...current, { exercise: "", sets: [blankSet()] }])} className="mt-2 w-full rounded-xl border border-amber-200 py-2 text-xs font-bold text-amber-800">+ 동작 추가</button>
     </div>}
-    {hasKind("climbing") && <div className="mt-5 border-t border-amber-100 pt-5"><p className="text-xs font-bold text-violet-800">🧗 클라이밍 · 성공 횟수</p><div className="mt-2 grid grid-cols-5 gap-2">{levels.map((count, index) => <label key={index} className="rounded-xl bg-violet-50 p-2 text-center text-xs text-violet-900">L{index + 1}<input type="number" min="0" value={count || ""} placeholder="0" onChange={(event) => setLevels((value) => value.map((item, i) => i === index ? Number(event.target.value || 0) : item))} className="mt-1 w-full rounded-lg border border-violet-100 bg-white p-1 text-center" /></label>)}</div></div>}
+    {hasKind("climbing") && <div className="mt-5 border-t border-amber-100 pt-5"><p className="text-xs font-bold text-sky-800">🧗 클라이밍 · 성공 횟수</p><div className="mt-2 grid grid-cols-5 gap-2">{levels.map((count, index) => <label key={index} className="rounded-xl bg-sky-50 p-2 text-center text-xs text-sky-900">L{index + 1}<input type="number" min="0" value={count || ""} placeholder="0" onChange={(event) => setLevels((value) => value.map((item, i) => i === index ? Number(event.target.value || 0) : item))} className="mt-1 w-full rounded-lg border border-sky-100 bg-white p-1 text-center" /></label>)}</div></div>}
     {hasKind("running") && <div className="mt-5 border-t border-amber-100 pt-5"><p className="text-xs font-bold text-emerald-800">🏃 러닝</p><div className="mt-2 grid grid-cols-3 gap-2"><label className="text-xs text-gray-600">거리 (km)<input type="number" min="0" step="0.01" value={runningDistanceKm ?? ""} placeholder="선택" onChange={(event) => setRunningDistanceKm(event.target.value === "" ? null : Number(event.target.value))} className="mt-1 w-full rounded-lg border border-emerald-100 p-2 text-sm" /></label><label className="text-xs text-gray-600">페이스 (분/km)<input value={runningPace} placeholder="예: 5:30" onChange={(event) => setRunningPace(event.target.value)} className="mt-1 w-full rounded-lg border border-emerald-100 p-2 text-sm" /></label><label className="text-xs text-gray-600">케이던스<input type="number" min="0" value={runningCadence ?? ""} placeholder="선택" onChange={(event) => setRunningCadence(event.target.value === "" ? null : Number(event.target.value))} className="mt-1 w-full rounded-lg border border-emerald-100 p-2 text-sm" /></label></div><p className="mt-2 text-[10px] text-gray-400">모든 항목은 비워 두어도 저장할 수 있어요.</p></div>}
-    {hasKind("other") && <div className="mt-5 border-t border-amber-100 pt-5"><p className="text-xs font-bold text-amber-800">📝 기타 운동</p><textarea value={otherNote} onChange={(event) => setOtherNote(event.target.value)} placeholder="산책, 요가, 러닝 등 자유롭게 기록" className="mt-2 w-full rounded-xl border border-amber-100 p-3 text-sm" /></div>}
+    {GENERIC_KINDS.filter(hasKind).map((kind) => { const option = WORKOUT_OPTIONS.find((item) => item.kind === kind)!; return <div key={kind} className="mt-5 border-t border-amber-100 pt-5"><p className="text-xs font-bold text-sky-800">{option.label}</p><textarea value={genericNotes[kind] ?? ""} onChange={(event) => setGenericNotes((current) => ({ ...current, [kind]: event.target.value }))} placeholder={`${option.label.slice(3)} 기록 메모 (선택)`} className="mt-2 w-full rounded-xl border border-sky-100 bg-sky-50/40 p-3 text-sm" /></div>; })}
     <button type="button" disabled={saving} onClick={save} className="btn-primary mt-5 w-full py-3 text-sm disabled:opacity-50">{saving ? "저장 중..." : "운동 기록 저장"}</button>
   </section>;
 }

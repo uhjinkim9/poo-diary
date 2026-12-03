@@ -12,8 +12,15 @@ import { ReminderModule } from "./reminders/reminder.module";
 import { WorkoutModule } from "./workout/workout.module";
 import { FoodModule } from "./food/food.module";
 import { FoodEntryEntity } from "./food/food.entity";
-import { ClimbingResultEntity, StrengthSetEntity, WorkoutSessionEntity } from "./workout/workout.entities";
-import { DiscordReminderDeliveryEntity, DiscordReminderSettingEntity } from "./reminders/reminder.entities";
+import {
+  ClimbingResultEntity,
+  StrengthSetEntity,
+  WorkoutSessionEntity,
+} from "./workout/workout.entities";
+import {
+  DiscordReminderDeliveryEntity,
+  DiscordReminderSettingEntity,
+} from "./reminders/reminder.entities";
 import { AuthModule } from "./auth/auth.module";
 import {
   AccountLinkEntity,
@@ -33,6 +40,7 @@ import { AddWorkoutRecords1790553600000 } from "./migrations/1790553600000-add-w
 import { RemoveStrengthSetPerson1790557200000 } from "./migrations/1790557200000-remove-strength-set-person";
 import { AddRunningRecord1790640000000 } from "./migrations/1790640000000-add-running-record";
 import { AddFoodEntries1790726400000 } from "./migrations/1790726400000-add-food-entries";
+import { AddFoodEntryTags1790812800000 } from "./migrations/1790812800000-add-food-entry-tags";
 
 @Module({
   imports: [
@@ -74,11 +82,12 @@ import { AddFoodEntries1790726400000 } from "./migrations/1790726400000-add-food
           RemoveStrengthSetPerson1790557200000,
           AddRunningRecord1790640000000,
           AddFoodEntries1790726400000,
+          AddFoodEntryTags1790812800000,
         ],
-        migrationsRun:
-          config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
+        migrationsRun: true,
+        // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
         // synchronize: config.get<string>("NODE_ENV") !== "production",
-        synchronize: true,
+        synchronize: false,
         logging: config.get<string>("NODE_ENV") === "development",
         ssl:
           config.get<string>("DB_SSL") === "true"

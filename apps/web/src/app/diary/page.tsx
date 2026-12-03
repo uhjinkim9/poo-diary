@@ -2,10 +2,16 @@
 
 import React from "react";
 import { useDiaryList } from "@/hooks/useDiary";
-import type { DiaryEntry, StoolColor, WorkoutSession } from "@poo-diary/shared";
+import type {
+  DiaryEntry,
+  FoodEntry,
+  StoolColor,
+  WorkoutSession,
+} from "@poo-diary/shared";
 import Link from "next/link";
 import { useMemo } from "react";
 import { useWorkouts } from "@/hooks/useWorkout";
+import { useFoodEntries } from "@/hooks/useFood";
 
 const COLOR_SWATCHES: Record<StoolColor, string> = {
   brown: "#8B4513",
@@ -67,11 +73,6 @@ function EntryCard({ entry }: { entry: DiaryEntry }) {
               minute: "2-digit",
             })}
           </p>
-          {entry.mealNote && (
-            <p className="text-xs text-amber-700 font-medium truncate mb-0.5">
-              🍽️ {entry.mealNote}
-            </p>
-          )}
           {entry.memo && (
             <p className="text-xs text-gray-500 truncate">{entry.memo}</p>
           )}
@@ -85,20 +86,146 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
   const strength = workouts.find((workout) => workout.kind === "strength");
   const climbing = workouts.find((workout) => workout.kind === "climbing");
   const running = workouts.find((workout) => workout.kind === "running");
-  const other = workouts.find((workout) => workout.kind === "other");
-  const exercises = strength ? [...new Set(strength.strengthSets.map((set) => set.exercise))] : [];
-  const climbed = climbing?.climbingResults.filter((result) => result.successCount > 0) ?? [];
-  return <li><div className="card border border-violet-100 bg-violet-50/40 p-4"><div className="flex items-center justify-between gap-2"><span className="text-base font-bold text-violet-950">💪 운동 기록</span><Link href={`/day/${workouts[0].workoutDate}?focus=workout`} className="rounded-full border border-violet-200 px-2 py-0.5 text-xs text-violet-700">수정</Link></div>{strength && <p className="mt-2 text-xs text-violet-900">🏋️ {strength.bodyParts.join(" · ") || "헬스"}{exercises.length ? ` · ${exercises.join(", ")}` : ""}{strength.strengthSets.length ? ` · ${strength.strengthSets.length}세트` : ""}</p>}{climbed.length > 0 && <p className="mt-1 text-xs text-violet-900">🧗 {climbed.map((result) => `L${result.level} ${result.successCount}회`).join(" · ")}</p>}{running && <p className="mt-1 text-xs text-violet-900">🏃 러닝{running.running?.distanceKm != null ? ` · ${running.running.distanceKm}km` : ""}{running.running?.pace ? ` · ${running.running.pace}/km` : ""}</p>}{other?.note && <p className="mt-1 text-xs text-gray-500">📝 {other.note}</p>}</div></li>;
+  const simpleSessions = workouts.filter((workout) =>
+    [
+      "walking",
+      "cycling",
+      "swimming",
+      "yoga",
+      "pilates",
+      "ball-sports",
+      "other",
+    ].includes(workout.kind),
+  );
+  const exercises = strength
+    ? [...new Set(strength.strengthSets.map((set) => set.exercise))]
+    : [];
+  const climbed =
+    climbing?.climbingResults.filter((result) => result.successCount > 0) ?? [];
+  return (
+    <li>
+      <div className="card border border-sky-100 bg-sky-50/40 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-base font-bold text-sky-950">💪 운동 기록</span>
+          <Link
+            href={`/day/${workouts[0].workoutDate}?focus=workout`}
+            className="rounded-full border border-sky-200 px-2 py-0.5 text-xs text-sky-700"
+          >
+            수정
+          </Link>
+        </div>
+        {strength && (
+          <p className="mt-2 text-xs text-sky-900">
+            🏋️ {strength.bodyParts.join(" · ") || "헬스"}
+            {exercises.length ? ` · ${exercises.join(", ")}` : ""}
+            {strength.strengthSets.length
+              ? ` · ${strength.strengthSets.length}세트`
+              : ""}
+          </p>
+        )}
+        {climbed.length > 0 && (
+          <p className="mt-1 text-xs text-sky-900">
+            🧗{" "}
+            {climbed
+              .map((result) => `L${result.level} ${result.successCount}회`)
+              .join(" · ")}
+          </p>
+        )}
+        {running && (
+          <p className="mt-1 text-xs text-sky-900">
+            🏃 러닝
+            {running.running?.distanceKm != null
+              ? ` · ${running.running.distanceKm}km`
+              : ""}
+            {running.running?.pace ? ` · ${running.running.pace}/km` : ""}
+          </p>
+        )}
+        {simpleSessions.map((workout) => {
+          const meta: Record<WorkoutSession["kind"], string> = {
+            strength: "🏋️ 헬스",
+            climbing: "🧗 클라이밍",
+            running: "🏃 러닝",
+            walking: "🚶 걷기",
+            cycling: "🚴 자전거",
+            swimming: "🏊 수영",
+            yoga: "🧘 요가",
+            pilates: "🤸 필라테스",
+            "ball-sports": "🏸 구기 운동",
+            other: "📝 기타",
+          };
+          return (
+            <p key={workout.id} className="mt-1 text-xs text-sky-900">
+              {meta[workout.kind]}
+              {workout.note ? ` · ${workout.note}` : ""}
+            </p>
+          );
+        })}
+      </div>
+    </li>
+  );
+}
+
+function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
+  return (
+    <li>
+      <div className="card border border-emerald-100 bg-emerald-50/40 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-base font-bold text-emerald-950">
+            🍽️ 식단 기록
+          </span>
+          <Link
+            href="/food"
+            className="rounded-full border border-emerald-200 px-2 py-0.5 text-xs text-emerald-700"
+          >
+            보기
+          </Link>
+        </div>
+        <ul className="mt-2 space-y-1">
+          {foods.map((food) => (
+            <li
+              key={food.id}
+              className="flex justify-between gap-2 text-xs text-emerald-900"
+            >
+              <span className="truncate">{food.menu}</span>
+              <span className="shrink-0 text-emerald-600">
+                {new Date(food.recordedAt).toLocaleTimeString("ko-KR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </li>
+  );
 }
 
 export default function DiaryListPage() {
   const { data: entries, isLoading, isError } = useDiaryList();
   const { data: workouts = [] } = useWorkouts();
+  const { data: foods = [] } = useFoodEntries();
   const groupedDates = useMemo(() => {
-    const keyOf = (recordedAt: string) => new Date(recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
-    const dates = new Set([...(entries ?? []).map((entry) => keyOf(entry.recordedAt)), ...workouts.map((workout) => workout.workoutDate)]);
-    return [...dates].sort((a, b) => b.localeCompare(a)).map((date) => ({ date, entries: (entries ?? []).filter((entry) => keyOf(entry.recordedAt) === date), workouts: workouts.filter((workout) => workout.workoutDate === date) }));
-  }, [entries, workouts]);
+    const keyOf = (recordedAt: string) =>
+      new Date(recordedAt).toLocaleDateString("en-CA", {
+        timeZone: "Asia/Seoul",
+      });
+    const dates = new Set([
+      ...(entries ?? []).map((entry) => keyOf(entry.recordedAt)),
+      ...workouts.map((workout) => workout.workoutDate),
+      ...foods.map((food) => keyOf(food.recordedAt)),
+    ]);
+    return [...dates]
+      .sort((a, b) => b.localeCompare(a))
+      .map((date) => ({
+        date,
+        entries: (entries ?? []).filter(
+          (entry) => keyOf(entry.recordedAt) === date,
+        ),
+        workouts: workouts.filter((workout) => workout.workoutDate === date),
+        foods: foods.filter((food) => keyOf(food.recordedAt) === date),
+      }));
+  }, [entries, workouts, foods]);
 
   return (
     <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
@@ -109,9 +236,6 @@ export default function DiaryListPage() {
           </p>
           <h1 className="text-3xl font-black text-amber-900">기록 목록</h1>
         </div>
-        <Link href="/diary/new" className="btn-primary px-4 py-2 text-sm">
-          + 기록
-        </Link>
       </header>
       {isLoading && (
         <div className="flex flex-col items-center gap-3 mt-24 text-amber-600">
@@ -140,10 +264,33 @@ export default function DiaryListPage() {
       {!isLoading && !isError && groupedDates.length > 0 && (
         <>
           <p className="text-xs text-amber-500 mb-3">
-            배변 {entries?.length ?? 0}개 · 운동 {workouts.length}개
+            배변 {entries?.length ?? 0}개 · 운동 {workouts.length}개 · 식단{" "}
+            {foods.length}개
           </p>
           <ul className="flex flex-col gap-3">
-            {groupedDates.map((group) => <React.Fragment key={group.date}><li className="flex items-center gap-3 py-1"><span className="flex-1 h-px bg-amber-100" /><span className="text-[11px] font-semibold text-amber-400 whitespace-nowrap">{new Date(`${group.date}T12:00:00`).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" })}</span><span className="flex-1 h-px bg-amber-100" /></li>{group.entries.map((entry) => <EntryCard key={entry.id} entry={entry} />)}{group.workouts.length > 0 && <WorkoutSummaryCard workouts={group.workouts} />}</React.Fragment>)}
+            {groupedDates.map((group) => (
+              <React.Fragment key={group.date}>
+                <li className="flex items-center gap-3 py-1">
+                  <span className="flex-1 h-px bg-amber-100" />
+                  <span className="text-[11px] font-semibold text-amber-400 whitespace-nowrap">
+                    {new Date(`${group.date}T12:00:00`).toLocaleDateString(
+                      "ko-KR",
+                      { year: "numeric", month: "long", day: "numeric" },
+                    )}
+                  </span>
+                  <span className="flex-1 h-px bg-amber-100" />
+                </li>
+                {group.entries.map((entry) => (
+                  <EntryCard key={entry.id} entry={entry} />
+                ))}
+                {group.workouts.length > 0 && (
+                  <WorkoutSummaryCard workouts={group.workouts} />
+                )}
+                {group.foods.length > 0 && (
+                  <FoodSummaryCard foods={group.foods} />
+                )}
+              </React.Fragment>
+            ))}
           </ul>
         </>
       )}
