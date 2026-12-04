@@ -31,22 +31,33 @@ export const STOOL_COLOR_LABELS: Record<StoolColor, string> = {
   black: "검은색",
 };
 
-/** 식품 태그 */
-export type FoodTag =
-  | "meat"
-  | "fish"
-  | "dairy"
-  | "vegetables"
-  | "fruits"
-  | "rice"
-  | "bread"
-  | "noodles"
-  | "spicy"
-  | "fatty"
-  | "caffeine"
-  | "alcohol"
-  | "processed"
-  | "water";
+/** 식품 태그. 개인별 식단·배변 상관관계와 메뉴 추천의 근거로 사용한다. */
+export const FOOD_TAGS = [
+  "meat",
+  "fish",
+  "dairy",
+  "vegetables",
+  "fruits",
+  "rice",
+  "bread",
+  "noodles",
+  "legumes",
+  "nuts",
+  "fermented",
+  "fiber",
+  "soup",
+  "spicy",
+  "fatty",
+  "fried",
+  "salty",
+  "sugary",
+  "caffeine",
+  "alcohol",
+  "processed",
+  "water",
+] as const;
+
+export type FoodTag = (typeof FOOD_TAGS)[number];
 
 export const FOOD_TAG_META: Record<FoodTag, { label: string; emoji: string }> =
   {
@@ -58,8 +69,16 @@ export const FOOD_TAG_META: Record<FoodTag, { label: string; emoji: string }> =
     rice: { label: "쌀/잡곡", emoji: "🍚" },
     bread: { label: "밀가루/빵", emoji: "🍞" },
     noodles: { label: "면류", emoji: "🍜" },
+    legumes: { label: "콩/두부", emoji: "🫘" },
+    nuts: { label: "견과류", emoji: "🥜" },
+    fermented: { label: "발효식품", emoji: "🫙" },
+    fiber: { label: "식이섬유", emoji: "🌾" },
+    soup: { label: "국물/수분", emoji: "🍲" },
     spicy: { label: "매운 음식", emoji: "🌶️" },
     fatty: { label: "기름진 음식", emoji: "🍖" },
+    fried: { label: "튀김", emoji: "🍤" },
+    salty: { label: "짠 음식", emoji: "🧂" },
+    sugary: { label: "단 음식", emoji: "🍰" },
     caffeine: { label: "카페인", emoji: "☕" },
     alcohol: { label: "알코올", emoji: "🍺" },
     processed: { label: "가공/패스트푸드", emoji: "🍟" },

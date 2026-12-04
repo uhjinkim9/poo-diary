@@ -1,6 +1,5 @@
 import { IsArray, IsEnum, IsISO8601, IsOptional, IsString, MaxLength } from "class-validator";
-
-const FOOD_TAGS = ["meat", "fish", "dairy", "vegetables", "fruits", "rice", "bread", "noodles", "spicy", "fatty", "caffeine", "alcohol", "processed", "water"] as const;
+import { FOOD_TAGS } from "@poo-diary/shared";
 
 export class UpdateFoodEntryDto {
   @IsOptional() @IsString() @MaxLength(200) menu?: string;

@@ -31,6 +31,13 @@ const GENERIC_KINDS: WorkoutKind[] = [
   "ball-sports",
   "other",
 ];
+// 처음 헬스를 기록하는 사람도 대표 동작을 바로 찾을 수 있게 기본으로 제공해요.
+const DEFAULT_STRENGTH_EXERCISES = [
+  "스쿼트",
+  "컨벤셔널 데드리프트",
+  "벤치 프레스",
+  "오버헤드 숄더 프레스",
+];
 type ExerciseDraft = {
   exercise: string;
   sets: Array<Pick<StrengthSet, "weightKg" | "reps">>;
@@ -173,10 +180,12 @@ export function WorkoutEditor({
       exercises.map((exercise) =>
         exercise.exercise.trim().length >= 1
           ? exerciseSuggestions
+              .concat(DEFAULT_STRENGTH_EXERCISES)
+              .filter((name, index, names) => names.indexOf(name) === index)
               .filter((name) =>
                 name
                   .toLocaleLowerCase()
-                  .startsWith(exercise.exercise.trim().toLocaleLowerCase()),
+                  .includes(exercise.exercise.trim().toLocaleLowerCase()),
               )
               .filter((name) => name !== exercise.exercise.trim())
               .slice(0, 5)
@@ -357,7 +366,7 @@ export function WorkoutEditor({
                       aria-label={`${setIndex + 1}세트 삭제`}
                       title="세트 삭제"
                       onClick={() => removeSet(exerciseIndex, setIndex)}
-                      className="ml-auto grid h-6 w-6 place-items-center rounded-full border border-rose-200 bg-white text-base font-bold leading-none text-rose-500"
+                      className="ml-auto px-1 text-lg font-bold leading-none text-rose-500"
                     >
                       ×
                     </button>
@@ -376,7 +385,7 @@ export function WorkoutEditor({
                     aria-label="동작 삭제"
                     title="동작 삭제"
                     onClick={() => removeExercise(exerciseIndex)}
-                    className="grid h-8 w-8 place-items-center rounded-lg border border-rose-200 bg-white text-lg font-bold leading-none text-rose-500"
+                    className="px-1 text-xl font-bold leading-none text-rose-500"
                   >
                     ×
                   </button>

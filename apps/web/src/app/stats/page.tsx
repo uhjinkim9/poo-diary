@@ -17,6 +17,45 @@ const PERIOD_LABELS: Record<PeriodType, string> = {
   all: "전체",
 };
 
+const FEATURED_STRENGTH_EXERCISES = [
+  "스쿼트",
+  "컨벤셔널 데드리프트",
+  "벤치 프레스",
+  "오버헤드 숄더 프레스",
+] as const;
+
+const compactExerciseName = (name: string) => name.replaceAll(" ", "");
+
+function StrengthTrendChart({
+  label,
+  points,
+}: {
+  label: string;
+  points: Array<{ date: string; weight: number }>;
+}) {
+  const maxWeight = Math.max(1, ...points.map((point) => point.weight));
+  return (
+    <section className="card p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-sm font-black text-amber-900">🏋️ {label}</h3>
+        <span className="text-[11px] font-semibold text-sky-600">최근 {points.length}회</span>
+      </div>
+      <div className="mt-4 flex h-28 items-end gap-1.5">
+        {points.map((point) => (
+          <div key={point.date} className="flex min-w-0 flex-1 flex-col items-center justify-end">
+            <span className="mb-1 text-[10px] font-bold text-amber-800">{point.weight}kg</span>
+            <div
+              className="w-full min-h-1 rounded-t-md bg-sky-400"
+              style={{ height: `${Math.max(6, (point.weight / maxWeight) * 76)}px` }}
+            />
+            <span className="mt-1 whitespace-nowrap text-[9px] text-gray-400">{point.date.slice(5).replace("-", "/")}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function CategoryTabs({ category, onChange }: { category: StatsCategory; onChange: (category: StatsCategory) => void }) {
   return <div className="mb-4 flex gap-1 rounded-2xl bg-amber-100/60 p-1">{([ ["bowel", "💩 배변"], ["workout", "💪 운동"], ["food", "🍽️ 식단"] ] as const).map(([key, label]) => <button key={key} type="button" onClick={() => onChange(key)} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${category === key ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{label}</button>)}</div>;
 }
@@ -791,11 +830,40 @@ export default function StatsPage() {
     const { start, end } = getPeriodRange(periodType, cursor);
     return allFoods.filter((food) => { const time = new Date(food.recordedAt); return time >= start && time < end; });
   }, [allFoods, cursor, periodType]);
+  const featuredStrengthTrends = useMemo(
+    () =>
+      FEATURED_STRENGTH_EXERCISES.map((label) => {
+        const highestByDate = new Map<string, number>();
+        allWorkouts.forEach((workout) => {
+          workout.strengthSets.forEach((set) => {
+            if (
+              compactExerciseName(set.exercise) !== compactExerciseName(label) ||
+              typeof set.weightKg !== "number" ||
+              set.weightKg <= 0
+            ) {
+              return;
+            }
+            highestByDate.set(
+              workout.workoutDate,
+              Math.max(highestByDate.get(workout.workoutDate) ?? 0, set.weightKg),
+            );
+          });
+        });
+        return {
+          label,
+          points: [...highestByDate.entries()]
+            .sort(([left], [right]) => left.localeCompare(right))
+            .slice(-7)
+            .map(([date, weight]) => ({ date, weight })),
+        };
+      }).filter((trend) => trend.points.length > 0),
+    [allWorkouts],
+  );
 
   if (category === "workout") {
     const runningDistance = filteredWorkouts.filter((workout) => workout.kind === "running").reduce((sum, workout) => sum + (workout.running?.distanceKm ?? 0), 0);
     const workoutCounts = ([ ["strength", "🏋️ 헬스"], ["climbing", "🧗 클라이밍"], ["running", "🏃 러닝"], ["walking", "🚶 걷기"], ["cycling", "🚴 자전거"], ["swimming", "🏊 수영"], ["yoga", "🧘 요가"], ["pilates", "🤸 필라테스"], ["ball-sports", "🏸 구기 운동"], ["other", "📝 기타"] ] as const).map(([kind, label]) => ({ kind, label, count: filteredWorkouts.filter((workout) => workout.kind === kind).length })).filter((item) => item.count > 0);
-    return <main className="min-h-[100dvh] p-5 max-w-md mx-auto"><StatsTitle category={category} onCategoryChange={setCategory} /><div className="flex gap-1 mb-4 bg-amber-100/60 p-1 rounded-2xl">{(["day", "week", "month", "all"] as PeriodType[]).map((type) => <button key={type} type="button" onClick={() => { setPeriodType(type); if (type !== "all") setCursor(new Date()); }} className={`flex-1 py-2 rounded-xl text-xs font-semibold ${periodType === type ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{PERIOD_LABELS[type]}</button>)}</div><p className="mb-5 text-center text-xs font-semibold text-amber-600">{periodType === "all" ? "지금까지 작성한 운동 기록을 분석해요" : formatPeriod(periodType, cursor)}</p><div className="grid grid-cols-2 gap-3"><div className="card p-4"><p className="text-xs text-amber-500">운동 기록</p><p className="mt-1 text-3xl font-black text-amber-900">{filteredWorkouts.length}<span className="ml-1 text-sm">회</span></p></div><div className="card p-4"><p className="text-xs text-amber-500">러닝 거리</p><p className="mt-1 text-3xl font-black text-amber-900">{runningDistance.toFixed(1)}<span className="ml-1 text-sm">km</span></p></div></div>{workoutCounts.length > 0 && <section className="card mt-4 p-5"><h2 className="font-black text-amber-900">운동 종류별 기록</h2><div className="mt-4 space-y-3">{workoutCounts.map(({ kind, label, count }) => <div key={kind} className="flex justify-between text-sm"><span>{label}</span><b>{count}회</b></div>)}</div></section>}</main>;
+    return <main className="min-h-[100dvh] p-5 max-w-md mx-auto"><StatsTitle category={category} onCategoryChange={setCategory} /><div className="flex gap-1 mb-4 bg-amber-100/60 p-1 rounded-2xl">{(["day", "week", "month", "all"] as PeriodType[]).map((type) => <button key={type} type="button" onClick={() => { setPeriodType(type); if (type !== "all") setCursor(new Date()); }} className={`flex-1 py-2 rounded-xl text-xs font-semibold ${periodType === type ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{PERIOD_LABELS[type]}</button>)}</div><p className="mb-5 text-center text-xs font-semibold text-amber-600">{periodType === "all" ? "지금까지 작성한 운동 기록을 분석해요" : formatPeriod(periodType, cursor)}</p><div className="grid grid-cols-2 gap-3"><div className="card p-4"><p className="text-xs text-amber-500">운동 기록</p><p className="mt-1 text-3xl font-black text-amber-900">{filteredWorkouts.length}<span className="ml-1 text-sm">회</span></p></div><div className="card p-4"><p className="text-xs text-amber-500">러닝 거리</p><p className="mt-1 text-3xl font-black text-amber-900">{runningDistance.toFixed(1)}<span className="ml-1 text-sm">km</span></p></div></div>{workoutCounts.length > 0 && <section className="card mt-4 p-5"><h2 className="font-black text-amber-900">운동 종류별 기록</h2><div className="mt-4 space-y-3">{workoutCounts.map(({ kind, label, count }) => <div key={kind} className="flex justify-between text-sm"><span>{label}</span><b>{count}회</b></div>)}</div></section>}{featuredStrengthTrends.length > 0 && <section className="mt-5"><div className="mb-3 px-1"><h2 className="text-sm font-bold text-amber-800">🏋️ 4대 운동 무게 추이</h2><p className="mt-1 text-[11px] text-gray-400">같은 날 여러 세트는 가장 무거운 세트를 기준으로 최근 7회를 보여줘요.</p></div><div className="space-y-3">{featuredStrengthTrends.map((trend) => <StrengthTrendChart key={trend.label} {...trend} />)}</div></section>}</main>;
   }
 
   if (category === "food") {
