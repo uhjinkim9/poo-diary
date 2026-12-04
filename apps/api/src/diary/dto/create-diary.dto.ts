@@ -11,7 +11,8 @@ import {
   Min,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { FOOD_TAGS, type BristolType, type FoodTag, type StoolColor } from "@poo-diary/shared";
+import type { BristolType, FoodTag, StoolColor } from "@poo-diary/shared";
+import { FOOD_TAGS } from "../../food/food-tags";
 
 export class CreateDiaryDto {
   @ApiProperty({ description: "브리스톨 척도 (1~7)", minimum: 1, maximum: 7 })
@@ -104,7 +105,10 @@ export class CreateDiaryDto {
   @IsBoolean()
   feltRelieved?: boolean;
 
-  @ApiPropertyOptional({ description: "화장실에 오래 있었음 여부", default: false })
+  @ApiPropertyOptional({
+    description: "화장실에 오래 있었음 여부",
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   spentLongInToilet?: boolean;

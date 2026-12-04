@@ -1,3 +1,17 @@
-import { IsArray, IsEnum, IsISO8601, IsOptional, IsString, MaxLength } from "class-validator";
-import { FOOD_TAGS } from "@poo-diary/shared";
-export class CreateFoodEntryDto { @IsString() @MaxLength(200) menu!: string; @IsOptional() @IsArray() @IsEnum(FOOD_TAGS, { each: true }) tags?: typeof FOOD_TAGS[number][]; @IsOptional() @IsISO8601() recordedAt?: string; }
+import {
+  IsArray,
+  IsEnum,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from "class-validator";
+import { FOOD_TAGS } from "../food-tags";
+export class CreateFoodEntryDto {
+  @IsString() @MaxLength(200) menu!: string;
+  @IsOptional()
+  @IsArray()
+  @IsEnum(FOOD_TAGS, { each: true })
+  tags?: (typeof FOOD_TAGS)[number][];
+  @IsOptional() @IsISO8601() recordedAt?: string;
+}

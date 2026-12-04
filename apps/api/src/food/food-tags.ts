@@ -1,0 +1,26 @@
+// API 컨테이너는 공유 패키지의 타입만 사용합니다. 검증에 필요한 런타임 값은
+// 이곳에 두어 pnpm deploy 후에도 공유 TypeScript 원본을 require하지 않게 합니다.
+export const FOOD_TAGS = [
+  "meat",
+  "fish",
+  "dairy",
+  "vegetables",
+  "fruits",
+  "rice",
+  "bread",
+  "noodles",
+  "legumes",
+  "nuts",
+  "fermented",
+  "fiber",
+  "soup",
+  "spicy",
+  "fatty",
+  "fried",
+  "salty",
+  "sugary",
+  "caffeine",
+  "alcohol",
+  "processed",
+  "water",
+] as const;
