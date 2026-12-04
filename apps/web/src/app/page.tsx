@@ -3,8 +3,99 @@
 import { useDiaryList } from "@/hooks/useDiary";
 import { useFoodEntries } from "@/hooks/useFood";
 import { useWorkouts } from "@/hooks/useWorkout";
+import { FOOD_TAG_META, type DiaryEntry, type FoodEntry, type FoodTag } from "@poo-diary/shared";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+
+const koreaDate = (value: string) =>
+  new Date(value).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+
+const MENU_CANDIDATES: Array<{
+  menu: string;
+  emoji: string;
+  tags: FoodTag[];
+}> = [
+  { menu: "샤브샤브", emoji: "🥘", tags: ["vegetables", "water", "fiber"] },
+  { menu: "나물 비빔밥", emoji: "🥗", tags: ["vegetables", "rice", "fiber"] },
+  { menu: "두부 채소국", emoji: "🍲", tags: ["legumes", "vegetables", "soup"] },
+  { menu: "연어 포케", emoji: "🐟", tags: ["fish", "vegetables", "rice"] },
+  { menu: "오트밀 과일 볼", emoji: "🥣", tags: ["fiber", "fruits", "nuts"] },
+  { menu: "요거트 과일 볼", emoji: "🍓", tags: ["dairy", "fermented", "fruits"] },
+  { menu: "맑은 쌀국수", emoji: "🍜", tags: ["soup", "noodles", "vegetables"] },
+];
+
+type FoodRecommendation =
+  | { kind: "ready"; menu: string; emoji: string; reason: string; detail: string }
+  | { kind: "collecting"; detail: string };
+
+function recommendationFor(
+  entries: DiaryEntry[],
+  foods: FoodEntry[],
+  today: string,
+): FoodRecommendation {
+  const tagsByDay = new Map<string, Set<FoodTag>>();
+  const addTags = (date: string, tags: FoodTag[]) => {
+    const current = tagsByDay.get(date) ?? new Set<FoodTag>();
+    tags.forEach((tag) => current.add(tag));
+    tagsByDay.set(date, current);
+  };
+
+  foods.forEach((food) => addTags(koreaDate(food.recordedAt), food.tags ?? []));
+  entries.forEach((entry) => addTags(koreaDate(entry.recordedAt), entry.foods ?? []));
+
+  const bowelByDay = new Map<string, DiaryEntry[]>();
+  entries.forEach((entry) => {
+    const date = koreaDate(entry.recordedAt);
+    bowelByDay.set(date, [...(bowelByDay.get(date) ?? []), entry]);
+  });
+
+  const scores = new Map<FoodTag, { count: number; stability: number }>();
+  tagsByDay.forEach((tags, date) => {
+    const bowelEntries = bowelByDay.get(date);
+    if (!bowelEntries?.length) return;
+    const average = bowelEntries.reduce((sum, entry) => sum + entry.bristolType, 0) / bowelEntries.length;
+    const painRate = bowelEntries.filter((entry) => entry.hasPain).length / bowelEntries.length;
+    const stability = Math.max(0, 1 - Math.abs(average - 4) / 3) * (1 - painRate);
+    tags.forEach((tag) => {
+      const current = scores.get(tag) ?? { count: 0, stability: 0 };
+      scores.set(tag, { count: current.count + 1, stability: current.stability + stability });
+    });
+  });
+
+  const reliableTags = [...scores.entries()]
+    .filter(([, value]) => value.count >= 3)
+    .map(([tag, value]) => ({ tag, count: value.count, score: value.stability / value.count }))
+    .filter((value) => value.score >= 0.72)
+    .sort((left, right) => right.score - left.score || right.count - left.count);
+
+  if (!reliableTags.length) {
+    return {
+      kind: "collecting",
+      detail: "식단 태그와 배변 기록이 같은 날 3번 이상 쌓이면, 내 기록에 맞춘 메뉴를 추천해 드릴게요.",
+    };
+  }
+
+  const reliableSet = new Set(reliableTags.map((item) => item.tag));
+  const candidate = MENU_CANDIDATES
+    .map((item) => ({ ...item, matches: item.tags.filter((tag) => reliableSet.has(tag)) }))
+    .filter((item) => item.matches.length > 0)
+    .sort((left, right) => right.matches.length - left.matches.length)[0];
+  const picked = candidate ?? { menu: "채소 곁들인 한 끼", emoji: "🥗", tags: [], matches: [reliableTags[0].tag] };
+  const matchedLabels = picked.matches.slice(0, 2).map((tag) => FOOD_TAG_META[tag].label);
+  const templates = [
+    `${matchedLabels.join("·")}을 챙긴 날에 배변 컨디션이 더 안정적이었어요.`,
+    `내 기록에서 ${matchedLabels.join("·")} 조합은 편안한 날과 자주 함께했어요.`,
+    `${matchedLabels.join("·")}을 먹은 날의 통증과 불편감이 비교적 적었어요.`,
+  ];
+  const templateIndex = Number(today.replaceAll("-", "")) % templates.length;
+  return {
+    kind: "ready",
+    menu: picked.menu,
+    emoji: picked.emoji,
+    reason: templates[templateIndex],
+    detail: "의학적 진단이 아닌, 내가 기록한 식단과 배변의 같은 날 경향이에요.",
+  };
+}
 
 export default function HomePage() {
   const { data: entries = [] } = useDiaryList();
@@ -26,6 +117,10 @@ export default function HomePage() {
   const selectedEntries = entries.filter((entry) => new Date(entry.recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }) === selectedDate);
   const selectedWorkouts = workouts.filter((workout) => workout.workoutDate === selectedDate);
   const selectedFoods = foods.filter((food) => new Date(food.recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }) === selectedDate && food.menu !== "기존 식단 태그");
+  const recommendation = useMemo(
+    () => recommendationFor(entries, foods, today),
+    [entries, foods, today],
+  );
 
   return (
     <main className="min-h-[100dvh] flex flex-col p-5 max-w-md mx-auto">
@@ -49,6 +144,11 @@ export default function HomePage() {
           </Link>
         </div>
       </header>
+
+      <section className={`mb-4 rounded-3xl border p-4 ${recommendation.kind === "ready" ? "border-teal-100 bg-teal-50/70" : "border-amber-100 bg-amber-50/60"}`}>
+        <p className="text-xs font-bold tracking-widest text-teal-700">TODAY&apos;S FOOD IDEA</p>
+        {recommendation.kind === "ready" ? <><h2 className="mt-1 text-lg font-black text-teal-950">오늘은 {recommendation.emoji} {recommendation.menu} 어때요?</h2><p className="mt-2 text-sm leading-relaxed text-teal-900">{recommendation.reason}</p><p className="mt-2 text-[11px] text-teal-700/70">{recommendation.detail}</p><Link href="/food" className="mt-3 inline-block text-xs font-bold text-teal-700 underline underline-offset-2">식단 기록하기 →</Link></> : <><h2 className="mt-1 text-base font-black text-amber-900">나만의 식단 추천을 준비하고 있어요</h2><p className="mt-2 text-sm leading-relaxed text-amber-800">{recommendation.detail}</p></>}
+      </section>
 
       <section className="card mb-6 p-4">
         <div className="mb-3 flex items-center justify-between">
