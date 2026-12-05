@@ -6,6 +6,18 @@ import { useCycles } from "@/hooks/useCycle";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
+function dateAtCurrentTime(date: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  const now = new Date();
+  return new Date(
+    year,
+    month - 1,
+    day,
+    now.getHours(),
+    now.getMinutes(),
+  ).toISOString();
+}
+
 export default function NewDiaryPage() {
   return (
     <Suspense fallback={<main className="min-h-[100dvh] p-5 max-w-md mx-auto" />}>
@@ -19,6 +31,7 @@ function NewDiaryContent() {
   const searchParams = useSearchParams();
   const { mutate: createDiary, isPending } = useCreateDiary();
   const { data: menstrualCycles = [] } = useCycles();
+  const selectedDate = searchParams.get("date");
 
   return (
     <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
@@ -37,7 +50,7 @@ function NewDiaryContent() {
       </header>
 
       <DiaryForm
-        initialValue={searchParams.get("date") ? { bristolType: 4, color: "brown", hasPain: false, foods: [], recordedAt: `${searchParams.get("date")}T12:00:00+09:00` } : undefined}
+        initialValue={selectedDate ? { bristolType: 4, color: "brown", hasPain: false, foods: [], recordedAt: dateAtCurrentTime(selectedDate) } : undefined}
         menstrualCycles={menstrualCycles}
         allowRecordedAtEdit
         isPending={isPending}
