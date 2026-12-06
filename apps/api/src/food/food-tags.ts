@@ -2,6 +2,7 @@
 // 이곳에 두어 pnpm deploy 후에도 공유 TypeScript 원본을 require하지 않게 합니다.
 export const FOOD_TAGS = [
   "meat",
+  "eggs",
   "fish",
   "dairy",
   "vegetables",

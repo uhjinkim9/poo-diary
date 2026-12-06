@@ -34,6 +34,7 @@ export const STOOL_COLOR_LABELS: Record<StoolColor, string> = {
 /** 식품 태그. 개인별 식단·배변 상관관계와 메뉴 추천의 근거로 사용한다. */
 export const FOOD_TAGS = [
   "meat",
+  "eggs",
   "fish",
   "dairy",
   "vegetables",
@@ -62,6 +63,7 @@ export type FoodTag = (typeof FOOD_TAGS)[number];
 export const FOOD_TAG_META: Record<FoodTag, { label: string; emoji: string }> =
   {
     meat: { label: "육류", emoji: "🥩" },
+    eggs: { label: "달걀/난류", emoji: "🥚" },
     fish: { label: "생선/해산물", emoji: "🐟" },
     dairy: { label: "유제품", emoji: "🥛" },
     vegetables: { label: "채소", emoji: "🥗" },
