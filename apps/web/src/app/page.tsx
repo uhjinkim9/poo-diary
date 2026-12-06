@@ -3,12 +3,10 @@
 import { useDiaryList } from "@/hooks/useDiary";
 import { useFoodEntries } from "@/hooks/useFood";
 import { useWorkouts } from "@/hooks/useWorkout";
+import { calcFoodCorrelations, FOOD_EFFECT_WINDOW } from "@/lib/foodCorrelation";
 import { FOOD_TAG_META, type DiaryEntry, type FoodEntry, type FoodTag } from "@poo-diary/shared";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-
-const koreaDate = (value: string) =>
-  new Date(value).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
 
 const MENU_CANDIDATES: Array<{
   menu: string;
@@ -33,45 +31,20 @@ function recommendationFor(
   foods: FoodEntry[],
   today: string,
 ): FoodRecommendation {
-  const tagsByDay = new Map<string, Set<FoodTag>>();
-  const addTags = (date: string, tags: FoodTag[]) => {
-    const current = tagsByDay.get(date) ?? new Set<FoodTag>();
-    tags.forEach((tag) => current.add(tag));
-    tagsByDay.set(date, current);
-  };
-
-  foods.forEach((food) => addTags(koreaDate(food.recordedAt), food.tags ?? []));
-  entries.forEach((entry) => addTags(koreaDate(entry.recordedAt), entry.foods ?? []));
-
-  const bowelByDay = new Map<string, DiaryEntry[]>();
-  entries.forEach((entry) => {
-    const date = koreaDate(entry.recordedAt);
-    bowelByDay.set(date, [...(bowelByDay.get(date) ?? []), entry]);
-  });
-
-  const scores = new Map<FoodTag, { count: number; stability: number }>();
-  tagsByDay.forEach((tags, date) => {
-    const bowelEntries = bowelByDay.get(date);
-    if (!bowelEntries?.length) return;
-    const average = bowelEntries.reduce((sum, entry) => sum + entry.bristolType, 0) / bowelEntries.length;
-    const painRate = bowelEntries.filter((entry) => entry.hasPain).length / bowelEntries.length;
-    const stability = Math.max(0, 1 - Math.abs(average - 4) / 3) * (1 - painRate);
-    tags.forEach((tag) => {
-      const current = scores.get(tag) ?? { count: 0, stability: 0 };
-      scores.set(tag, { count: current.count + 1, stability: current.stability + stability });
-    });
-  });
-
-  const reliableTags = [...scores.entries()]
-    .filter(([, value]) => value.count >= 3)
-    .map(([tag, value]) => ({ tag, count: value.count, score: value.stability / value.count }))
+  const reliableTags = calcFoodCorrelations(entries, foods)
+    .filter((value) => value.count >= 3)
+    .map((value) => ({
+      tag: value.food,
+      count: value.count,
+      score: Math.max(0, 1 - Math.abs(value.avgBristolType - 4) / 3) * (1 - value.painRate),
+    }))
     .filter((value) => value.score >= 0.72)
     .sort((left, right) => right.score - left.score || right.count - left.count);
 
   if (!reliableTags.length) {
     return {
       kind: "collecting",
-      detail: "식단 태그와 배변 기록이 같은 날 3번 이상 쌓이면, 내 기록에 맞춘 메뉴를 추천해 드릴게요.",
+      detail: `배변 ${FOOD_EFFECT_WINDOW.minHours}~${FOOD_EFFECT_WINDOW.maxHours}시간 전 식단 태그와 배변 기록이 3번 이상 쌓이면, 내 기록에 맞춘 메뉴를 추천해 드릴게요.`,
     };
   }
 
@@ -93,7 +66,7 @@ function recommendationFor(
     menu: picked.menu,
     emoji: picked.emoji,
     reason: templates[templateIndex],
-    detail: "의학적 진단이 아닌, 내가 기록한 식단과 배변의 같은 날 경향이에요.",
+    detail: `의학적 진단이 아닌, 배변 ${FOOD_EFFECT_WINDOW.minHours}~${FOOD_EFFECT_WINDOW.maxHours}시간 전 식단을 바탕으로 한 개인 기록 경향이에요.`,
   };
 }
 

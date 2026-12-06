@@ -3,8 +3,9 @@
 import { useDailyBowelStatuses, useDiaryList } from "@/hooks/useDiary";
 import { useWorkouts } from "@/hooks/useWorkout";
 import { useFoodEntries } from "@/hooks/useFood";
+import { calcFoodCorrelations, FOOD_EFFECT_WINDOW } from "@/lib/foodCorrelation";
 import { FOOD_TAG_META } from "@poo-diary/shared";
-import type { DiaryEntry, FoodTag } from "@poo-diary/shared";
+import type { DiaryEntry, FoodEntry, FoodTag } from "@poo-diary/shared";
 import { useMemo, useState } from "react";
 
 type PeriodType = "day" | "week" | "month" | "all";
@@ -298,31 +299,6 @@ function WeeklyCountChart({
   );
 }
 
-function calcFoodCorrelation(entries: DiaryEntry[]) {
-  const map = new Map<
-    FoodTag,
-    { bristolSum: number; painCount: number; count: number }
-  >();
-  for (const entry of entries) {
-    for (const food of (entry.foods ?? []) as FoodTag[]) {
-      const cur = map.get(food) ?? { bristolSum: 0, painCount: 0, count: 0 };
-      map.set(food, {
-        bristolSum: cur.bristolSum + entry.bristolType,
-        painCount: cur.painCount + (entry.hasPain ? 1 : 0),
-        count: cur.count + 1,
-      });
-    }
-  }
-  return Array.from(map.entries())
-    .map(([food, { bristolSum, painCount, count }]) => ({
-      food,
-      count,
-      avgBristolType: Math.round((bristolSum / count) * 10) / 10,
-      painRate: Math.round((painCount / count) * 100) / 100,
-    }))
-    .sort((a, b) => b.count - a.count);
-}
-
 /** 기록 시각 기준 평균 배변 간격(일). 하루 여러 기록도 각각 반영한다. */
 function calcAvgInterval(entries: DiaryEntry[]): number | null {
   if (entries.length < 2) return null;
@@ -571,14 +547,14 @@ interface Advice {
   color: string;
 }
 
-function buildAdvices(entries: DiaryEntry[]): Advice[] {
+function buildAdvices(entries: DiaryEntry[], foods: FoodEntry[]): Advice[] {
   if (entries.length === 0) return [];
   const advices: Advice[] = [];
 
   const { avgBristol, painCount } = calcStats(entries);
   const painRate = painCount / entries.length;
   const streak = calcStreak(entries);
-  const foodCorr = calcFoodCorrelation(entries);
+  const foodCorr = calcFoodCorrelations(entries, foods);
 
   if (avgBristol <= 2) {
     advices.push({
@@ -691,9 +667,9 @@ function buildAdvices(entries: DiaryEntry[]): Advice[] {
   return advices;
 }
 
-function AnalysisView({ entries }: { entries: DiaryEntry[] }) {
+function AnalysisView({ entries, foods }: { entries: DiaryEntry[]; foods: FoodEntry[] }) {
   const { avgBristol } = calcStats(entries);
-  const advices = buildAdvices(entries);
+  const advices = buildAdvices(entries, foods);
   const scoreColor = bristolColor(avgBristol);
   const avgInterval = calcAvgInterval(entries);
 
@@ -817,7 +793,7 @@ export default function StatsPage() {
     }).length;
   }, [cursor, dailyStatuses, periodType]);
   const streak = calcStreak(allEntries);
-  const foodCorrelations = calcFoodCorrelation(filtered);
+  const foodCorrelations = calcFoodCorrelations(filtered, allFoods);
   const filteredWorkouts = useMemo(() => {
     if (periodType === "all") return allWorkouts;
     const { start, end } = getPeriodRange(periodType, cursor);
@@ -985,6 +961,9 @@ export default function StatsPage() {
         <h2 className="text-sm font-bold text-amber-800 mb-3">
           🍽️ {periodTitle} 식단 영향 분석
         </h2>
+        <p className="-mt-1 mb-3 px-1 text-[11px] leading-relaxed text-gray-400">
+          배변 {FOOD_EFFECT_WINDOW.minHours}시간 전부터 {FOOD_EFFECT_WINDOW.maxHours}시간 전까지 기록한 식단을 연결해요. 배변 직전 식사는 제외하며, 이는 개인 기록의 경향 분석입니다.
+        </p>
         {filtered.length === 0 ? (
           <div className="card p-6 text-center">
             <p className="text-3xl mb-2">📭</p>
@@ -996,7 +975,7 @@ export default function StatsPage() {
           <div className="card p-6 text-center">
             <p className="text-3xl mb-2">🥗</p>
             <p className="text-xs text-amber-500">
-              기록할 때 식단을 선택하면 분석해드려요
+              배변 전 식단 기록이 쌓이면 분석해드려요
             </p>
           </div>
         ) : (
@@ -1060,7 +1039,7 @@ export default function StatsPage() {
               전체 기록 분석
             </h2>
           </div>
-          <AnalysisView entries={allEntries} />
+          <AnalysisView entries={allEntries} foods={allFoods} />
         </section>
       )}
 
