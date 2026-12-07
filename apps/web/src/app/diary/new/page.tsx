@@ -52,6 +52,7 @@ function NewDiaryContent() {
       <DiaryForm
         initialValue={selectedDate ? { bristolType: 4, color: "brown", hasPain: false, foods: [], recordedAt: dateAtCurrentTime(selectedDate) } : undefined}
         menstrualCycles={menstrualCycles}
+        enableMenstrualDayAuto
         allowRecordedAtEdit
         isPending={isPending}
         submitLabel="💾 저장하기"

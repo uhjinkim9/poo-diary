@@ -41,6 +41,7 @@ const EXPERIENCE_OPTIONS = [
 type DiaryFormProps = {
   initialValue?: CreateDiaryDto;
   menstrualCycles?: MenstrualCycle[];
+  enableMenstrualDayAuto?: boolean;
   isPending?: boolean;
   allowRecordedAtEdit?: boolean;
   submitLabel: string;
@@ -59,6 +60,7 @@ function toLocalDateTimeValue(iso?: string): string {
 export function DiaryForm({
   initialValue,
   menstrualCycles = [],
+  enableMenstrualDayAuto = !initialValue,
   isPending = false,
   allowRecordedAtEdit = false,
   submitLabel,
@@ -74,7 +76,7 @@ export function DiaryForm({
         : {}),
     },
   );
-  const [menstrualDayAuto, setMenstrualDayAuto] = useState(!initialValue);
+  const [menstrualDayAuto, setMenstrualDayAuto] = useState(enableMenstrualDayAuto);
 
   useEffect(() => {
     if (!menstrualDayAuto || !form.recordedAt) return;
