@@ -42,6 +42,7 @@ import { RemoveStrengthSetPerson1790557200000 } from "./migrations/1790557200000
 import { AddRunningRecord1790640000000 } from "./migrations/1790640000000-add-running-record";
 import { AddFoodEntries1790726400000 } from "./migrations/1790726400000-add-food-entries";
 import { AddFoodEntryTags1790812800000 } from "./migrations/1790812800000-add-food-entry-tags";
+import { SplitFoodEntryMenus1790899200000 } from "./migrations/1790899200000-split-food-entry-menus";
 
 @Module({
   imports: [
@@ -84,6 +85,7 @@ import { AddFoodEntryTags1790812800000 } from "./migrations/1790812800000-add-fo
           AddRunningRecord1790640000000,
           AddFoodEntries1790726400000,
           AddFoodEntryTags1790812800000,
+          SplitFoodEntryMenus1790899200000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
