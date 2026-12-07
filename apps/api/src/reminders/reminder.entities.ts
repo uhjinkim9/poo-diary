@@ -11,7 +11,6 @@ export class DiscordReminderSettingEntity {
   @Column({ type: "varchar", length: 24, nullable: true }) webhookIv!: string | null;
   @Column({ type: "varchar", length: 24, nullable: true }) webhookAuthTag!: string | null;
   @Column({ type: "boolean", default: false }) menstrualEnabled!: boolean;
-  @Column({ type: "boolean", default: false }) bowelCheerEnabled!: boolean;
   @CreateDateColumn({ type: "timestamptz" }) createdAt!: Date;
   @UpdateDateColumn({ type: "timestamptz" }) updatedAt!: Date;
 }

@@ -9,7 +9,7 @@ import { UpdateDiscordReminderDto } from "./dto/update-discord-reminder.dto";
 import { DiscordReminderDeliveryEntity, DiscordReminderSettingEntity } from "./reminder.entities";
 
 type Owner = { userId: string | null; mercuryUserId: string | null };
-type Config = { enabled: boolean; webhookConfigured: boolean; menstrualEnabled: boolean; bowelCheerEnabled: boolean };
+type Config = { enabled: boolean; webhookConfigured: boolean; menstrualEnabled: boolean };
 
 @Injectable()
 export class ReminderService {
@@ -24,7 +24,7 @@ export class ReminderService {
   private get enabled() { return this.config.get<string>("DISCORD_REMINDERS_ENABLED", "false") === "true"; }
   private owner(principal: AuthPrincipal): Owner { return principal.kind === "mercury" ? { userId: null, mercuryUserId: principal.mercuryUserId } : { userId: principal.legacyDeviceUserId, mercuryUserId: null }; }
   private where(principal: AuthPrincipal) { return principal.kind === "mercury" ? { mercuryUserId: principal.mercuryUserId } : { userId: principal.legacyDeviceUserId, mercuryUserId: IsNull() }; }
-  private toConfig(setting?: DiscordReminderSettingEntity | null): Config { return { enabled: this.enabled, webhookConfigured: Boolean(setting?.webhookCiphertext), menstrualEnabled: setting?.menstrualEnabled ?? false, bowelCheerEnabled: setting?.bowelCheerEnabled ?? false }; }
+  private toConfig(setting?: DiscordReminderSettingEntity | null): Config { return { enabled: this.enabled, webhookConfigured: Boolean(setting?.webhookCiphertext), menstrualEnabled: setting?.menstrualEnabled ?? false }; }
 
   private encryptionKey(): Buffer {
     const raw = this.config.get<string>("DISCORD_WEBHOOK_ENCRYPTION_KEY");
@@ -57,7 +57,7 @@ export class ReminderService {
   async update(principal: AuthPrincipal, dto: UpdateDiscordReminderDto): Promise<Config> {
     const existing = await this.settings.findOne({ where: this.where(principal) });
     if (dto.webhookUrl) this.assertDiscordWebhook(dto.webhookUrl);
-    const saved = await this.settings.save(this.settings.create({ ...(existing ?? this.owner(principal)), ...existing, ...(dto.webhookUrl ? this.encrypt(dto.webhookUrl) : {}), menstrualEnabled: dto.menstrualEnabled ?? existing?.menstrualEnabled ?? false, bowelCheerEnabled: dto.bowelCheerEnabled ?? existing?.bowelCheerEnabled ?? false }));
+    const saved = await this.settings.save(this.settings.create({ ...(existing ?? this.owner(principal)), ...existing, ...(dto.webhookUrl ? this.encrypt(dto.webhookUrl) : {}), menstrualEnabled: dto.menstrualEnabled ?? existing?.menstrualEnabled ?? false }));
     return this.toConfig(saved);
   }
   async test(principal: AuthPrincipal) { return this.send(principal, "test", "🧪 Poo Diary 테스트 알림", "Discord 리마인더 연결이 정상이에요.", `test:${Date.now()}`); }
@@ -76,6 +76,24 @@ export class ReminderService {
       );
     } catch (error) {
       this.logger.warn(`Menstrual start Discord reminder failed: ${String(error)}`);
+    }
+  }
+
+  /** 진행 중이던 생리 기록이 종료될 때만 보내는 이벤트 알림이다. */
+  async notifyMenstrualEnded(principal: AuthPrincipal, cycleId: string, startedAt: string, endedAt: string): Promise<void> {
+    const setting = await this.settings.findOne({ where: this.where(principal) });
+    if (!setting?.menstrualEnabled) return;
+    const days = this.diff(startedAt, endedAt) + 1;
+    try {
+      await this.send(
+        principal,
+        "menstrual-end",
+        "🌼 생리 종료 기록",
+        `${endedAt.replace(/-/g, ".")}에 생리 종료를 기록했어요. 이번 주기는 ${days}일간 기록되었어요. 수고했어요!`,
+        `menstrual-end:${setting.id}:${cycleId}:${endedAt}`,
+      );
+    } catch (error) {
+      this.logger.warn(`Menstrual end Discord reminder failed: ${String(error)}`);
     }
   }
 
@@ -101,13 +119,11 @@ export class ReminderService {
 
   async runScheduledReminders(now = new Date()) {
     const koreaHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23" }).format(now));
-    if (!this.enabled || koreaHour !== 8) return { menstrual: 0, fertility: 0, bowel: 0 };
-    const today = this.koreaDate(now); let menstrual = 0; let fertility = 0; let bowel = 0;
-    const settings = await this.settings.find({ where: [{ menstrualEnabled: true }, { bowelCheerEnabled: true }] });
+    if (!this.enabled || koreaHour !== 8) return { menstrual: 0, fertility: 0 };
+    const today = this.koreaDate(now); let menstrual = 0; let fertility = 0;
+    const settings = await this.settings.find({ where: { menstrualEnabled: true } });
     for (const setting of settings) {
       const principal: AuthPrincipal = setting.mercuryUserId ? { kind: "mercury", mercuryUserId: setting.mercuryUserId } : { kind: "legacy", legacyDeviceUserId: setting.userId! };
-      if (setting.bowelCheerEnabled) { const sent = await this.send(principal, "bowel-cheer", "💩 오늘의 배변 응원", "오늘도 내 몸의 리듬을 가볍게 살펴볼까요?", `bowel-cheer:${setting.id}:${today}`); bowel += Number(sent.sent); }
-      if (!setting.menstrualEnabled) continue;
       const cycles = await this.cycles.find({ where: this.where(principal), order: { startedAt: "ASC" } });
       const intervals = cycles.slice(1).map((cycle, index) => this.diff(cycles[index].startedAt, cycle.startedAt)).filter((days) => days > 0 && days <= 90).slice(-6);
       const average = intervals.length ? Math.round(intervals.reduce((sum, days) => sum + days, 0) / intervals.length) : null;
@@ -131,7 +147,7 @@ export class ReminderService {
         fertility += Number(sent.sent);
       }
     }
-    this.logger.log(`Discord reminders complete: menstrual=${menstrual}, fertility=${fertility}, bowel=${bowel}`);
-    return { menstrual, fertility, bowel };
+    this.logger.log(`Discord reminders complete: menstrual=${menstrual}, fertility=${fertility}`);
+    return { menstrual, fertility };
   }
 }

@@ -8,7 +8,4 @@ export class UpdateDiscordReminderDto {
 
   @ApiPropertyOptional() @IsOptional() @IsBoolean()
   menstrualEnabled?: boolean;
-
-  @ApiPropertyOptional() @IsOptional() @IsBoolean()
-  bowelCheerEnabled?: boolean;
 }

@@ -4,16 +4,43 @@
 
 [서비스 바로가기](https://poo-diary.mercury-lab.uk)
 
-Poo Diary는 브리스톨 대변 형태 척도를 기반으로 배변 상태와 식단, 통증 여부를
-기록하고 기간별 패턴을 확인할 수 있는 풀스택 웹 애플리케이션입니다. 모바일에서
-매일 부담 없이 사용할 수 있도록 설치 가능한 PWA로 구현했습니다.
+Poo Diary는 브리스톨 대변 형태 척도를 기반으로 배변·식단·운동·생리 주기를 한곳에
+기록하고, 내 생활 습관과 컨디션의 관계를 가볍게 살펴보는 풀스택 웹 애플리케이션입니다.
+모바일에서 매일 부담 없이 사용할 수 있도록 설치 가능한 PWA로 구현했습니다.
+
+## Mercury Lab Curation Space 운영 지표 API
+
+`GET /monitoring/v1/usage?days=30`은 Curation Space 전용의 비식별 집계 API입니다. 이메일·사용자 ID·개별 기록은 반환하지 않으며, KST 기준 통합계정 수와 일자별 신규/활성 사용자 수만 반환합니다. 활성 사용자는 해당 날짜에 배변·식단·운동·주기 기록을 생성하거나 수정한 통합계정입니다.
+
+요청에는 배포 시크릿의 `MERCURY_CURATION_MONITORING_API_KEY`와 동일한 값을 다음 헤더로 전달해야 합니다. API와 Curation Space 양쪽 Secret으로만 주입하세요. 키가 비어 있으면 API는 의도적으로 `503`을 반환합니다.
+
+```http
+X-Mercury-Curation-Key: <shared-secret>
+```
+
+## 앱으로 설치하기 (PWA)
+
+Poo Diary는 별도 앱스토어 설치 없이 브라우저에서 앱처럼 사용할 수 있습니다. 설치 후에는
+홈 화면 아이콘으로 바로 열 수 있고, 전체 화면에 가까운 경험으로 사용할 수 있습니다.
+
+| 기기 | 설치 방법 |
+| --- | --- |
+| iPhone / iPad (Safari) | 서비스 접속 → 하단 **공유** 버튼 → **홈 화면에 추가** → **추가** |
+| Android (Chrome) | 서비스 접속 → 브라우저 메뉴 `⋮` → **앱 설치** 또는 **홈 화면에 추가** |
+| Desktop (Chrome / Edge) | 주소창 오른쪽의 설치 아이콘을 누르거나 브라우저 메뉴에서 **앱 설치** 선택 |
+
+> 설치 메뉴가 보이지 않으면 HTTPS로 서비스에 접속했는지 확인하고, 페이지를 한 번 새로고침해 주세요.
 
 ## 주요 기능
 
-- **간편한 배변 기록** — 브리스톨 유형, 색상, 통증 정도, 식단과 메모 입력
-- **개인별 기록 관리** — 브라우저에서 생성한 사용자 식별자를 기준으로 기록 분리
-- **건강 패턴 분석** — 일·주·월 단위 통계와 식단별 배변 상태 상관관계 제공
-- **모바일 사용성** — 반응형 UI, 홈 화면 설치와 오프라인 캐시를 지원하는 PWA
+- **간편한 배변 기록** — 브리스톨 유형, 색상, 통증·배변 경험, 컨디션과 메모를 빠르게 입력
+- **식단 기록과 개인화 분석** — 메뉴·식사 시각·식단 태그를 기록하고, 배변 전 식단과의 시간 기반 경향을 통계로 확인
+- **식사 묶음 관리** — 쉼표로 입력한 여러 메뉴는 통계용으로 분리 저장하면서도 수정할 때는 한 끼로 함께 관리
+- **운동 기록** — 헬스 세트·중량, 클라이밍 성공 횟수, 러닝 거리·페이스·케이던스 등 주요 운동 기록 지원
+- **생리 주기** — 생리 기록, 예상 시작일·가임기·배란일을 캘린더에서 확인하고 배변 기록의 생리 일차를 자동 반영
+- **개인화 통계** — 배변·운동·식단을 기간별로 분리 분석하고, 4대 운동의 최근 중량 추이도 제공
+- **통합 계정과 알림** — Mercury Lab OIDC 로그인으로 여러 기기에서 이용하고 Discord 리마인더를 설정
+- **모바일 사용성** — 반응형 UI, 홈 화면 설치와 정적 자산 캐시를 지원하는 PWA
 - **타입 안정성** — Web과 API가 DTO 및 도메인 타입을 workspace 패키지로 공유
 
 ## 기술 스택
@@ -23,7 +50,7 @@ Poo Diary는 브리스톨 대변 형태 척도를 기반으로 배변 상태와 
 | Frontend | Next.js 15, React 19, TanStack Query 5, Axios, Tailwind CSS |
 | PWA | next-pwa, Service Worker, Web App Manifest |
 | Backend | NestJS 10, Fastify, TypeORM, class-validator |
-| Database | PostgreSQL 16 |
+| Database | PostgreSQL 16+ |
 | Monorepo | pnpm workspaces, Turborepo, TypeScript |
 | Delivery | Docker, GitHub Actions, GHCR, Helm, Argo CD, K3s |
 
@@ -65,9 +92,9 @@ poo-diary/
 
 ### 공유 타입 기반 모노레포
 
-`@poo-diary/shared` 패키지에서 `DiaryEntry`, 생성·수정 DTO, 브리스톨 유형과
-식단 상수를 관리합니다. Web과 API가 동일한 계약을 사용하여 중복 선언과 타입
-불일치를 줄였습니다.
+`@poo-diary/shared` 패키지에서 `DiaryEntry`, 식단·운동·주기 도메인 타입, 생성·수정
+DTO, 브리스톨 유형과 식단 상수를 관리합니다. Web과 API가 동일한 계약을 사용하여
+중복 선언과 타입 불일치를 줄였습니다.
 
 ### 서버 상태와 사용자 경험
 
@@ -172,7 +199,7 @@ pnpm build
 | `DELETE` | `/diary/:id` | 기록 삭제 |
 | `GET` | `/diary/stats/food-correlation` | 식단별 상관관계 통계 |
 
-사용자별 데이터 분리를 위해 Diary API 요청에는 `x-user-id` 헤더가 필요합니다.
+사용자별 데이터는 Mercury Lab OIDC 앱 세션을 기준으로 분리합니다.
 
 ## 브리스톨 대변 형태 척도
 

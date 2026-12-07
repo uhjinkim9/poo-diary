@@ -75,8 +75,13 @@ export class CycleService {
     if (dto.endedAt < cycle.startedAt) {
       throw new BadRequestException("종료일은 시작일보다 빠를 수 없습니다.");
     }
+    const wasOpen = cycle.endedAt === null;
     cycle.endedAt = dto.endedAt;
-    return this.toDto(await this.repo.save(cycle));
+    const saved = await this.repo.save(cycle);
+    if (wasOpen) {
+      await this.reminders.notifyMenstrualEnded(principal, saved.id, saved.startedAt, saved.endedAt!);
+    }
+    return this.toDto(saved);
   }
 
   async update(principal: AuthPrincipal, id: string, dto: UpdateMenstrualCycleDto): Promise<MenstrualCycle> {
@@ -93,9 +98,14 @@ export class CycleService {
       const open = await this.repo.findOne({ where: { ...this.ownerWhere(principal), endedAt: IsNull(), id: Not(id) } });
       if (open) throw new ConflictException("진행 중인 생리 기록을 먼저 종료해 주세요.");
     }
+    const wasOpen = cycle.endedAt === null;
     cycle.startedAt = startedAt;
     cycle.endedAt = endedAt;
-    return this.toDto(await this.repo.save(cycle));
+    const saved = await this.repo.save(cycle);
+    if (wasOpen && saved.endedAt) {
+      await this.reminders.notifyMenstrualEnded(principal, saved.id, saved.startedAt, saved.endedAt);
+    }
+    return this.toDto(saved);
   }
 
   async remove(principal: AuthPrincipal, id: string): Promise<void> {

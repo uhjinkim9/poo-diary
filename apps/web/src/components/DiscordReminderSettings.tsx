@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "@/lib/apiClient";
 
-type ReminderConfig = { enabled: boolean; webhookConfigured: boolean; menstrualEnabled: boolean; bowelCheerEnabled: boolean };
+type ReminderConfig = { enabled: boolean; webhookConfigured: boolean; menstrualEnabled: boolean };
 
 export function DiscordReminderSettings() {
   const [config, setConfig] = useState<ReminderConfig | null>(null);
@@ -12,7 +12,7 @@ export function DiscordReminderSettings() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => { apiClient.get<ReminderConfig>("/reminders/config").then(({ data }) => setConfig(data)).catch(() => setConfig(null)); }, []);
-  async function save(next: Partial<Pick<ReminderConfig, "menstrualEnabled" | "bowelCheerEnabled">> & { webhookUrl?: string }, success: string) {
+  async function save(next: Partial<Pick<ReminderConfig, "menstrualEnabled">> & { webhookUrl?: string }, success: string) {
     if (!config) return; setSaving(true); setMessage(null);
     try { const { data } = await apiClient.put<ReminderConfig>("/reminders/config", next); setConfig(data); setWebhookUrl(""); setMessage(success); }
     catch { setMessage("설정을 저장하지 못했어요. Discord Incoming Webhook URL을 다시 확인해 주세요."); }
@@ -32,7 +32,6 @@ export function DiscordReminderSettings() {
     <input type="url" value={webhookUrl} onChange={(event) => setWebhookUrl(event.target.value)} placeholder={config.webhookConfigured ? "저장됨 · 새 URL로 교체하려면 입력" : "https://discord.com/api/webhooks/..."} className="mt-2 w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 outline-none focus:ring-2 focus:ring-amber-400" />
     <button type="button" disabled={saving || !webhookUrl.trim()} onClick={() => void save({ webhookUrl: webhookUrl.trim() }, "Webhook URL을 안전하게 저장했어요.")} className="mt-2 w-full rounded-xl border border-amber-200 bg-white py-2 text-xs font-bold text-amber-800 disabled:opacity-50">{config.webhookConfigured ? "Webhook URL 교체" : "Webhook URL 저장"}</button>
     <label className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-rose-50 p-3"><span><span className="block text-sm font-bold text-rose-950">🌷 생리 예정 알림</span><span className="block text-[11px] text-gray-500">예정 7일 전 · 3일 전 · 예정 당일 오전 8시</span></span><input type="checkbox" checked={config.menstrualEnabled} disabled={saving || !config.webhookConfigured} onChange={(event) => void save({ menstrualEnabled: event.target.checked }, "생리 예정 알림을 저장했어요.")} className="h-5 w-5 accent-rose-600 disabled:opacity-50" /></label>
-    <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-amber-50 p-3"><span><span className="block text-sm font-bold text-amber-950">💩 배변 응원</span><span className="block text-[11px] text-gray-500">매일 오전 8시에 가볍게 응원해 드려요.</span></span><input type="checkbox" checked={config.bowelCheerEnabled} disabled={saving || !config.webhookConfigured} onChange={(event) => void save({ bowelCheerEnabled: event.target.checked }, "배변 응원을 저장했어요.")} className="h-5 w-5 accent-amber-700 disabled:opacity-50" /></label>
     {config.webhookConfigured && <button type="button" disabled={saving} onClick={() => void test()} className="mt-4 w-full rounded-2xl border border-amber-200 bg-white py-2.5 text-xs font-bold text-amber-800 disabled:opacity-50">🧪 Discord 테스트 메시지 보내기</button>}
     {message && <p className="mt-3 text-xs font-medium text-amber-700">{message}</p>}
   </section>;
