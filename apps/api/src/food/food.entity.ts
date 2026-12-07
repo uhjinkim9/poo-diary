@@ -4,6 +4,7 @@ import type { FoodTag } from "@poo-diary/shared";
 @Entity("food_entry")
 export class FoodEntryEntity {
   @PrimaryGeneratedColumn("uuid") id!: string;
+  @Column({ type: "uuid", nullable: true }) mealGroupId!: string | null;
   @Column({ type: "varchar", length: 200 }) menu!: string;
   @Column({ type: "jsonb", default: () => "'[]'::jsonb" }) tags!: FoodTag[];
   @Column({ type: "varchar", length: 36, nullable: true }) userId!: string | null;

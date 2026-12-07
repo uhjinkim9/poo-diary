@@ -163,9 +163,11 @@ export interface UpdateMenstrualCycleDto {
   endedAt?: string | null;
 }
 
-export interface FoodEntry { id: string; menu: string; tags: FoodTag[]; recordedAt: string; createdAt: string; updatedAt: string; }
+export interface FoodEntry { id: string; mealGroupId: string | null; menu: string; tags: FoodTag[]; recordedAt: string; createdAt: string; updatedAt: string; }
 export interface CreateFoodEntryDto { menu: string; tags?: FoodTag[]; recordedAt?: string; }
 export interface UpdateFoodEntryDto extends Partial<CreateFoodEntryDto> {}
+export interface FoodGroup { id: string; menus: string[]; tags: FoodTag[]; recordedAt: string; }
+export interface UpdateFoodGroupDto { menus: string[]; tags?: FoodTag[]; recordedAt?: string; }
 
 /** 식품별 배변 상관관계 통계 */
 export interface FoodCorrelation {

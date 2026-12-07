@@ -173,6 +173,15 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
 function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const editableFoods = foods.filter((food) => food.menu !== "기존 식단 태그");
+  const editableFoodGroups = Array.from(
+    editableFoods.reduce((map, food) => {
+      const key = food.mealGroupId ?? food.id;
+      const group = map.get(key) ?? { id: food.id, menus: new Set<string>() };
+      group.menus.add(food.menu);
+      map.set(key, group);
+      return map;
+    }, new Map<string, { id: string; menus: Set<string> }>()),
+  ).map(([, group]) => ({ ...group, label: [...group.menus].join(", ") }));
   const rows = Array.from(
     foods.reduce((map, food) => {
       const key = food.recordedAt;
@@ -227,8 +236,8 @@ function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
           <div className="relative w-full rounded-t-3xl bg-white p-5 pb-8 shadow-2xl">
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-gray-200" />
             <div className="mb-3 flex items-center justify-between"><h2 className="font-black text-amber-900">수정할 식단 선택</h2><button type="button" onClick={() => setIsPickerOpen(false)} className="text-sm text-gray-400">닫기</button></div>
-            <ul className="space-y-2">{editableFoods.map((food) => <li key={food.id}><Link href={`/food/${food.id}/edit?from=diary`} className="flex items-center justify-between rounded-2xl border border-teal-100 bg-teal-50/50 px-4 py-3 text-sm font-semibold text-teal-950"><span className="truncate">{food.menu}</span><span className="ml-3 shrink-0 text-xs text-teal-700">수정 ›</span></Link></li>)}</ul>
-            {editableFoods.length === 0 && <p className="py-5 text-center text-sm text-gray-500">수정할 메뉴 기록이 없어요.</p>}
+            <ul className="space-y-2">{editableFoodGroups.map((group) => <li key={group.id}><Link href={`/food/${group.id}/edit?from=diary`} className="flex items-center justify-between rounded-2xl border border-teal-100 bg-teal-50/50 px-4 py-3 text-sm font-semibold text-teal-950"><span className="truncate">{group.label}</span><span className="ml-3 shrink-0 text-xs text-teal-700">수정 ›</span></Link></li>)}</ul>
+            {editableFoodGroups.length === 0 && <p className="py-5 text-center text-sm text-gray-500">수정할 메뉴 기록이 없어요.</p>}
           </div>
         </div>
       )}
