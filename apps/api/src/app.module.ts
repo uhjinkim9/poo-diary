@@ -49,6 +49,7 @@ import { AddFoodMealGroups1790985600000 } from "./migrations/1790985600000-add-f
 import { RemoveBowelCheerReminders1791072000000 } from "./migrations/1791072000000-remove-bowel-cheer-reminders";
 import { AddMonitoringActivityIndexes1791158400000 } from "./migrations/1791158400000-add-monitoring-activity-indexes";
 import { AddAccountAccessLogs1791244800000 } from "./migrations/1791244800000-add-account-access-logs";
+import { AddAccessLogPaginationIndex1791331200000 } from "./migrations/1791331200000-add-access-log-pagination-index";
 
 @Module({
   imports: [
@@ -97,6 +98,7 @@ import { AddAccountAccessLogs1791244800000 } from "./migrations/1791244800000-ad
           RemoveBowelCheerReminders1791072000000,
           AddMonitoringActivityIndexes1791158400000,
           AddAccountAccessLogs1791244800000,
+          AddAccessLogPaginationIndex1791331200000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",

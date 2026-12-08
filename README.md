@@ -18,9 +18,11 @@ Poo Diary는 브리스톨 대변 형태 척도를 기반으로 배변·식단·�
 X-Mercury-Curation-Key: <shared-secret>
 ```
 
-KST 기준 특정 날짜의 활성 Mercury 통합계정 ID는 `GET /monitoring/v1/accounts?date=2026-12-08`로 조회합니다. 날짜 기준은 집계 API와 동일하며, 요청 헤더 `X-Mercury-Accounts-Key`에 별도 시크릿 `MERCURY_CURATION_ACCOUNTS_API_KEY`의 값을 전달해야 합니다.
+KST 기준 특정 날짜의 활성 Mercury 통합계정 ID는 `GET /monitoring/v1/accounts?date=2026-12-08`로 조회합니다. 날짜 기준과 요청 헤더는 집계 API와 동일합니다.
 
 응답은 중복을 제거한 `ids`를 최대 50개까지 반환합니다. `nextCursor`가 있으면 같은 `date`와 함께 `after`에 전달해 다음 페이지를 조회합니다. `date`를 생략하면 전체 계정 목록을 조회합니다.
+
+`GET /monitoring/v1/access-logs`는 같은 `X-Mercury-Curation-Key` 헤더로 로그인·접속 이력을 조회합니다. 응답의 `logs`에는 최신순으로 최대 50건이 담기며, 각 항목은 `id`, `mercuryUserId`, `eventType` (`login` 또는 `access`), `createdAt` (UTC)을 포함합니다. `nextCursor`가 있으면 다음 요청의 `after`에 전달합니다.
 
 ## 앱으로 설치하기 (PWA)
 

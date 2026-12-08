@@ -40,4 +40,24 @@ export class MonitoringController {
     }
     return this.monitoring.accounts(after, date);
   }
+
+  @Get("access-logs")
+  @UseGuards(MonitoringGuard)
+  @Header("Cache-Control", "no-store")
+  accessLogs(@Query("after") after?: string) {
+    if (after === undefined) return this.monitoring.accessLogs();
+
+    const match = typeof after === "string"
+      ? /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(after)
+      : null;
+    if (!match || match[0] !== after) {
+      throw new BadRequestException("Invalid cursor");
+    }
+    const [, timestamp, id] = match;
+    if (timestamp.startsWith("0000") ||
+      new Date(timestamp).toJSON() !== `${timestamp.slice(0, 23)}Z`) {
+      throw new BadRequestException("Invalid cursor");
+    }
+    return this.monitoring.accessLogs({ timestamp, id });
+  }
 }

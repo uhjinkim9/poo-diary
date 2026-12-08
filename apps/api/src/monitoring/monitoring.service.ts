@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 const KST = "Asia/Seoul";
 type DailyRow = { date: string; activeUsers: string | number };
 type CountRow = { count: string | number };
+type AccessLogRow = { id: string; mercuryUserId: string; eventType: "login" | "access"; createdAt: string };
 
 @Injectable()
 export class MonitoringService {
@@ -70,5 +71,24 @@ export class MonitoringService {
     );
     const ids = rows.slice(0, 50).map(({ id }) => id);
     return { ids, nextCursor: rows.length > 50 ? ids[49] : null };
+  }
+
+  async accessLogs(after?: { timestamp: string; id: string }) {
+    const pageSize = 50;
+    const rows = await this.dataSource.query<AccessLogRow[]>(
+      `SELECT id, mercury_user_id AS "mercuryUserId", event_type AS "eventType",
+              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt"
+       FROM account_access_log
+       ${after ? "WHERE (created_at, id) < ($1::timestamptz, $2::uuid)" : ""}
+       ORDER BY created_at DESC, id DESC
+       LIMIT ${pageSize + 1}`,
+      after ? [after.timestamp, after.id] : [],
+    );
+    const logs = rows.slice(0, pageSize);
+    const last = logs[pageSize - 1];
+    return {
+      logs,
+      nextCursor: rows.length > pageSize ? `${last.createdAt}_${last.id}` : null,
+    };
   }
 }

@@ -191,6 +191,7 @@ export class AppSessionEntity {
 
 @Entity("account_access_log")
 @Index("idx_account_access_log_user_created", ["mercuryUserId", "createdAt"])
+@Index("idx_account_access_log_created_id", ["createdAt", "id"])
 export class AccountAccessLogEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
