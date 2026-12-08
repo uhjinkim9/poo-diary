@@ -27,6 +27,7 @@ import { DailyBowelStatusEntity } from "../diary/daily-bowel-status.entity";
 import { MenstrualCycleEntity } from "../cycle/menstrual-cycle.entity";
 import {
   AccountLinkEntity,
+  AccountAccessLogEntity,
   AccountAuditLogEntity,
   AppSessionEntity,
   LegacyDeviceUserEntity,
@@ -724,8 +725,8 @@ export class AuthService {
   private async createSession(tokens: TokenResponse, claims: TokenClaims) {
     const rawId = this.randomUrlSafe(48);
     const now = Date.now();
-    await this.sessions.save(
-      this.sessions.create({
+    await this.dataSource.transaction(async (manager) => {
+      await manager.insert(AppSessionEntity, {
         idHash: this.hash(rawId),
         mercuryUserId: claims.sub,
         accessTokenEncrypted: this.encrypt(tokens.access_token),
@@ -739,8 +740,13 @@ export class AuthService {
         // 고정하면 토큰을 갱신할 기회 없이 로그아웃되므로 앱의 상한만 저장한다.
         expiresAt: new Date(now + this.sessionTtlSeconds * 1000),
         lastSeenAt: new Date(now),
-      }),
-    );
+      });
+      await manager.insert(AccountAccessLogEntity, {
+        mercuryUserId: claims.sub,
+        eventType: "login",
+        createdAt: new Date(now),
+      });
+    });
     return rawId;
   }
 
@@ -894,14 +900,28 @@ export class AuthService {
           session.accessTokenExpiresAt.getTime() > Date.now() + 30_000 ||
           (await this.refreshSession(session.idHash))
         ) {
-          await this.sessions.update(
-            { idHash: session.idHash },
-            { lastSeenAt: new Date() },
-          );
-          await this.mercuryUsers.update(
-            { id: session.mercuryUserId },
-            { lastActiveAt: new Date() },
-          );
+          const now = new Date();
+          const recorded = await this.dataSource.transaction(async (manager) => {
+            const result = await manager.update(
+              AppSessionEntity,
+              { idHash: session.idHash },
+              { lastSeenAt: now },
+            );
+            if (!result.affected) return false;
+
+            await manager.update(
+              MercuryUserEntity,
+              { id: session.mercuryUserId },
+              { lastActiveAt: now },
+            );
+            await manager.insert(AccountAccessLogEntity, {
+              mercuryUserId: session.mercuryUserId,
+              eventType: "access",
+              createdAt: now,
+            });
+            return true;
+          });
+          if (!recorded) return null;
           return { kind: "mercury", mercuryUserId: session.mercuryUserId };
         }
       }

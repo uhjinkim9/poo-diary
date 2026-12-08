@@ -189,6 +189,26 @@ export class AppSessionEntity {
   lastSeenAt!: Date;
 }
 
+@Entity("account_access_log")
+@Index("idx_account_access_log_user_created", ["mercuryUserId", "createdAt"])
+export class AccountAccessLogEntity {
+  @PrimaryGeneratedColumn("uuid")
+  id!: string;
+
+  @Column({ name: "mercury_user_id", type: "varchar", length: 255 })
+  mercuryUserId!: string;
+
+  @ManyToOne(() => MercuryUserEntity, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "mercury_user_id", referencedColumnName: "id" })
+  mercuryUser!: MercuryUserEntity;
+
+  @Column({ name: "event_type", type: "varchar", length: 10 })
+  eventType!: "login" | "access";
+
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
+  createdAt!: Date;
+}
+
 @Entity("account_audit_log")
 export class AccountAuditLogEntity {
   @PrimaryGeneratedColumn("uuid")

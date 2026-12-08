@@ -53,4 +53,22 @@ export class MonitoringService {
   private dates(start: string, count: number): string[] {
     return Array.from({ length: count }, (_, index) => this.addDays(start, index));
   }
+
+  async accounts(after?: string, date?: string) {
+    const source = date
+      ? `SELECT DISTINCT "mercuryUserId" AS id
+         FROM (${this.activityUnion()}) activity
+         WHERE "updatedAt" >= $2::timestamptz
+           AND "updatedAt" < $2::timestamptz + INTERVAL '24 hours'`
+      : "SELECT mercury_user_id AS id FROM mercury_user";
+    const params = date ? [after ?? null, `${date}T00:00:00+09:00`] : [after ?? null];
+    const rows = await this.dataSource.query<{ id: string }[]>(
+      `SELECT id FROM (${source}) accounts
+       WHERE ($1::varchar IS NULL OR id > $1)
+       ORDER BY id LIMIT 51`,
+      params,
+    );
+    const ids = rows.slice(0, 50).map(({ id }) => id);
+    return { ids, nextCursor: rows.length > 50 ? ids[49] : null };
+  }
 }

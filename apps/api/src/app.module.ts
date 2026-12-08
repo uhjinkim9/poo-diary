@@ -25,6 +25,7 @@ import {
 } from "./reminders/reminder.entities";
 import { AuthModule } from "./auth/auth.module";
 import {
+  AccountAccessLogEntity,
   AccountLinkEntity,
   AccountAuditLogEntity,
   AppSessionEntity,
@@ -47,6 +48,7 @@ import { SplitFoodEntryMenus1790899200000 } from "./migrations/1790899200000-spl
 import { AddFoodMealGroups1790985600000 } from "./migrations/1790985600000-add-food-meal-groups";
 import { RemoveBowelCheerReminders1791072000000 } from "./migrations/1791072000000-remove-bowel-cheer-reminders";
 import { AddMonitoringActivityIndexes1791158400000 } from "./migrations/1791158400000-add-monitoring-activity-indexes";
+import { AddAccountAccessLogs1791244800000 } from "./migrations/1791244800000-add-account-access-logs";
 
 @Module({
   imports: [
@@ -74,6 +76,7 @@ import { AddMonitoringActivityIndexes1791158400000 } from "./migrations/17911584
           MercuryUserEntity,
           AccountLinkEntity,
           AccountAuditLogEntity,
+          AccountAccessLogEntity,
           OidcAuthTransactionEntity,
           AppSessionEntity,
         ],
@@ -93,6 +96,7 @@ import { AddMonitoringActivityIndexes1791158400000 } from "./migrations/17911584
           AddFoodMealGroups1790985600000,
           RemoveBowelCheerReminders1791072000000,
           AddMonitoringActivityIndexes1791158400000,
+          AddAccountAccessLogs1791244800000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
