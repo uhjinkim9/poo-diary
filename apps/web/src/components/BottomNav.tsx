@@ -63,7 +63,7 @@ export function BottomNav() {
                       <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-sky-100 transition-transform group-active:scale-90">💪</span>
                       <span className="rounded-full bg-sky-700 px-2 py-1 text-[10px] font-bold text-white shadow">운동</span>
                     </Link>
-                    <Link href="/food" onClick={() => setIsQuickMenuOpen(false)} aria-label="식단 기록" className="group flex flex-col items-center gap-1">
+                    <Link href={`/food?date=${recordDate}`} onClick={() => setIsQuickMenuOpen(false)} aria-label="식단 기록" className="group flex flex-col items-center gap-1">
                       <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-emerald-100 transition-transform group-active:scale-90">🍽️</span>
                       <span className="rounded-full bg-emerald-700 px-2 py-1 text-[10px] font-bold text-white shadow">식단</span>
                     </Link>

@@ -1,14 +1,25 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { useCreateFood, useFoodEntries, useFoodSuggestions } from "@/hooks/useFood";
 import { FOOD_TAG_META, type FoodTag } from "@poo-diary/shared";
 
-const localDateTime = () => { const d = new Date(); const offset = d.getTimezoneOffset(); return new Date(d.getTime() - offset * 60_000).toISOString().slice(0, 16); };
+const localDateTime = (date?: string) => {
+  const now = new Date();
+  const offset = now.getTimezoneOffset();
+  const todayWithCurrentTime = new Date(now.getTime() - offset * 60_000).toISOString().slice(0, 16);
+  return date ? `${date}T${todayWithCurrentTime.slice(11)}` : todayWithCurrentTime;
+};
+
 export default function FoodPage() {
+  return <Suspense fallback={<main className="min-h-[100dvh] max-w-md mx-auto p-5 pb-28" />}><FoodContent /></Suspense>;
+}
+
+function FoodContent() {
   const router = useRouter();
-  const [menu, setMenu] = useState(""); const [tags, setTags] = useState<FoodTag[]>([]); const [recordedAt, setRecordedAt] = useState(localDateTime); const [focused, setFocused] = useState(false);
+  const selectedDate = useSearchParams().get("date") ?? undefined;
+  const [menu, setMenu] = useState(""); const [tags, setTags] = useState<FoodTag[]>([]); const [recordedAt, setRecordedAt] = useState(() => localDateTime(selectedDate)); const [focused, setFocused] = useState(false);
   const { data: entries = [] } = useFoodEntries(); const { data: suggestions = [] } = useFoodSuggestions(menu); const create = useCreateFood();
   const visibleSuggestions = useMemo(() => focused && menu.trim().length >= 2 ? suggestions.filter((item) => item !== menu.trim()) : [], [focused, menu, suggestions]);
   const toggleTag = (tag: FoodTag) => setTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]);
