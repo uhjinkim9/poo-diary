@@ -24,6 +24,8 @@ KST 기준 특정 날짜의 활성 Mercury 통합계정 ID는 `GET /monitoring/v
 
 `GET /monitoring/v1/access-logs`는 같은 `X-Mercury-Curation-Key` 헤더로 로그인·접속 이력을 조회합니다. 응답의 `logs`에는 최신순으로 최대 50건이 담기며, 각 항목은 `id`, `mercuryUserId`, `eventType` (`login` 또는 `access`), `createdAt` (UTC)을 포함합니다. `nextCursor`가 있으면 다음 요청의 `after`에 전달합니다.
 
+`login`은 로그인 성공마다 기록합니다. `access`는 같은 통합계정의 마지막 접속 로그가 기록된 뒤 5분이 지나면, 다음 인증 요청에서 다시 기록합니다.
+
 ## 앱으로 설치하기 (PWA)
 
 Poo Diary는 별도 앱스토어 설치 없이 브라우저에서 앱처럼 사용할 수 있습니다. 설치 후에는

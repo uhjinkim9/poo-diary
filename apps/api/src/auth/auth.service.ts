@@ -21,7 +21,7 @@ import {
   verify,
 } from "crypto";
 import type { JsonWebKey } from "crypto";
-import { DataSource, Repository } from "typeorm";
+import { DataSource, MoreThan, Repository } from "typeorm";
 import { DiaryEntryEntity } from "../diary/diary.entity";
 import { DailyBowelStatusEntity } from "../diary/daily-bowel-status.entity";
 import { MenstrualCycleEntity } from "../cycle/menstrual-cycle.entity";
@@ -71,6 +71,7 @@ interface TokenClaims {
 const DEFAULT_SESSION_TTL_DAYS = 30;
 const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 365;
 const AUTH_TRANSACTION_TTL_MS = 10 * 60 * 1000;
+const ACCESS_LOG_INTERVAL_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
@@ -914,11 +915,22 @@ export class AuthService {
               { id: session.mercuryUserId },
               { lastActiveAt: now },
             );
-            await manager.insert(AccountAccessLogEntity, {
+            // The account update holds the row lock until this transaction commits.
+            // Requests for the same account check and write the log in that order.
+            const accessAt = new Date();
+            const cutoff = new Date(accessAt.getTime() - ACCESS_LOG_INTERVAL_MS);
+            const recentAccess = await manager.existsBy(AccountAccessLogEntity, {
               mercuryUserId: session.mercuryUserId,
               eventType: "access",
-              createdAt: now,
+              createdAt: MoreThan(cutoff),
             });
+            if (!recentAccess) {
+              await manager.insert(AccountAccessLogEntity, {
+                mercuryUserId: session.mercuryUserId,
+                eventType: "access",
+                createdAt: accessAt,
+              });
+            }
             return true;
           });
           if (!recorded) return null;
