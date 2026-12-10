@@ -13,6 +13,7 @@ import { WorkoutModule } from "./workout/workout.module";
 import { FoodModule } from "./food/food.module";
 import { FeedbackModule } from "./feedback/feedback.module";
 import { MonitoringModule } from "./monitoring/monitoring.module";
+import { DormancyModule } from "./dormancy/dormancy.module";
 import { FoodEntryEntity } from "./food/food.entity";
 import {
   ClimbingResultEntity,
@@ -50,6 +51,7 @@ import { RemoveBowelCheerReminders1791072000000 } from "./migrations/17910720000
 import { AddMonitoringActivityIndexes1791158400000 } from "./migrations/1791158400000-add-monitoring-activity-indexes";
 import { AddAccountAccessLogs1791244800000 } from "./migrations/1791244800000-add-account-access-logs";
 import { AddAccessLogPaginationIndex1791331200000 } from "./migrations/1791331200000-add-access-log-pagination-index";
+import { AddPooDiaryDormancy1791417600000 } from "./migrations/1791417600000-add-poo-diary-dormancy";
 
 @Module({
   imports: [
@@ -99,6 +101,7 @@ import { AddAccessLogPaginationIndex1791331200000 } from "./migrations/179133120
           AddMonitoringActivityIndexes1791158400000,
           AddAccountAccessLogs1791244800000,
           AddAccessLogPaginationIndex1791331200000,
+          AddPooDiaryDormancy1791417600000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
@@ -119,6 +122,7 @@ import { AddAccessLogPaginationIndex1791331200000 } from "./migrations/179133120
     FoodModule,
     FeedbackModule,
     MonitoringModule,
+    DormancyModule,
   ],
   controllers: [AppController],
   providers: [AppService],

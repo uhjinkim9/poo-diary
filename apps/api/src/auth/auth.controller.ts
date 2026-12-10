@@ -8,11 +8,14 @@ import {
   Query,
   Req,
   Res,
+  UseGuards,
 } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AuthService } from "./auth.service";
 import { DeviceSessionDto } from "./dto/device-session.dto";
 import { LinkAccountDto } from "./dto/link-account.dto";
+import { AuthGuard } from "./auth.guard";
+import { DormantAccountException } from "./dormant-account.exception";
 
 @Controller("auth")
 export class AuthController {
@@ -63,6 +66,19 @@ export class AuthController {
     return this.redirect(reply, result.location, result.cookies);
   }
 
+  @Get("dormant/reactivate")
+  async reactivateDormant(
+    @Req() request: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @Query("returnTo") returnTo?: string,
+  ) {
+    const result = await this.authService.beginDormantReactivation(
+      request,
+      returnTo,
+    );
+    return this.redirect(reply, result.location, result.cookies);
+  }
+
   @Get("callback/keycloak")
   async callback(
     @Req() request: FastifyRequest,
@@ -92,6 +108,14 @@ export class AuthController {
       const stack = caught instanceof Error ? caught.stack : undefined;
       this.logger.error(`OIDC callback failed: ${message}`, stack);
       const names = this.authService.cookieNames;
+      if (caught instanceof DormantAccountException) {
+        reply.header("set-cookie", [
+          this.authService.clearCookie(names.transaction),
+          this.authService.clearCookie(names.session),
+          this.authService.dormantCookie(),
+        ]);
+        return reply.code(302).redirect("/profile?dormant=1");
+      }
       reply.header("set-cookie", this.authService.clearCookie(names.transaction));
       return reply.code(302).redirect("/profile?oidc_error=callback_failed");
     }
@@ -100,6 +124,12 @@ export class AuthController {
   @Post("refresh")
   refresh(@Req() request: FastifyRequest) {
     return this.authService.currentUser(request);
+  }
+
+  @Post("access")
+  @UseGuards(AuthGuard)
+  recordAppAccess(@Req() request: FastifyRequest) {
+    return this.authService.recordAppAccess(request.authPrincipal!);
   }
 
   @Post("oidc/link-account")

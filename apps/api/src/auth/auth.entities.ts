@@ -16,6 +16,7 @@ export type MigrationStatus =
   | "PENDING"
   | "COMPLETED"
   | "FAILED";
+export type PooDiaryAccountStatus = "ACTIVE" | "DORMANT";
 
 @Entity("legacy_device_user")
 export class LegacyDeviceUserEntity {
@@ -57,6 +58,17 @@ export class MercuryUserEntity {
 
   @Column({ type: "timestamptz", nullable: true })
   lastActiveAt!: Date | null;
+
+  /** 실제 로그인·앱 진입 이벤트만 반영하는 휴면 판정용 마지막 접속 시각. */
+  @Column({ type: "timestamptz", nullable: true })
+  lastAccessedAt!: Date | null;
+
+  /** Poo Diary 내부 상태이며 Keycloak/Mercury Identity에는 영향을 주지 않는다. */
+  @Column({ type: "varchar", length: 10, default: "ACTIVE" })
+  accountStatus!: PooDiaryAccountStatus;
+
+  @Column({ type: "timestamptz", nullable: true })
+  dormantAt!: Date | null;
 }
 
 @Entity("account_link")
@@ -147,6 +159,10 @@ export class OidcAuthTransactionEntity {
 
   @Column({ type: "varchar", length: 500, default: "/profile" })
   returnTo!: string;
+
+  /** 일반 로그인은 휴면을 해제하지 않고, 전용 재활성화 흐름만 해제한다. */
+  @Column({ type: "varchar", length: 20, default: "login" })
+  purpose!: "login" | "reactivate";
 
   @Column({ type: "uuid", nullable: true })
   legacyDeviceUserId!: string | null;

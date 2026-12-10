@@ -7,6 +7,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { UsageMetricsQueryDto } from "./dto/usage-metrics-query.dto";
+import { InactiveAccountsQueryDto } from "./dto/inactive-accounts-query.dto";
 import { MonitoringGuard } from "./monitoring.guard";
 import { MonitoringService } from "./monitoring.service";
 
@@ -19,6 +20,13 @@ export class MonitoringController {
   @UseGuards(MonitoringGuard)
   usage(@Query() query: UsageMetricsQueryDto) {
     return this.monitoring.usage(query.days ?? 30, query.to);
+  }
+
+  @Get("inactive-accounts")
+  @UseGuards(MonitoringGuard)
+  @Header("Cache-Control", "no-store")
+  inactiveAccounts(@Query() query: InactiveAccountsQueryDto) {
+    return this.monitoring.inactiveAccounts(query.days ?? 30, query.after);
   }
   @Get("accounts")
   @UseGuards(MonitoringGuard)

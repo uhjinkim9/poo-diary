@@ -21,7 +21,7 @@ import {
   verify,
 } from "crypto";
 import type { JsonWebKey } from "crypto";
-import { DataSource, MoreThan, Repository } from "typeorm";
+import { DataSource, Repository } from "typeorm";
 import { DiaryEntryEntity } from "../diary/diary.entity";
 import { DailyBowelStatusEntity } from "../diary/daily-bowel-status.entity";
 import { MenstrualCycleEntity } from "../cycle/menstrual-cycle.entity";
@@ -37,6 +37,7 @@ import {
 import type { AuthPrincipal } from "./auth.types";
 import { createPkcePair, safeInternalPath } from "./auth.utils";
 import { MercuryIdentityService } from "./mercury-identity.service";
+import { DormantAccountException } from "./dormant-account.exception";
 
 interface OidcMetadata {
   authorization_endpoint: string;
@@ -71,7 +72,6 @@ interface TokenClaims {
 const DEFAULT_SESSION_TTL_DAYS = 30;
 const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 365;
 const AUTH_TRANSACTION_TTL_MS = 10 * 60 * 1000;
-const ACCESS_LOG_INTERVAL_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
@@ -106,6 +106,7 @@ export class AuthService {
       ssoHint: "poo_diary_sso_hint",
       logout: "poo_diary_logout",
       attempt: "poo_diary_sso_attempt",
+      dormant: "poo_diary_dormant",
     };
   }
 
@@ -181,6 +182,13 @@ export class AuthService {
 
   clearCookie(name: string): string {
     return this.cookie(name, "", { maxAge: 0 });
+  }
+
+  dormantCookie(): string {
+    return this.cookie(this.cookieNames.dormant, "1", {
+      maxAge: 60 * 60 * 24 * 30,
+      httpOnly: false,
+    });
   }
 
   parseCookies(request: FastifyRequest): Record<string, string> {
@@ -405,6 +413,7 @@ export class AuthService {
     returnTo?: string,
     silent = false,
     fresh = false,
+    purpose: "login" | "reactivate" = "login",
   ): Promise<{ location: string; cookies: string[] }> {
     const cookies = this.parseCookies(request);
     const legacyDeviceUserId = fresh
@@ -419,6 +428,7 @@ export class AuthService {
         nonce,
         codeVerifier: verifier,
         returnTo: this.safeReturnTo(returnTo),
+        purpose,
         legacyDeviceUserId,
         expiresAt: new Date(Date.now() + AUTH_TRANSACTION_TTL_MS),
       }),
@@ -454,6 +464,14 @@ export class AuthService {
         ...(fresh ? [this.clearCookie(this.cookieNames.device)] : []),
       ],
     };
+  }
+
+  /** 휴면 계정만 명시적으로 시작할 수 있는 Poo Diary 전용 재활성화 OIDC 흐름. */
+  async beginDormantReactivation(
+    request: FastifyRequest,
+    returnTo?: string,
+  ): Promise<{ location: string; cookies: string[] }> {
+    return this.beginLogin(request, returnTo, false, false, "reactivate");
   }
 
   async beginAccountLink(
@@ -727,6 +745,13 @@ export class AuthService {
     const rawId = this.randomUrlSafe(48);
     const now = Date.now();
     await this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOne(MercuryUserEntity, {
+        where: { id: claims.sub },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!user || user.accountStatus === "DORMANT") {
+        throw new DormantAccountException();
+      }
       await manager.insert(AppSessionEntity, {
         idHash: this.hash(rawId),
         mercuryUserId: claims.sub,
@@ -742,6 +767,11 @@ export class AuthService {
         expiresAt: new Date(now + this.sessionTtlSeconds * 1000),
         lastSeenAt: new Date(now),
       });
+      await manager.update(
+        MercuryUserEntity,
+        { id: claims.sub },
+        { lastActiveAt: new Date(now), lastAccessedAt: new Date(now) },
+      );
       await manager.insert(AccountAccessLogEntity, {
         mercuryUserId: claims.sub,
         eventType: "login",
@@ -749,6 +779,21 @@ export class AuthService {
       });
     });
     return rawId;
+  }
+
+  private async reactivateDormantAccount(mercuryUserId: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOne(MercuryUserEntity, {
+        where: { id: mercuryUserId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!user) throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
+      if (user.accountStatus === "DORMANT") {
+        user.accountStatus = "ACTIVE";
+        user.dormantAt = null;
+        await manager.save(user);
+      }
+    });
   }
 
   async completeLogin(
@@ -823,6 +868,9 @@ export class AuthService {
       verifiedLegacyId,
       idClaims.email ?? null,
     );
+    if (transaction.purpose === "reactivate") {
+      await this.reactivateDormantAccount(idClaims.sub);
+    }
     const sessionId = await this.createSession(tokens, idClaims);
     return {
       location: `/auth/oidc/complete?returnUrl=${encodeURIComponent(
@@ -838,6 +886,7 @@ export class AuthService {
         }),
         this.clearCookie(this.cookieNames.transaction),
         this.clearCookie(this.cookieNames.attempt),
+        this.clearCookie(this.cookieNames.dormant),
         ...(verifiedLegacyId
           ? [this.clearCookie(this.cookieNames.device)]
           : []),
@@ -848,10 +897,14 @@ export class AuthService {
   private refreshSession(idHash: string): Promise<boolean> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(AppSessionEntity);
-      const session = await repo.findOne({
-        where: { idHash },
+      const snapshot = await repo.findOne({ where: { idHash } });
+      if (!snapshot) return false;
+      const user = await manager.findOne(MercuryUserEntity, {
+        where: { id: snapshot.mercuryUserId },
         lock: { mode: "pessimistic_write" },
       });
+      if (!user || user.accountStatus === "DORMANT") return false;
+      const session = await repo.findOne({ where: { idHash }, lock: { mode: "pessimistic_write" } });
       if (!session || session.expiresAt.getTime() <= Date.now()) return false;
       if (session.accessTokenExpiresAt.getTime() > Date.now() + 30_000)
         return true;
@@ -887,6 +940,25 @@ export class AuthService {
     });
   }
 
+  /** 세션 재사용 직전에 계정 행을 잠가 휴면 배치와 같은 순서로 확인한다. */
+  private async confirmActiveSession(idHash: string): Promise<string | null> {
+    return this.dataSource.transaction(async (manager) => {
+      const sessionRepo = manager.getRepository(AppSessionEntity);
+      const snapshot = await sessionRepo.findOne({ where: { idHash } });
+      if (!snapshot) return null;
+      const user = await manager.findOne(MercuryUserEntity, {
+        where: { id: snapshot.mercuryUserId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!user || user.accountStatus === "DORMANT") return null;
+      const session = await sessionRepo.findOne({ where: { idHash }, lock: { mode: "pessimistic_write" } });
+      if (!session || session.expiresAt.getTime() <= Date.now()) return null;
+      session.lastSeenAt = new Date();
+      await sessionRepo.save(session);
+      return user.id;
+    });
+  }
+
   async resolvePrincipal(
     request: FastifyRequest,
   ): Promise<AuthPrincipal | null> {
@@ -901,45 +973,30 @@ export class AuthService {
           session.accessTokenExpiresAt.getTime() > Date.now() + 30_000 ||
           (await this.refreshSession(session.idHash))
         ) {
-          const now = new Date();
-          const recorded = await this.dataSource.transaction(async (manager) => {
-            const result = await manager.update(
-              AppSessionEntity,
-              { idHash: session.idHash },
-              { lastSeenAt: now },
-            );
-            if (!result.affected) return false;
-
-            await manager.update(
-              MercuryUserEntity,
-              { id: session.mercuryUserId },
-              { lastActiveAt: now },
-            );
-            // The account update holds the row lock until this transaction commits.
-            // Requests for the same account check and write the log in that order.
-            const accessAt = new Date();
-            const cutoff = new Date(accessAt.getTime() - ACCESS_LOG_INTERVAL_MS);
-            const recentAccess = await manager.existsBy(AccountAccessLogEntity, {
-              mercuryUserId: session.mercuryUserId,
-              eventType: "access",
-              createdAt: MoreThan(cutoff),
-            });
-            if (!recentAccess) {
-              await manager.insert(AccountAccessLogEntity, {
-                mercuryUserId: session.mercuryUserId,
-                eventType: "access",
-                createdAt: accessAt,
-              });
-            }
-            return true;
-          });
-          if (!recorded) return null;
-          return { kind: "mercury", mercuryUserId: session.mercuryUserId };
+          const mercuryUserId = await this.confirmActiveSession(session.idHash);
+          if (!mercuryUserId) return null;
+          return { kind: "mercury", mercuryUserId };
         }
       }
     }
 
     return null;
+  }
+
+  /** 앱이 실제로 열렸을 때만 호출한다. 토큰 갱신·백그라운드 API 요청에는 사용하지 않는다. */
+  async recordAppAccess(principal: AuthPrincipal): Promise<{ recorded: boolean }> {
+    if (principal.kind !== "mercury") return { recorded: false };
+    const accessedAt = new Date();
+    await this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOne(MercuryUserEntity, {
+        where: { id: principal.mercuryUserId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!user || user.accountStatus === "DORMANT") throw new DormantAccountException();
+      await manager.update(MercuryUserEntity, { id: user.id }, { lastActiveAt: accessedAt, lastAccessedAt: accessedAt });
+      await manager.insert(AccountAccessLogEntity, { mercuryUserId: user.id, eventType: "access", createdAt: accessedAt });
+    });
+    return { recorded: true };
   }
 
   async status(request: FastifyRequest) {
@@ -958,6 +1015,7 @@ export class AuthService {
         !principal &&
         cookies[this.cookieNames.ssoHint] === "1" &&
         cookies[this.cookieNames.logout] !== "1" &&
+        cookies[this.cookieNames.dormant] !== "1" &&
         cookies[this.cookieNames.attempt] !== "1",
     };
   }

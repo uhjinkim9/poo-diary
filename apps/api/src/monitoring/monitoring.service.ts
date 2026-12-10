@@ -1,10 +1,17 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
 const KST = "Asia/Seoul";
 type DailyRow = { date: string; activeUsers: string | number };
 type CountRow = { count: string | number };
 type AccessLogRow = { id: string; mercuryUserId: string; eventType: "login" | "access"; createdAt: string };
+type InactiveAccountRow = {
+  id: string;
+  lastAccessedAt: string;
+  status: "ACTIVE" | "DORMANT";
+  dormantAt: string | null;
+};
+type InactiveCursor = { lastAccessedAt: string; id: string };
 
 @Injectable()
 export class MonitoringService {
@@ -90,5 +97,59 @@ export class MonitoringService {
       logs,
       nextCursor: rows.length > pageSize ? `${last.createdAt}_${last.id}` : null,
     };
+  }
+
+  /** 읽기 전용: 실제 접속 이벤트가 있는 Mercury 계정만 반환한다. */
+  async inactiveAccounts(days: number, after?: string) {
+    const generatedAt = new Date();
+    const cutoff = new Date(generatedAt.getTime() - days * 24 * 60 * 60 * 1000);
+    const cursor = after ? this.decodeInactiveCursor(after) : null;
+    const rows = await this.dataSource.query<InactiveAccountRow[]>(
+      `SELECT mercury_user_id AS id,
+              to_char("lastAccessedAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "lastAccessedAt",
+              "accountStatus" AS status,
+              CASE WHEN "dormantAt" IS NULL THEN NULL ELSE to_char("dormantAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END AS "dormantAt"
+         FROM mercury_user
+        WHERE "lastAccessedAt" IS NOT NULL
+          AND "lastAccessedAt" <= $1::timestamptz
+          AND ($2::timestamptz IS NULL OR ("lastAccessedAt", mercury_user_id) < ($2::timestamptz, $3::varchar))
+        ORDER BY "lastAccessedAt" DESC, mercury_user_id DESC
+        LIMIT 51`,
+      [cutoff.toISOString(), cursor?.lastAccessedAt ?? null, cursor?.id ?? null],
+    );
+    const page = rows.slice(0, 50);
+    const last = page.at(-1);
+    return {
+      generatedAt: generatedAt.toISOString(),
+      inactiveDays: days,
+      cutoff: cutoff.toISOString(),
+      accounts: page.map((account) => ({
+        ...account,
+        inactiveForDays: Math.floor((generatedAt.getTime() - new Date(account.lastAccessedAt).getTime()) / 86_400_000),
+      })),
+      nextCursor: rows.length > 50 && last ? this.encodeInactiveCursor(last) : null,
+    };
+  }
+
+  private encodeInactiveCursor(value: Pick<InactiveAccountRow, "lastAccessedAt" | "id">): string {
+    return Buffer.from(JSON.stringify({ lastAccessedAt: value.lastAccessedAt, id: value.id })).toString("base64url");
+  }
+
+  private decodeInactiveCursor(value: string): InactiveCursor {
+    try {
+      const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as InactiveCursor;
+      if (
+        !parsed ||
+        typeof parsed.id !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(parsed.id) ||
+        typeof parsed.lastAccessedAt !== "string" ||
+        Number.isNaN(Date.parse(parsed.lastAccessedAt))
+      ) {
+        throw new Error("invalid cursor");
+      }
+      return parsed;
+    } catch {
+      throw new BadRequestException("Invalid inactive account cursor");
+    }
   }
 }
