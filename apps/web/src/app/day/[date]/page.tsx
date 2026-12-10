@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useDiaryList } from "@/hooks/useDiary";
 import {
   useSaveWorkoutDay,
+  useDeleteWorkoutDay,
   useWorkoutDay,
   useWorkouts,
 } from "@/hooks/useWorkout";
@@ -29,6 +30,7 @@ export default function DayPage() {
     useWorkoutDay(date);
   const { data: allWorkouts = [] } = useWorkouts();
   const save = useSaveWorkoutDay(date);
+  const remove = useDeleteWorkoutDay();
   const daily = entries.filter((entry) => koreaDate(entry.recordedAt) === date);
 
   return (
@@ -112,6 +114,12 @@ export default function DayPage() {
             ),
           ].filter(Boolean)}
           saving={save.isPending}
+          deleting={remove.isPending}
+          onDelete={() => {
+            if (window.confirm("이 날짜의 운동 기록을 모두 삭제할까요? 삭제한 기록은 복구할 수 없어요.")) {
+              remove.mutate(date, { onSuccess: () => router.push("/diary") });
+            }
+          }}
           onSave={(dto) =>
             save.mutate(dto, { onSuccess: () => router.push("/diary") })
           }

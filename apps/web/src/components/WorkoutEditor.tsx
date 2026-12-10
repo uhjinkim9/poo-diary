@@ -66,13 +66,17 @@ export function WorkoutEditor({
   initial,
   exerciseSuggestions,
   onSave,
+  onDelete,
   saving,
+  deleting,
 }: {
   date: string;
   initial: WorkoutSession[];
   exerciseSuggestions: string[];
   onSave: (dto: SaveWorkoutDayDto) => void;
+  onDelete?: () => void;
   saving: boolean;
+  deleting?: boolean;
 }) {
   const strength = initial.find((item) => item.kind === "strength");
   const climbing = initial.find((item) => item.kind === "climbing");
@@ -519,6 +523,16 @@ export function WorkoutEditor({
       >
         {saving ? "저장 중..." : "운동 기록 저장"}
       </button>
+      {initial.length > 0 && onDelete && (
+        <button
+          type="button"
+          disabled={saving || deleting}
+          onClick={onDelete}
+          className="mt-3 w-full py-2 text-sm font-semibold text-rose-500 disabled:opacity-50"
+        >
+          {deleting ? "삭제 중..." : "이 날짜의 운동 기록 삭제"}
+        </button>
+      )}
     </section>
   );
 }
