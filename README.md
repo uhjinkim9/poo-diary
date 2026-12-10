@@ -72,24 +72,6 @@ Poo Diary는 별도 앱스토어 설치 없이 브라우저에서 앱처럼 사�
 3. **Discord Incoming Webhook URL** 입력란에 복사한 URL을 붙여 넣고 저장합니다.
 4. **🧪 Discord 테스트 메시지 보내기** 버튼을 눌러 채널에 메시지가 정상 도착하는지 확인합니다.
 
-## Mercury Lab Curation Space 운영 지표 API
-
-`GET /monitoring/v1/usage?days=30`은 Curation Space 전용의 비식별 집계 API입니다. 이메일·사용자 ID·개별 기록은 반환하지 않으며, KST 기준 통합계정 수와 일자별 신규/활성 사용자 수만 반환합니다. 활성 사용자는 해당 날짜에 배변·식단·운동·주기 기록을 생성하거나 수정한 통합계정입니다.
-
-요청에는 배포 시크릿의 `MERCURY_CURATION_MONITORING_API_KEY`와 동일한 값을 다음 헤더로 전달해야 합니다. API와 Curation Space 양쪽 Secret으로만 주입하세요. 키가 비어 있으면 API는 의도적으로 `503`을 반환합니다.
-
-```http
-X-Mercury-Curation-Key: <shared-secret>
-```
-
-KST 기준 특정 날짜의 활성 Mercury 통합계정 ID는 `GET /monitoring/v1/accounts?date=2026-12-08`로 조회합니다. 날짜 기준과 요청 헤더는 집계 API와 동일합니다.
-
-응답은 중복을 제거한 `ids`를 최대 50개까지 반환합니다. `nextCursor`가 있으면 같은 `date`와 함께 `after`에 전달해 다음 페이지를 조회합니다. `date`를 생략하면 전체 계정 목록을 조회합니다.
-
-`GET /monitoring/v1/access-logs`는 같은 `X-Mercury-Curation-Key` 헤더로 로그인·접속 이력을 조회합니다. 응답의 `logs`에는 최신순으로 최대 50건이 담기며, 각 항목은 `id`, `mercuryUserId`, `eventType` (`login` 또는 `access`), `createdAt` (UTC)을 포함합니다. `nextCursor`가 있으면 다음 요청의 `after`에 전달합니다.
-
-`login`은 로그인 성공마다 기록합니다. `access`는 같은 통합계정의 마지막 접속 로그가 기록된 뒤 5분이 지나면, 다음 인증 요청에서 다시 기록합니다.
-
 ## 기술 스택
 
 | 영역 | 기술 |
