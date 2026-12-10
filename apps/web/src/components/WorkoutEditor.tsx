@@ -209,7 +209,8 @@ export function WorkoutEditor({
           }))
         : [],
     );
-    if (hasKind("strength") && strengthSets.length)
+    // 동작·세트가 비어 있어도 "헬스를 했다"는 날짜 기록은 남긴다.
+    if (hasKind("strength"))
       sessions.push({ kind: "strength", bodyParts: parts, note, strengthSets });
     if (hasKind("climbing"))
       sessions.push({
