@@ -8,28 +8,6 @@
 
 브리스톨 대변 형태 척도를 기준으로 기록하며, 씀씀이표와 같은 **Mercury Lab 통합 계정**을 지원해 별도 가입 없이 한 계정으로 여러 기기에서 기록을 이어갈 수 있습니다. 모바일에서 매일 부담 없이 쓰도록 설치 가능한 PWA로 만들었습니다.
 
-## Curation Space 휴면 계정 모니터링
-
-`GET /monitoring/v1/inactive-accounts?days=365`는 Curation Space 전용의 읽기 API입니다. `X-Mercury-Curation-Key` 헤더로 보호되며, 사용자 이메일·기록 원문은 반환하지 않습니다. 실제 로그인 또는 앱 진입 이벤트가 적어도 한 번 있는 계정만 조회하고, `nextCursor`를 `after`에 전달해 최대 50건씩 이어서 조회합니다.
-
-```json
-{
-  "generatedAt": "2026-12-10T01:00:00.000Z",
-  "inactiveDays": 365,
-  "cutoff": "2025-12-10T01:00:00.000Z",
-  "accounts": [{
-    "id": "keycloak-sub",
-    "lastAccessedAt": "2025-11-01T09:30:00.000000Z",
-    "inactiveForDays": 403,
-    "status": "DORMANT",
-    "dormantAt": "2026-12-10T03:15:00.000000Z"
-  }],
-  "nextCursor": null
-}
-```
-
-휴면 전환은 Poo Diary 세션만 무효화하며 Keycloak, Mercury Identity, 다른 Mercury Lab 앱과 기존 건강 기록은 변경하지 않습니다. 일반 로그인·토큰 갱신은 휴면을 해제하지 않고, 전용 OIDC 재활성화 흐름만 계정을 다시 활성화합니다.
-
 ## 화면으로 보는 사용법
 
 ### 1. 오늘의 식단 추천과 월간 캘린더 (홈)
