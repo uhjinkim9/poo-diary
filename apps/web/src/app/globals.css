@@ -44,6 +44,29 @@ body {
   cursor: pointer;
 }
 
+/* 공통 캘린더의 일정 용어를 Poo Diary의 기록 용어로 맞춘다. */
+.poo-diary-calendar .kc-mobile-panel__new {
+  font-size: 0;
+}
+
+.poo-diary-calendar .kc-mobile-panel__new::after {
+  content: "＋ 새로운 기록";
+  font-size: 0.85rem;
+}
+
+/* 기록 수에 따라 주간 행이 흔들리지 않도록 날짜 칸 높이를 고정한다. */
+.poo-diary-calendar .kc-day-cell {
+  height: 90px;
+}
+
+@media (max-width: 768px) {
+  .poo-diary-calendar .kc-day-cell {
+    /* 날짜 숫자와 배변·운동·식단 컬러칩 3개가 들어가는 높이 */
+    height: 76px;
+    min-height: 76px;
+  }
+}
+
 /* 카드 hover 트랜지션 */
 @layer components {
   .card {
