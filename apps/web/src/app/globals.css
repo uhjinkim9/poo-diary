@@ -78,18 +78,6 @@ body {
   background: #fecdd3;
 }
 
-.cycle-calendar .kc-day-cell.cycle-period-start {
-  border-radius: 16px 0 0 16px;
-}
-
-.cycle-calendar .kc-day-cell.cycle-period-end {
-  border-radius: 0 16px 16px 0;
-}
-
-.cycle-calendar .kc-day-cell.cycle-period-start.cycle-period-end {
-  border-radius: 16px;
-}
-
 .cycle-calendar .kc-day-cell.cycle-selected {
   outline: 2px solid #fbbf24;
   outline-offset: -2px;
