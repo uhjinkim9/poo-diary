@@ -159,10 +159,12 @@ export default function HomePage() {
         </div>
       </header>
 
+      {/* 식단 추천 규칙을 고도화할 때까지 홈 노출을 잠시 중단한다.
       <section className={`mb-4 rounded-3xl border p-4 ${recommendation.kind === "ready" ? "border-teal-100 bg-teal-50/70" : "border-amber-100 bg-amber-50/60"}`}>
         <p className="text-xs font-bold tracking-widest text-teal-700">TODAY&apos;S FOOD IDEA</p>
         {recommendation.kind === "ready" ? <><h2 className="mt-1 text-lg font-black text-teal-950">오늘은 {recommendation.emoji} {recommendation.menu} 어때요?</h2><p className="mt-2 text-sm leading-relaxed text-teal-900">{recommendation.reason}</p><p className="mt-2 text-[11px] text-teal-700/70">{recommendation.detail}</p><Link href="/food" className="mt-3 inline-block text-xs font-bold text-teal-700 underline underline-offset-2">식단 기록하기 →</Link></> : <><h2 className="mt-1 text-base font-black text-amber-900">나만의 식단 추천을 준비하고 있어요</h2><p className="mt-2 text-sm leading-relaxed text-amber-800">{recommendation.detail}</p></>}
       </section>
+      */}
 
       <section className="card poo-diary-calendar mb-6 overflow-hidden">
         <KoreanCalendar
