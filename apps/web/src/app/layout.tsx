@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "calendar-mercury-lab/styles";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { BottomNav } from "@/components/BottomNav";
 import { UserSetup } from "@/components/UserSetup";

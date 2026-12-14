@@ -35,6 +35,15 @@ body {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
+/* 홈 캘린더는 기록 생성·수정만 제공한다. 복제/삭제는 각 기록 화면에서 처리한다. */
+.poo-diary-calendar .kc-mobile-panel__actions {
+  display: none;
+}
+
+.poo-diary-calendar .kc-mobile-panel__item {
+  cursor: pointer;
+}
+
 /* 카드 hover 트랜지션 */
 @layer components {
   .card {
