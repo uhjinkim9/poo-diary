@@ -67,6 +67,64 @@ body {
   }
 }
 
+/* 주기 탭은 일정 생성 UI 대신 자체 선택 날짜 상세 카드를 사용한다. */
+.cycle-calendar .kc-toolbar__views,
+.cycle-calendar .kc-popover,
+.cycle-calendar .kc-mobile-panel {
+  display: none;
+}
+
+.cycle-calendar .kc-day-cell.cycle-period {
+  background: #fecdd3;
+}
+
+.cycle-calendar .kc-day-cell.cycle-period-start {
+  border-radius: 16px 0 0 16px;
+}
+
+.cycle-calendar .kc-day-cell.cycle-period-end {
+  border-radius: 0 16px 16px 0;
+}
+
+.cycle-calendar .kc-day-cell.cycle-period-start.cycle-period-end {
+  border-radius: 16px;
+}
+
+.cycle-calendar .kc-day-cell.cycle-selected {
+  outline: 2px solid #fbbf24;
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.cycle-calendar .cycle-markers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 10px;
+  margin-top: 3px;
+  pointer-events: none;
+}
+
+.cycle-calendar .cycle-marker {
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.cycle-calendar .cycle-marker--predicted {
+  border: 1px dashed #fb7185;
+}
+
+.cycle-calendar .cycle-marker--fertile {
+  background: #2dd4bf;
+}
+
+.cycle-calendar .cycle-marker--ovulation {
+  background: #8b5cf6;
+}
+
 /* 카드 hover 트랜지션 */
 @layer components {
   .card {

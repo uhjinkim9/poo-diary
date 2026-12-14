@@ -103,8 +103,8 @@ importers:
         specifier: ^1.7.0
         version: 1.19.0
       calendar-mercury-lab:
-        specifier: ^0.1.8
-        version: 0.1.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^0.1.9
+        version: 0.1.9(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       next:
         specifier: ^15.0.0
         version: 15.5.23(@babel/core@7.29.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -1946,8 +1946,8 @@ packages:
     resolution: {integrity: sha512-zhaCDicdLuWN5UbN5IMnFqNMhNfo919sH85y2/ea+5Yg9TsTkeZxpL+JLbp6cgYFS4sRLp3YV4S6yDuqVWHYOw==}
     engines: {node: '>=6'}
 
-  calendar-mercury-lab@0.1.8:
-    resolution: {integrity: sha512-7GIpyfthDTjWNBPZ7SSaVoDroTpZIVlbQqtW82BZPEu5bmW3oCD1KjuyzqpHvhXaLuYcA9enqB2vvbfR4sLmWQ==}
+  calendar-mercury-lab@0.1.9:
+    resolution: {integrity: sha512-12hRHFmk9sFIIU75k1iVfdRQTMrXgCGfQOZ/J6dOqB5NQjCnCkmOuG2YYyu8s5WfiVGepLloHZiM6lzvzh0zXg==}
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
@@ -6503,7 +6503,7 @@ snapshots:
 
   builtin-modules@3.3.0: {}
 
-  calendar-mercury-lab@0.1.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  calendar-mercury-lab@0.1.9(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
