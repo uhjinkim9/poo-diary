@@ -44,6 +44,11 @@ body {
   cursor: pointer;
 }
 
+/* Poo Diary의 홈 캘린더는 월간 기록 탐색만 제공한다. */
+.poo-diary-calendar .kc-toolbar__views {
+  display: none;
+}
+
 /* 공통 캘린더의 일정 용어를 Poo Diary의 기록 용어로 맞춘다. */
 .poo-diary-calendar .kc-mobile-panel__new {
   font-size: 0;
