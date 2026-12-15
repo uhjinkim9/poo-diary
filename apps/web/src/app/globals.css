@@ -85,6 +85,13 @@ body {
   background: #fecdd3;
 }
 
+/* 선택·오늘 날짜의 원형 숫자가 마커 행을 아래로 밀지 않게 고정한다. */
+.cycle-calendar .kc-day-cell__number {
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+
 .cycle-calendar .kc-day-cell.cycle-selected {
   outline: 2px solid #fbbf24;
   outline-offset: -2px;
