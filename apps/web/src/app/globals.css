@@ -59,6 +59,13 @@ body {
   height: 90px;
 }
 
+/* 오늘처럼 날짜 숫자가 원형으로 강조돼도 컬러칩의 시작 높이는 같게 유지한다. */
+.poo-diary-calendar .kc-day-cell__number {
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+
 @media (max-width: 768px) {
   .poo-diary-calendar .kc-day-cell {
     /* 날짜 숫자와 배변·운동·식단 컬러칩 3개가 들어가는 높이 */
