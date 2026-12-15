@@ -1,13 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type {
-  BodyPart,
-  SaveWorkoutDayDto,
-  StrengthSet,
-  WorkoutSession,
-  WorkoutKind,
+import {
+  filterHiddenSuggestions,
+  type BodyPart,
+  type SaveWorkoutDayDto,
+  type StrengthSet,
+  type WorkoutSession,
+  type WorkoutKind,
 } from "@poo-diary/shared";
+import { useSuggestionHides } from "@/hooks/useSuggestions";
+import { SuggestionList, SuggestionUndo } from "./SuggestionList";
 
 const PARTS: BodyPart[] = ["가슴", "어깨", "등", "엉덩이", "허벅지"];
 const WORKOUT_OPTIONS: Array<{ kind: WorkoutKind; label: string }> = [
@@ -116,6 +119,9 @@ export function WorkoutEditor({
   const [focusedExerciseIndex, setFocusedExerciseIndex] = useState<
     number | null
   >(null);
+  // 자동완성에서 숨긴 동작은 여기서 걸러 낸다. 저장된 운동 기록은 그대로 남는다.
+  const { hiddenKeys, hide, restore, lastHidden } =
+    useSuggestionHides("exercise");
   const hasKind = (kind: WorkoutKind) => selectedKinds.includes(kind);
   const toggleKind = (kind: WorkoutKind) =>
     setSelectedKinds((current) =>
@@ -181,21 +187,20 @@ export function WorkoutEditor({
     );
   const matchingExercises = useMemo(
     () =>
-      exercises.map((exercise) =>
-        exercise.exercise.trim().length >= 1
-          ? exerciseSuggestions
-              .concat(DEFAULT_STRENGTH_EXERCISES)
-              .filter((name, index, names) => names.indexOf(name) === index)
-              .filter((name) =>
-                name
-                  .toLocaleLowerCase()
-                  .includes(exercise.exercise.trim().toLocaleLowerCase()),
-              )
-              .filter((name) => name !== exercise.exercise.trim())
-              .slice(0, 5)
-          : [],
-      ),
-    [exerciseSuggestions, exercises],
+      exercises.map((exercise) => {
+        const query = exercise.exercise.trim().toLowerCase();
+        if (!query) return [];
+        return filterHiddenSuggestions(
+          exerciseSuggestions
+            .concat(DEFAULT_STRENGTH_EXERCISES)
+            .filter((name, index, names) => names.indexOf(name) === index),
+          hiddenKeys,
+        )
+          .filter((name) => name.toLowerCase().includes(query))
+          .filter((name) => name.trim() !== exercise.exercise.trim())
+          .slice(0, 5);
+      }),
+    [exerciseSuggestions, exercises, hiddenKeys],
   );
   const save = () => {
     const sessions: SaveWorkoutDayDto["sessions"] = [];
@@ -306,25 +311,16 @@ export function WorkoutEditor({
                   />
                   {focusedExerciseIndex === exerciseIndex &&
                     matchingExercises[exerciseIndex].length > 0 && (
-                      <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-amber-100 bg-white shadow-lg">
-                        {matchingExercises[exerciseIndex].map((name) => (
-                          <li key={name}>
-                            <button
-                              type="button"
-                              onMouseDown={(event) => event.preventDefault()}
-                              onClick={() => {
-                                updateExercise(exerciseIndex, {
-                                  exercise: name,
-                                });
-                                setFocusedExerciseIndex(null);
-                              }}
-                              className="w-full px-3 py-2 text-left text-sm text-amber-900 active:bg-amber-50"
-                            >
-                              {name}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
+                      <SuggestionList
+                        items={matchingExercises[exerciseIndex]}
+                        onSelect={(name) => {
+                          updateExercise(exerciseIndex, { exercise: name });
+                          setFocusedExerciseIndex(null);
+                        }}
+                        onHide={hide}
+                        className="rounded-lg"
+                        itemClassName="text-amber-900"
+                      />
                     )}
                 </div>
                 {exercise.sets.map((set, setIndex) => (
@@ -398,6 +394,10 @@ export function WorkoutEditor({
               </div>
             ))}
           </div>
+          <SuggestionUndo
+            label={lastHidden}
+            onRestore={() => lastHidden && restore(lastHidden)}
+          />
           <button
             type="button"
             onClick={() =>
