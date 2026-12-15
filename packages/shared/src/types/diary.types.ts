@@ -52,6 +52,9 @@ export const FOOD_TAGS = [
   "fried",
   "salty",
   "sugary",
+  "dessert",
+  "carbonated",
+  "sugar-substitute",
   "caffeine",
   "alcohol",
   "processed",
@@ -81,6 +84,9 @@ export const FOOD_TAG_META: Record<FoodTag, { label: string; emoji: string }> =
     fried: { label: "튀김", emoji: "🍤" },
     salty: { label: "짠 음식", emoji: "🧂" },
     sugary: { label: "단 음식", emoji: "🍰" },
+    dessert: { label: "디저트", emoji: "🍮" },
+    carbonated: { label: "탄산", emoji: "🥤" },
+    "sugar-substitute": { label: "대체당", emoji: "🍬" },
     caffeine: { label: "카페인", emoji: "☕" },
     alcohol: { label: "알코올", emoji: "🍺" },
     processed: { label: "가공/패스트푸드", emoji: "🍟" },
@@ -163,11 +169,32 @@ export interface UpdateMenstrualCycleDto {
   endedAt?: string | null;
 }
 
-export interface FoodEntry { id: string; mealGroupId: string | null; menu: string; tags: FoodTag[]; recordedAt: string; createdAt: string; updatedAt: string; }
-export interface CreateFoodEntryDto { menu: string; tags?: FoodTag[]; recordedAt?: string; }
+export interface FoodEntry {
+  id: string;
+  mealGroupId: string | null;
+  menu: string;
+  tags: FoodTag[];
+  recordedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface CreateFoodEntryDto {
+  menu: string;
+  tags?: FoodTag[];
+  recordedAt?: string;
+}
 export interface UpdateFoodEntryDto extends Partial<CreateFoodEntryDto> {}
-export interface FoodGroup { id: string; menus: string[]; tags: FoodTag[]; recordedAt: string; }
-export interface UpdateFoodGroupDto { menus: string[]; tags?: FoodTag[]; recordedAt?: string; }
+export interface FoodGroup {
+  id: string;
+  menus: string[];
+  tags: FoodTag[];
+  recordedAt: string;
+}
+export interface UpdateFoodGroupDto {
+  menus: string[];
+  tags?: FoodTag[];
+  recordedAt?: string;
+}
 
 /** 식품별 배변 상관관계 통계 */
 export interface FoodCorrelation {
@@ -186,10 +213,54 @@ export interface WeeklyStats {
   painCount: number;
 }
 
-export type WorkoutKind = "strength" | "climbing" | "running" | "walking" | "cycling" | "swimming" | "yoga" | "pilates" | "ball-sports" | "other";
+export type WorkoutKind =
+  | "strength"
+  | "climbing"
+  | "running"
+  | "walking"
+  | "cycling"
+  | "swimming"
+  | "yoga"
+  | "pilates"
+  | "ball-sports"
+  | "other";
 export type BodyPart = "가슴" | "어깨" | "등" | "엉덩이" | "허벅지";
-export interface StrengthSet { id?: string; exercise: string; setNumber: number; weightKg?: number | null; reps: number; }
-export interface ClimbingResult { id?: string; level: number; successCount: number; }
-export interface RunningRecord { distanceKm?: number | null; pace?: string | null; cadence?: number | null; }
-export interface WorkoutSession { id: string; workoutDate: string; kind: WorkoutKind; bodyParts: BodyPart[]; note?: string; strengthSets: StrengthSet[]; climbingResults: ClimbingResult[]; running?: RunningRecord; createdAt: string; updatedAt: string; }
-export interface SaveWorkoutDayDto { sessions: Array<{ kind: WorkoutKind; bodyParts?: BodyPart[]; note?: string; strengthSets?: StrengthSet[]; climbingResults?: ClimbingResult[]; running?: RunningRecord; }>; }
+export interface StrengthSet {
+  id?: string;
+  exercise: string;
+  setNumber: number;
+  weightKg?: number | null;
+  reps: number;
+}
+export interface ClimbingResult {
+  id?: string;
+  level: number;
+  successCount: number;
+}
+export interface RunningRecord {
+  distanceKm?: number | null;
+  pace?: string | null;
+  cadence?: number | null;
+}
+export interface WorkoutSession {
+  id: string;
+  workoutDate: string;
+  kind: WorkoutKind;
+  bodyParts: BodyPart[];
+  note?: string;
+  strengthSets: StrengthSet[];
+  climbingResults: ClimbingResult[];
+  running?: RunningRecord;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface SaveWorkoutDayDto {
+  sessions: Array<{
+    kind: WorkoutKind;
+    bodyParts?: BodyPart[];
+    note?: string;
+    strengthSets?: StrengthSet[];
+    climbingResults?: ClimbingResult[];
+    running?: RunningRecord;
+  }>;
+}
