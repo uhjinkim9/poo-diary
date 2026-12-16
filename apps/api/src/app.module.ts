@@ -14,6 +14,8 @@ import { FoodModule } from "./food/food.module";
 import { FeedbackModule } from "./feedback/feedback.module";
 import { MonitoringModule } from "./monitoring/monitoring.module";
 import { DormancyModule } from "./dormancy/dormancy.module";
+import { SuggestionsModule } from "./suggestions/suggestions.module";
+import { SuggestionHideEntity } from "./suggestions/suggestion-hide.entity";
 import { FoodEntryEntity } from "./food/food.entity";
 import {
   ClimbingResultEntity,
@@ -52,6 +54,7 @@ import { AddMonitoringActivityIndexes1791158400000 } from "./migrations/17911584
 import { AddAccountAccessLogs1791244800000 } from "./migrations/1791244800000-add-account-access-logs";
 import { AddAccessLogPaginationIndex1791331200000 } from "./migrations/1791331200000-add-access-log-pagination-index";
 import { AddPooDiaryDormancy1791417600000 } from "./migrations/1791417600000-add-poo-diary-dormancy";
+import { AddSuggestionHides1791504000000 } from "./migrations/1791504000000-add-suggestion-hides";
 
 @Module({
   imports: [
@@ -75,6 +78,7 @@ import { AddPooDiaryDormancy1791417600000 } from "./migrations/1791417600000-add
           StrengthSetEntity,
           ClimbingResultEntity,
           FoodEntryEntity,
+          SuggestionHideEntity,
           LegacyDeviceUserEntity,
           MercuryUserEntity,
           AccountLinkEntity,
@@ -102,6 +106,7 @@ import { AddPooDiaryDormancy1791417600000 } from "./migrations/1791417600000-add
           AddAccountAccessLogs1791244800000,
           AddAccessLogPaginationIndex1791331200000,
           AddPooDiaryDormancy1791417600000,
+          AddSuggestionHides1791504000000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
@@ -123,6 +128,7 @@ import { AddPooDiaryDormancy1791417600000 } from "./migrations/1791417600000-add
     FeedbackModule,
     MonitoringModule,
     DormancyModule,
+    SuggestionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
