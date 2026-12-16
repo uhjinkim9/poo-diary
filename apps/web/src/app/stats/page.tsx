@@ -3,13 +3,14 @@
 import { useDailyBowelStatuses, useDiaryList } from "@/hooks/useDiary";
 import { useWorkouts } from "@/hooks/useWorkout";
 import { useFoodEntries } from "@/hooks/useFood";
+import { DietReport } from "@/components/DietReport";
 import { calcFoodCorrelations, FOOD_EFFECT_WINDOW } from "@/lib/foodCorrelation";
 import { FOOD_TAG_META } from "@poo-diary/shared";
 import type { DiaryEntry, FoodEntry, FoodTag } from "@poo-diary/shared";
 import { useMemo, useState } from "react";
 
 type PeriodType = "day" | "week" | "month" | "all";
-type StatsCategory = "bowel" | "workout" | "food";
+type StatsCategory = "bowel" | "workout" | "food" | "report";
 
 const PERIOD_LABELS: Record<PeriodType, string> = {
   day: "일간",
@@ -58,7 +59,79 @@ function StrengthTrendChart({
 }
 
 function CategoryTabs({ category, onChange }: { category: StatsCategory; onChange: (category: StatsCategory) => void }) {
-  return <div className="mb-4 flex gap-1 rounded-2xl bg-amber-100/60 p-1">{([ ["bowel", "💩 배변"], ["workout", "💪 운동"], ["food", "🍽️ 식단"] ] as const).map(([key, label]) => <button key={key} type="button" onClick={() => onChange(key)} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${category === key ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{label}</button>)}</div>;
+  return <div className="mb-4 flex gap-1 rounded-2xl bg-amber-100/60 p-1">{([ ["bowel", "💩 배변"], ["workout", "💪 운동"], ["food", "🍽️ 식단"], ["report", "📋 리포트"] ] as const).map(([key, label]) => <button key={key} type="button" onClick={() => onChange(key)} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${category === key ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{label}</button>)}</div>;
+}
+
+/** 기간 탭과 이전/다음 탐색. 리포트·배변 화면이 같은 기준의 기간을 쓴다. */
+function PeriodFilter({
+  periodType,
+  title,
+  isCurrentPeriod,
+  onChangeType,
+  onChangeCursor,
+}: {
+  periodType: PeriodType;
+  title: string;
+  isCurrentPeriod: boolean;
+  onChangeType: (type: PeriodType) => void;
+  onChangeCursor: (updater: (date: Date) => Date) => void;
+}) {
+  return (
+    <>
+      <div className="mb-4 flex gap-1 rounded-2xl bg-amber-100/60 p-1">
+        {(["day", "week", "month", "all"] as PeriodType[]).map((type) => (
+          <button
+            key={type}
+            type="button"
+            onClick={() => {
+              onChangeType(type);
+              if (type !== "all") onChangeCursor(() => new Date());
+            }}
+            className={`flex-1 rounded-xl py-2 text-xs font-semibold transition-all duration-150 ${periodType === type ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}
+          >
+            {PERIOD_LABELS[type]}
+          </button>
+        ))}
+      </div>
+      {periodType !== "all" ? (
+        <div className="card mb-5 flex items-center justify-between px-3 py-2">
+          <button
+            type="button"
+            aria-label="이전 기간"
+            onClick={() => onChangeCursor((date) => movePeriod(periodType, date, -1))}
+            className="h-10 w-10 rounded-xl text-xl text-amber-700 active:bg-amber-50"
+          >
+            ‹
+          </button>
+          <div className="text-center">
+            <p className="text-sm font-bold text-amber-900">{title}</p>
+            {!isCurrentPeriod && (
+              <button
+                type="button"
+                onClick={() => onChangeCursor(() => new Date())}
+                className="mt-0.5 text-[10px] font-semibold text-amber-500"
+              >
+                현재 기간으로 돌아가기
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="다음 기간"
+            disabled={isCurrentPeriod}
+            onClick={() => onChangeCursor((date) => movePeriod(periodType, date, 1))}
+            className="h-10 w-10 rounded-xl text-xl text-amber-700 active:bg-amber-50 disabled:opacity-20"
+          >
+            ›
+          </button>
+        </div>
+      ) : (
+        <p className="mb-5 text-center text-xs font-semibold text-amber-600">
+          지금까지 작성한 모든 기록을 분석해요
+        </p>
+      )}
+    </>
+  );
 }
 
 function StatsTitle({ category, onCategoryChange }: { category: StatsCategory; onCategoryChange: (category: StatsCategory) => void }) {
@@ -836,6 +909,27 @@ export default function StatsPage() {
     [allWorkouts],
   );
 
+  if (category === "report") {
+    return (
+      <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
+        <StatsTitle category={category} onCategoryChange={setCategory} />
+        <PeriodFilter
+          periodType={periodType}
+          title={periodTitle}
+          isCurrentPeriod={isCurrentPeriod}
+          onChangeType={setPeriodType}
+          onChangeCursor={setCursor}
+        />
+        <DietReport
+          foods={filteredFoods}
+          workouts={filteredWorkouts}
+          periodLabel={periodType === "all" ? "전체 기간" : periodTitle}
+        />
+        <div className="h-4" />
+      </main>
+    );
+  }
+
   if (category === "workout") {
     const runningDistance = filteredWorkouts.filter((workout) => workout.kind === "running").reduce((sum, workout) => sum + (workout.running?.distanceKm ?? 0), 0);
     const workoutCounts = ([ ["strength", "🏋️ 헬스"], ["climbing", "🧗 클라이밍"], ["running", "🏃 러닝"], ["walking", "🚶 걷기"], ["cycling", "🚴 자전거"], ["swimming", "🏊 수영"], ["yoga", "🧘 요가"], ["pilates", "🤸 필라테스"], ["ball-sports", "🏸 구기 운동"], ["other", "📝 기타"] ] as const).map(([kind, label]) => ({ kind, label, count: filteredWorkouts.filter((workout) => workout.kind === kind).length })).filter((item) => item.count > 0);
@@ -852,65 +946,13 @@ export default function StatsPage() {
     <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
       <StatsTitle category={category} onCategoryChange={setCategory} />
 
-      <div className="flex gap-1 mb-4 bg-amber-100/60 p-1 rounded-2xl">
-        {(["day", "week", "month", "all"] as PeriodType[]).map((type) => (
-          <button
-            key={type}
-            type="button"
-            onClick={() => {
-              setPeriodType(type);
-              if (type !== "all") setCursor(new Date());
-            }}
-            className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all duration-150 ${
-              periodType === type
-                ? "bg-white text-amber-900 shadow-sm"
-                : "text-amber-600"
-            }`}
-          >
-            {PERIOD_LABELS[type]}
-          </button>
-        ))}
-      </div>
-
-      {periodType !== "all" ? (
-        <div className="card mb-5 flex items-center justify-between px-3 py-2">
-          <button
-            type="button"
-            aria-label="이전 기간"
-            onClick={() =>
-              setCursor((date) => movePeriod(periodType, date, -1))
-            }
-            className="h-10 w-10 rounded-xl text-xl text-amber-700 active:bg-amber-50"
-          >
-            ‹
-          </button>
-          <div className="text-center">
-            <p className="text-sm font-bold text-amber-900">{periodTitle}</p>
-            {!isCurrentPeriod && (
-              <button
-                type="button"
-                onClick={() => setCursor(new Date())}
-                className="mt-0.5 text-[10px] font-semibold text-amber-500"
-              >
-                현재 기간으로 돌아가기
-              </button>
-            )}
-          </div>
-          <button
-            type="button"
-            aria-label="다음 기간"
-            disabled={isCurrentPeriod}
-            onClick={() => setCursor((date) => movePeriod(periodType, date, 1))}
-            className="h-10 w-10 rounded-xl text-xl text-amber-700 active:bg-amber-50 disabled:opacity-20"
-          >
-            ›
-          </button>
-        </div>
-      ) : (
-        <p className="mb-5 text-center text-xs font-semibold text-amber-600">
-          지금까지 작성한 모든 기록을 분석해요
-        </p>
-      )}
+      <PeriodFilter
+        periodType={periodType}
+        title={periodTitle}
+        isCurrentPeriod={isCurrentPeriod}
+        onChangeType={setPeriodType}
+        onChangeCursor={setCursor}
+      />
 
       <div className="grid grid-cols-2 gap-3 mb-6">
         {[
