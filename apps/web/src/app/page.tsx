@@ -13,7 +13,7 @@ import {
 } from "calendar-mercury-lab";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const MENU_CANDIDATES: Array<{
   menu: string;
@@ -107,6 +107,16 @@ export default function HomePage() {
   const { data: workouts = [] } = useWorkouts();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
   const [calendarDate, setCalendarDate] = useState(today);
+  // 홈은 정적 프리렌더 페이지라서, 빌드 시점에 만들어진 HTML에 "오늘" 표시
+  // (kc-day-cell--today)가 빌드 날짜로 박힌다. 캘린더 라이브러리는 오늘을
+  // 렌더링 시점의 new Date()로 계산하고, 하이드레이션은 어긋난 클래스 속성을
+  // 고치지 않으므로 그 표시가 며칠씩 그대로 남는다. 달력은 브라우저에서
+  // 마운트된 뒤에만 그려서 사용자 기기의 날짜로 오늘을 표시한다.
+  const [isCalendarReady, setIsCalendarReady] = useState(false);
+
+  useEffect(() => {
+    setIsCalendarReady(true);
+  }, []);
   const calendarEvents = useMemo<CalendarEvent[]>(() => {
     const foodGroups = new Map<string, { id: string; date: string; menus: string[] }>();
     foods.filter((food) => food.menu !== "기존 식단 태그").forEach((food) => {
@@ -167,20 +177,24 @@ export default function HomePage() {
       */}
 
       <section className="card poo-diary-calendar mb-6 overflow-hidden">
-        <KoreanCalendar
-          view="month"
-          currentDate={calendarDate}
-          events={calendarEvents}
-          calendars={HEALTH_CALENDARS}
-          theme={HEALTH_CALENDAR_THEME}
-          onNavigate={setCalendarDate}
-          onEventClick={openCalendarEvent}
-          onDropdownAction={({ action, date, event }) => {
-            if (action === "create") openQuickRecord(date);
-            if (action === "edit" && event) openCalendarEvent(event);
-          }}
-          renderDropdown={(payload, close) => <div className="p-2"><button type="button" onClick={() => { openQuickRecord(payload.date); close(); }} className="w-full rounded-lg px-3 py-2 text-left text-sm font-bold text-amber-800 hover:bg-amber-50">＋ 새로운 기록</button>{payload.events.map((event) => <button key={event.id} type="button" onClick={() => { openCalendarEvent(event); close(); }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-amber-50"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: event.color ?? HEALTH_CALENDARS.find((calendar) => calendar.id === event.calendarId)?.color }} />{event.title}</button>)}</div>}
-        />
+        {isCalendarReady ? (
+          <KoreanCalendar
+            view="month"
+            currentDate={calendarDate}
+            events={calendarEvents}
+            calendars={HEALTH_CALENDARS}
+            theme={HEALTH_CALENDAR_THEME}
+            onNavigate={setCalendarDate}
+            onEventClick={openCalendarEvent}
+            onDropdownAction={({ action, date, event }) => {
+              if (action === "create") openQuickRecord(date);
+              if (action === "edit" && event) openCalendarEvent(event);
+            }}
+            renderDropdown={(payload, close) => <div className="p-2"><button type="button" onClick={() => { openQuickRecord(payload.date); close(); }} className="w-full rounded-lg px-3 py-2 text-left text-sm font-bold text-amber-800 hover:bg-amber-50">＋ 새로운 기록</button>{payload.events.map((event) => <button key={event.id} type="button" onClick={() => { openCalendarEvent(event); close(); }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-amber-50"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: event.color ?? HEALTH_CALENDARS.find((calendar) => calendar.id === event.calendarId)?.color }} />{event.title}</button>)}</div>}
+          />
+        ) : (
+          <div className="min-h-[520px]" aria-hidden="true" />
+        )}
       </section>
 
     </main>
