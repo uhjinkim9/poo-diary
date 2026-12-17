@@ -50,14 +50,27 @@ function formatMealTime(recordedAt: string) {
 export function DailyBowelMealLink({
   entries,
   foods,
+  history,
   noBowelMovement = false,
+  noBowelMovementDates,
 }: {
   entries: DiaryEntry[];
   foods: FoodEntry[];
+  /** 전체 배변 기록. 그날 첫 배변의 직전 배변을 찾는 데 쓴다. */
+  history?: DiaryEntry[];
   /** 그날이 '배변 없음'으로 기록된 날인지. 빈 상태 문구에만 쓴다. */
   noBowelMovement?: boolean;
+  /** '배변 없음'으로 기록된 날짜 목록. 그 날의 기록은 직전 배변으로 치지 않는다. */
+  noBowelMovementDates?: string[];
 }) {
-  const links = useMemo(() => buildBowelMealLinks(entries, foods), [entries, foods]);
+  const links = useMemo(
+    () =>
+      buildBowelMealLinks(entries, foods, {
+        history,
+        noBowelMovementDates,
+      }),
+    [entries, foods, history, noBowelMovementDates],
+  );
   // 같은 끼가 여러 배변에 연결될 수 있어, 끼니 수는 중복 없이 센다.
   const linkedMealCount = new Set(
     links.flatMap((link) => link.meals.map((meal) => meal.recordedAt)),
@@ -71,9 +84,9 @@ export function DailyBowelMealLink({
             💩 배변과 식단
           </h2>
           <p className="mt-1 text-[11px] leading-relaxed text-gray-400">
-            그날 배변 기록마다 {BOWEL_MEAL_WINDOW.minHours}시간 전부터{" "}
-            {BOWEL_MEAL_WINDOW.maxHours}시간 전까지 먹은 식단을 연결했어요. 배변 직전 식사는
-            제외하며, 개인 기록의 경향 분석입니다.
+            그날 배변 기록마다 직전 배변 이후 ~ 배변 {BOWEL_MEAL_WINDOW.minHours}시간 전까지
+            먹은 식단을 연결했어요(최대 {BOWEL_MEAL_WINDOW.maxHours}시간). 배변 직전 식사와
+            앞선 배변으로 이미 빠져나간 식사는 제외하며, 개인 기록의 경향 분석입니다.
           </p>
         </div>
         {links.length > 0 && (
@@ -130,11 +143,17 @@ export function DailyBowelMealLink({
 
                 {link.meals.length === 0 ? (
                   <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500">
-                    배변 {BOWEL_MEAL_WINDOW.minHours}시간 전부터 {BOWEL_MEAL_WINDOW.maxHours}시간
-                    전까지 기록된 식단이 없어요.
+                    직전 배변 이후 ~ 배변 {BOWEL_MEAL_WINDOW.minHours}시간 전(최대{" "}
+                    {BOWEL_MEAL_WINDOW.maxHours}시간)에 기록된 식단이 없어요.
                   </p>
                 ) : (
                   <>
+                    {link.previousPooRecordedAt && (
+                      <p className="mt-1 text-[10px] leading-relaxed text-gray-400">
+                        직전 배변 {formatMealTime(link.previousPooRecordedAt)} 이후에 먹은 식단만
+                        보여드려요.
+                      </p>
+                    )}
                     <p className="mt-1 text-[10px] leading-relaxed text-amber-600">
                       {link.tags
                         .slice(0, 4)

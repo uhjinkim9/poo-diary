@@ -80,10 +80,46 @@ function collectTags(meals: BowelLinkedMeal[]): FoodTag[] {
 }
 
 /**
+ * 직전 배변을 찾기 위한 배변 시각 목록.
+ * '배변 없음'으로 기록된 날의 기록은 실제 배변으로 치지 않으므로 빼고, 같은 시각은 한 번만 센다.
+ */
+function bowelTimeline(
+  entries: DiaryEntry[] | undefined,
+  noBowelMovementDates: Set<string>,
+) {
+  const times = new Set<number>();
+  for (const entry of entries ?? []) {
+    const at = Date.parse(entry.recordedAt);
+    if (!Number.isFinite(at)) continue;
+    if (noBowelMovementDates.has(kstParts(at).dateKey)) continue;
+    times.add(at);
+  }
+  return [...times].sort((left, right) => left - right);
+}
+
+/** 정렬된 시각 목록에서 `target`보다 앞선 가장 늦은 시각. 없으면 null. */
+function latestBefore(times: number[], target: number): number | null {
+  let low = 0;
+  let high = times.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (times[mid] < target) low = mid + 1;
+    else high = mid;
+  }
+  return low > 0 ? times[low - 1] : null;
+}
+
+/**
  * 일간 분석용: 하루의 배변 기록마다 그 배변에 관여했을 만한 식단을 연결한다.
  *
- * - 연결 기준은 기존 식단 영향 분석과 같은 `BOWEL_MEAL_WINDOW`(2시간 전 ~ 72시간 전)다.
+ * - 연결 시간 창은 `BOWEL_MEAL_WINDOW`(2시간 전 ~ 72시간 전)로 본다.
  *   배변 직전 2시간 안에 먹은 식단은 아직 배변에 반영되기 어려워 뺀다.
+ * - 그중에서도 **직전 배변 이전에 먹은 식단은 빼고, 직전 배변 이후에 먹은 식단만** 연결한다.
+ *   이미 앞선 배변으로 빠져나간 식단이 다음 배변에 다시 잡히지 않게 하기 위해서다.
+ *   3일 넘게 배변이 없었다면 직전 배변 기준이 72시간 상한보다 앞서므로 72시간 전까지 본다.
+ *   `'배변 없음'` 기록은 직전 배변으로 치지 않는다.
+ * - 직전 배변은 `options.history`(전체 배변 기록)에서 찾는다. 하루치 목록만 넘기면
+ *   그날 첫 배변의 직전 배변이 빠지므로, 화면에서는 전체 기록을 함께 넘긴다.
  * - 식단은 배변 기록과 가까운(경과가 짧은) 순으로 정렬한다.
  * - 배변 기록이 없으면 빈 배열을 돌려준다.
  */
@@ -95,17 +131,24 @@ export function buildBowelMealLinks(
   const minHours = options.minHours ?? BOWEL_MEAL_WINDOW.minHours;
   const maxHours = options.maxHours ?? BOWEL_MEAL_WINDOW.maxHours;
   const meals = bucketFoods(foods);
+  const timeline = bowelTimeline(
+    options.history ?? entries,
+    new Set(options.noBowelMovementDates ?? []),
+  );
 
   const links: BowelMealLink[] = [];
   for (const entry of entries ?? []) {
     const bowelAt = Date.parse(entry.recordedAt);
     if (!Number.isFinite(bowelAt)) continue;
     const bowelDay = kstParts(bowelAt).dateKey;
+    const previousPooAt = latestBefore(timeline, bowelAt);
 
     const linked: BowelLinkedMeal[] = [];
     for (const meal of meals) {
       const elapsedHours = (bowelAt - meal.at) / HOUR_MS;
       if (elapsedHours < minHours || elapsedHours > maxHours) continue;
+      // 직전 배변(또는 그와 같은 시각)에 먹은 식단은 이미 그 배변 쪽 기록이다.
+      if (previousPooAt !== null && meal.at <= previousPooAt) continue;
       const { hour, dateKey } = kstParts(meal.at);
       linked.push({
         recordedAt: new Date(meal.at).toISOString(),
@@ -127,6 +170,8 @@ export function buildBowelMealLinks(
       bristolType: entry.bristolType,
       hasPain: entry.hasPain,
       memo: entry.memo,
+      previousPooRecordedAt:
+        previousPooAt === null ? undefined : new Date(previousPooAt).toISOString(),
       meals: linked,
       tags: collectTags(linked),
     });

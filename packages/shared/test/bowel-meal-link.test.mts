@@ -150,9 +150,10 @@ test("그날 배변 기록이 여러 개면 시각 순으로, 각 배변마다 �
     links[0].meals.map((meal) => meal.menus[0]),
     ["전날 저녁"],
   );
+  // 20:00 배변은 09:15 배변 이후에 먹은 점심만 본다(전날 저녁은 앞선 배변 쪽 기록).
   assert.deepEqual(
     links[1].meals.map((meal) => meal.menus[0]),
-    ["점심", "전날 저녁"],
+    ["점심"],
   );
 });
 
@@ -166,6 +167,122 @@ test("연결 창을 옵션으로 바꿀 수 있다", () => {
   assert.deepEqual(
     links[0].meals.map((meal) => meal.elapsedHours),
     [6],
+  );
+});
+
+test("직전 배변이 있으면 그 이후에 먹은 식단만 연결한다", () => {
+  const links = buildBowelMealLinks(
+    [bowel("2026-12-17T00:15:00.000Z")], // 12/17 09:15 KST
+    [
+      food("2026-12-16T14:00:00.000Z", "직전 배변 전 저녁"), // 12/16 23:00 KST → 직전 배변 이전
+      food("2026-12-16T21:00:00.000Z", "직전 배변 후 아침"), // 12/17 06:00 KST
+    ],
+    {
+      history: [
+        bowel("2026-12-16T20:00:00.000Z"), // 12/17 05:00 KST, 직전 배변
+        bowel("2026-12-17T00:15:00.000Z"),
+      ],
+    },
+  );
+
+  assert.equal(links.length, 1);
+  assert.deepEqual(
+    links[0].meals.map((meal) => meal.menus[0]),
+    ["직전 배변 후 아침"],
+  );
+  assert.equal(links[0].previousPooRecordedAt, "2026-12-16T20:00:00.000Z");
+});
+
+test("직전 배변과 같은 시각에 기록한 식단도 다음 배변에 다시 연결하지 않는다", () => {
+  const links = buildBowelMealLinks(
+    [bowel("2026-12-17T00:15:00.000Z")],
+    [food("2026-12-16T20:00:00.000Z", "직전 배변과 같은 시각의 식단")], // 7시간 15분 전
+    {
+      history: [
+        bowel("2026-12-16T20:00:00.000Z"),
+        bowel("2026-12-17T00:15:00.000Z"),
+      ],
+    },
+  );
+
+  assert.deepEqual(links[0].meals, []);
+});
+
+test("하루치 목록만 넘기면 그날 첫 배변의 직전 배변을 놓치고, 전체 기록을 넘기면 건너뛴다", () => {
+  const day = [bowel("2026-12-17T00:15:00.000Z")]; // 12/17 09:15 KST
+  const history = [
+    bowel("2026-12-16T20:00:00.000Z"), // 12/17 05:00 KST
+    bowel("2026-12-17T00:15:00.000Z"),
+  ];
+  const foods = [food("2026-12-16T17:00:00.000Z", "새벽 야식")]; // 12/17 02:00 KST
+
+  const withoutHistory = buildBowelMealLinks(day, foods);
+  const withHistory = buildBowelMealLinks(day, foods, { history });
+
+  assert.deepEqual(
+    withoutHistory[0].meals.map((meal) => meal.menus[0]),
+    ["새벽 야식"],
+  );
+  assert.deepEqual(withHistory[0].meals, []);
+  assert.equal(withHistory[0].previousPooRecordedAt, "2026-12-16T20:00:00.000Z");
+});
+
+test("'배변 없음'으로 기록된 날은 직전 배변으로 치지 않는다", () => {
+  const links = buildBowelMealLinks(
+    [bowel("2026-12-17T00:15:00.000Z")], // 12/17 09:15 KST
+    [food("2026-12-15T12:00:00.000Z", "그저께 저녁")], // 12/15 21:00 KST, 36시간 15분 전
+    {
+      history: [
+        bowel("2026-12-15T03:00:00.000Z"), // 12/15 12:00 KST, 실제 배변
+        bowel("2026-12-16T00:00:00.000Z"), // 12/16 09:00 KST, '배변 없음'으로 기록된 날에 남은 기록
+        bowel("2026-12-17T00:15:00.000Z"),
+      ],
+      noBowelMovementDates: ["2026-12-16"],
+    },
+  );
+
+  assert.deepEqual(
+    links[0].meals.map((meal) => meal.menus[0]),
+    ["그저께 저녁"],
+  );
+  assert.equal(links[0].previousPooRecordedAt, "2026-12-15T03:00:00.000Z");
+});
+
+test("3일 넘게 배변이 없었으면 최대 72시간 전까지 연결한다", () => {
+  const links = buildBowelMealLinks(
+    [bowel("2026-12-17T00:15:00.000Z")],
+    [
+      food("2026-12-14T00:15:00.000Z", "정확히 72시간 전"), // 경계 포함
+      food("2026-12-14T00:14:00.000Z", "72시간 1분 전"), // 경계 밖
+    ],
+    {
+      history: [
+        bowel("2026-12-10T00:00:00.000Z"), // 7일 전, 72시간 상한보다 앞선 배변
+        bowel("2026-12-17T00:15:00.000Z"),
+      ],
+    },
+  );
+
+  assert.deepEqual(
+    links[0].meals.map((meal) => meal.menus[0]),
+    ["정확히 72시간 전"],
+  );
+  assert.equal(links[0].previousPooRecordedAt, "2026-12-10T00:00:00.000Z");
+});
+
+test("직전 배변이 2시간 안쪽이면 그 사이 식단은 앞선 배변 쪽으로만 본다", () => {
+  const links = buildBowelMealLinks(
+    [
+      bowel("2026-12-17T00:15:00.000Z"), // 09:15 KST
+      bowel("2026-12-17T03:15:00.000Z"), // 12:15 KST
+    ],
+    [food("2026-12-17T00:45:00.000Z", "두 배변 사이 간식")], // 09:45 KST
+  );
+
+  assert.deepEqual(links[0].meals, []);
+  assert.deepEqual(
+    links[1].meals.map((meal) => meal.menus[0]),
+    ["두 배변 사이 간식"],
   );
 });
 
