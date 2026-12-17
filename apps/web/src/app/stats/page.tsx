@@ -872,6 +872,14 @@ export default function StatsPage() {
     dailyStatuses.some(
       (status) => status.noBowelMovement && status.date === dateKey(cursor),
     );
+  // '배변 없음'으로 기록된 날은 일간 배변-식단 연결에서 직전 배변으로 치지 않는다.
+  const noBowelMovementDates = useMemo(
+    () =>
+      dailyStatuses
+        .filter((status) => status.noBowelMovement)
+        .map((status) => status.date),
+    [dailyStatuses],
+  );
   const foodCorrelations = calcFoodCorrelations(filtered, allFoods);
   const filteredWorkouts = useMemo(() => {
     if (periodType === "all") return allWorkouts;
@@ -1009,7 +1017,10 @@ export default function StatsPage() {
         <DailyBowelMealLink
           entries={filtered}
           foods={allFoods}
+          // 그날 첫 배변의 직전 배변을 찾도록 전체 기록을 함께 넘긴다.
+          history={allEntries}
           noBowelMovement={dayNoBowelMovement}
+          noBowelMovementDates={noBowelMovementDates}
         />
       ) : (
         <section>
