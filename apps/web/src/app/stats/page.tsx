@@ -3,6 +3,7 @@
 import { useDailyBowelStatuses, useDiaryList } from "@/hooks/useDiary";
 import { useWorkouts } from "@/hooks/useWorkout";
 import { useFoodEntries } from "@/hooks/useFood";
+import { DailyBowelMealLink } from "@/components/DailyBowelMealLink";
 import { DietReport } from "@/components/DietReport";
 import { calcFoodCorrelations, FOOD_EFFECT_WINDOW } from "@/lib/foodCorrelation";
 import { FOOD_TAG_META } from "@poo-diary/shared";
@@ -866,6 +867,11 @@ export default function StatsPage() {
     }).length;
   }, [cursor, dailyStatuses, periodType]);
   const streak = calcStreak(allEntries);
+  const dayNoBowelMovement =
+    periodType === "day" &&
+    dailyStatuses.some(
+      (status) => status.noBowelMovement && status.date === dateKey(cursor),
+    );
   const foodCorrelations = calcFoodCorrelations(filtered, allFoods);
   const filteredWorkouts = useMemo(() => {
     if (periodType === "all") return allWorkouts;
@@ -999,75 +1005,83 @@ export default function StatsPage() {
         <WeeklyCountChart entries={filtered} cursor={cursor} />
       )}
 
-      <section>
-        <h2 className="text-sm font-bold text-amber-800 mb-3">
-          🍽️ {periodTitle} 식단 영향 분석
-        </h2>
-        <p className="-mt-1 mb-3 px-1 text-[11px] leading-relaxed text-gray-400">
-          배변 {FOOD_EFFECT_WINDOW.minHours}시간 전부터 {FOOD_EFFECT_WINDOW.maxHours}시간 전까지 기록한 식단을 연결해요. 배변 직전 식사는 제외하며, 이는 개인 기록의 경향 분석입니다.
-        </p>
-        {filtered.length === 0 ? (
-          <div className="card p-6 text-center">
-            <p className="text-3xl mb-2">📭</p>
-            <p className="text-sm font-semibold text-amber-800">
-              선택한 기간에 기록이 없어요
-            </p>
-          </div>
-        ) : foodCorrelations.length === 0 ? (
-          <div className="card p-6 text-center">
-            <p className="text-3xl mb-2">🥗</p>
-            <p className="text-xs text-amber-500">
-              배변 전 식단 기록이 쌓이면 분석해드려요
-            </p>
-          </div>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {foodCorrelations.map((item) => {
-              const meta = FOOD_TAG_META[item.food];
-              const color = bristolColor(item.avgBristolType);
-              return (
-                <li key={item.food} className="card p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">{meta.emoji}</span>
-                      <span className="font-semibold text-amber-900 text-sm">
-                        {meta.label}
-                      </span>
+      {periodType === "day" ? (
+        <DailyBowelMealLink
+          entries={filtered}
+          foods={allFoods}
+          noBowelMovement={dayNoBowelMovement}
+        />
+      ) : (
+        <section>
+          <h2 className="text-sm font-bold text-amber-800 mb-3">
+            🍽️ {periodTitle} 식단 영향 분석
+          </h2>
+          <p className="-mt-1 mb-3 px-1 text-[11px] leading-relaxed text-gray-400">
+            배변 {FOOD_EFFECT_WINDOW.minHours}시간 전부터 {FOOD_EFFECT_WINDOW.maxHours}시간 전까지 기록한 식단을 연결해요. 배변 직전 식사는 제외하며, 이는 개인 기록의 경향 분석입니다.
+          </p>
+          {filtered.length === 0 ? (
+            <div className="card p-6 text-center">
+              <p className="text-3xl mb-2">📭</p>
+              <p className="text-sm font-semibold text-amber-800">
+                선택한 기간에 기록이 없어요
+              </p>
+            </div>
+          ) : foodCorrelations.length === 0 ? (
+            <div className="card p-6 text-center">
+              <p className="text-3xl mb-2">🥗</p>
+              <p className="text-xs text-amber-500">
+                배변 전 식단 기록이 쌓이면 분석해드려요
+              </p>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {foodCorrelations.map((item) => {
+                const meta = FOOD_TAG_META[item.food];
+                const color = bristolColor(item.avgBristolType);
+                return (
+                  <li key={item.food} className="card p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl">{meta.emoji}</span>
+                        <span className="font-semibold text-amber-900 text-sm">
+                          {meta.label}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-xs font-bold" style={{ color }}>
+                          {bristolLabel(item.avgBristolType)}
+                        </span>
+                        <span className="text-[10px] text-gray-400 ml-1">
+                          ({item.count}회)
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-xs font-bold" style={{ color }}>
-                        {bristolLabel(item.avgBristolType)}
-                      </span>
-                      <span className="text-[10px] text-gray-400 ml-1">
-                        ({item.count}회)
-                      </span>
+                    <div className="h-2 bg-gray-100 rounded-full overflow-hidden mb-1">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${Math.min((item.avgBristolType / 7) * 100, 100)}%`,
+                          backgroundColor: color,
+                        }}
+                      />
                     </div>
-                  </div>
-                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden mb-1">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${Math.min((item.avgBristolType / 7) * 100, 100)}%`,
-                        backgroundColor: color,
-                      }}
-                    />
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-[10px] text-gray-400">
-                      평균 {item.avgBristolType}형
-                    </span>
-                    {item.painRate > 0 && (
-                      <span className="text-[10px] text-red-400">
-                        통증 {Math.round(item.painRate * 100)}%
+                    <div className="flex justify-between items-center">
+                      <span className="text-[10px] text-gray-400">
+                        평균 {item.avgBristolType}형
                       </span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                      {item.painRate > 0 && (
+                        <span className="text-[10px] text-red-400">
+                          통증 {Math.round(item.painRate * 100)}%
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className="mt-6"><h2 className="mb-3 text-sm font-bold text-amber-800">💪 운동 여부와 배변 상태</h2>{(() => { const workoutDays = new Set(filteredWorkouts.map((workout) => workout.workoutDate)); const withWorkout = filtered.filter((entry) => workoutDays.has(new Date(entry.recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }))); const withoutWorkout = filtered.filter((entry) => !workoutDays.has(new Date(entry.recordedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }))); const summary = (items: DiaryEntry[]) => items.length ? `평균 ${(items.reduce((sum, item) => sum + item.bristolType, 0) / items.length).toFixed(1)}형 · 통증 ${Math.round(items.filter((item) => item.hasPain).length / items.length * 100)}%` : "기록 없음"; return <div className="grid grid-cols-2 gap-3"><div className="card border border-sky-100 p-4"><p className="text-xs font-bold text-sky-700">운동한 날</p><p className="mt-2 text-xs text-gray-600">{summary(withWorkout)}</p></div><div className="card p-4"><p className="text-xs font-bold text-gray-600">운동하지 않은 날</p><p className="mt-2 text-xs text-gray-600">{summary(withoutWorkout)}</p></div></div>; })()}</section>
 
