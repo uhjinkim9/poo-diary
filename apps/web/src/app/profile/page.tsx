@@ -1,6 +1,7 @@
 "use client";
 
 import { apiClient } from "@/lib/apiClient";
+import { AUTH_LOGOUT_EVENT } from "@/components/AuthBootstrap";
 import { DiscordReminderSettings } from "@/components/DiscordReminderSettings";
 import { useEffect, useState } from "react";
 
@@ -40,6 +41,7 @@ export default function ProfilePage() {
     window.location.assign("/api/auth/dormant/reactivate?returnTo=/profile");
   }
   function logout() {
+    window.dispatchEvent(new Event(AUTH_LOGOUT_EVENT));
     const form = document.createElement("form");
     form.method = "POST";
     form.action = "/api/auth/logout";

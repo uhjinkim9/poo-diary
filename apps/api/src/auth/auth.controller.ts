@@ -3,6 +3,7 @@ import {
   ConflictException,
   Controller,
   Get,
+  HttpCode,
   Logger,
   Post,
   Query,
@@ -14,6 +15,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { AuthService } from "./auth.service";
 import { DeviceSessionDto } from "./dto/device-session.dto";
 import { LinkAccountDto } from "./dto/link-account.dto";
+import { ReportPresenceDto } from "./dto/report-presence.dto";
 import { AuthGuard } from "./auth.guard";
 import { DormantAccountException } from "./dormant-account.exception";
 
@@ -47,6 +49,12 @@ export class AuthController {
   ) {
     reply.header("cache-control", "no-store");
     return this.authService.status(request);
+  }
+
+  @Post("presence")
+  @HttpCode(204)
+  reportPresence(@Req() request: FastifyRequest, @Body() body: ReportPresenceDto) {
+    return this.authService.reportPresence(request, body.timeZone);
   }
 
   @Get(["login", "oidc/login"])

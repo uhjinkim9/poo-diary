@@ -894,7 +894,7 @@ export class AuthService {
     };
   }
 
-  private refreshSession(idHash: string): Promise<boolean> {
+  private refreshSession(idHash: string, rejectedToken?: string): Promise<boolean> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(AppSessionEntity);
       const snapshot = await repo.findOne({ where: { idHash } });
@@ -906,7 +906,8 @@ export class AuthService {
       if (!user || user.accountStatus === "DORMANT") return false;
       const session = await repo.findOne({ where: { idHash }, lock: { mode: "pessimistic_write" } });
       if (!session || session.expiresAt.getTime() <= Date.now()) return false;
-      if (session.accessTokenExpiresAt.getTime() > Date.now() + 30_000)
+      if (session.accessTokenExpiresAt.getTime() > Date.now() + 30_000 &&
+          session.accessTokenEncrypted !== rejectedToken)
         return true;
       try {
         const tokens = await this.exchangeToken(
@@ -934,14 +935,14 @@ export class AuthService {
         await repo.save(session);
         return true;
       } catch {
-        await repo.delete({ idHash });
+        if (rejectedToken === undefined) await repo.delete({ idHash });
         return false;
       }
     });
   }
 
   /** 세션 재사용 직전에 계정 행을 잠가 휴면 배치와 같은 순서로 확인한다. */
-  private async confirmActiveSession(idHash: string): Promise<string | null> {
+  private async confirmActiveSession(idHash: string): Promise<AppSessionEntity | null> {
     return this.dataSource.transaction(async (manager) => {
       const sessionRepo = manager.getRepository(AppSessionEntity);
       const snapshot = await sessionRepo.findOne({ where: { idHash } });
@@ -955,13 +956,18 @@ export class AuthService {
       if (!session || session.expiresAt.getTime() <= Date.now()) return null;
       session.lastSeenAt = new Date();
       await sessionRepo.save(session);
-      return user.id;
+      return session;
     });
   }
 
   async resolvePrincipal(
     request: FastifyRequest,
   ): Promise<AuthPrincipal | null> {
+    const session = await this.resolveSession(request);
+    return session ? { kind: "mercury", mercuryUserId: session.mercuryUserId } : null;
+  }
+
+  private async resolveSession(request: FastifyRequest, refreshIfNeeded = true) {
     const cookies = this.parseCookies(request);
     const rawSessionId = cookies[this.cookieNames.session];
     if (rawSessionId) {
@@ -970,17 +976,36 @@ export class AuthService {
       });
       if (session && session.expiresAt.getTime() > Date.now()) {
         if (
+          !refreshIfNeeded ||
           session.accessTokenExpiresAt.getTime() > Date.now() + 30_000 ||
           (await this.refreshSession(session.idHash))
         ) {
-          const mercuryUserId = await this.confirmActiveSession(session.idHash);
-          if (!mercuryUserId) return null;
-          return { kind: "mercury", mercuryUserId };
+          return this.confirmActiveSession(session.idHash);
         }
       }
     }
 
     return null;
+  }
+
+  async reportPresence(request: FastifyRequest, timeZone: string) {
+    try {
+      const session = await this.resolveSession(request, false);
+      if (!session) return;
+      const token = session.accessTokenEncrypted;
+      if (session.accessTokenExpiresAt.getTime() > Date.now()) {
+        const status = await this.mercuryIdentity.reportPresence(this.decrypt(token), timeZone);
+        if (status !== 401) return;
+      }
+      if (!(await this.refreshSession(session.idHash, token))) return;
+
+      const refreshed = await this.confirmActiveSession(session.idHash);
+      if (refreshed && refreshed.accessTokenExpiresAt.getTime() > Date.now()) {
+        await this.mercuryIdentity.reportPresence(this.decrypt(refreshed.accessTokenEncrypted), timeZone);
+      }
+    } catch {
+      // Presence is best effort and must not affect the application session.
+    }
   }
 
   /** 앱이 실제로 열렸을 때만 호출한다. 토큰 갱신·백그라운드 API 요청에는 사용하지 않는다. */

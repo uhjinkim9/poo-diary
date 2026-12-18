@@ -43,6 +43,22 @@ export class MercuryIdentityService {
     await this.call("/v1/users/me/sync", accessToken, {});
   }
 
+  async reportPresence(accessToken: string, timeZone: string): Promise<number | undefined> {
+    if (!this.baseUrl) return;
+    const response = await fetch(`${this.baseUrl}/v1/me/presence`, {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(5_000),
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ timeZone }),
+    });
+    await response.body?.cancel();
+    return response.status;
+  }
+
   async linkExistingAccount(
     mercurySubject: string,
     legacyDeviceUserId: string,
