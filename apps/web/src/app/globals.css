@@ -71,6 +71,18 @@ body {
   height: 24px;
 }
 
+/*
+ * 오늘 날짜 숫자는 주말·공휴일 색상보다 항상 우선해 흰색으로 표시한다.
+ * calendar-mercury-lab CSS는 `--today` 규칙 뒤에 `--saturday`/`--sunday`의
+ * 숫자 색상 규칙이 같은 특이성으로 와서, 주말이 오늘이면 원형 배경과 같은
+ * 색으로 덮여 숫자가 보이지 않는다. 라이브러리 CSS가 globals.css 뒤에 로드되므로
+ * 셀 클래스를 하나 더 붙인 선택자로 특이성을 높여 흰색을 고정한다.
+ */
+.poo-diary-calendar .kc-day-cell.kc-day-cell--today .kc-day-cell__number,
+.cycle-calendar .kc-day-cell.kc-day-cell--today .kc-day-cell__number {
+  color: #fff;
+}
+
 @media (max-width: 768px) {
   .poo-diary-calendar .kc-day-cell {
     /* 날짜 숫자와 배변·운동·식단 컬러칩 3개가 들어가는 높이 */
