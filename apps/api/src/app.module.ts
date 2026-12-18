@@ -13,6 +13,7 @@ import { WorkoutModule } from "./workout/workout.module";
 import { FoodModule } from "./food/food.module";
 import { FeedbackModule } from "./feedback/feedback.module";
 import { MonitoringModule } from "./monitoring/monitoring.module";
+import { MetricsModule } from "./metrics/metrics.module";
 import { DormancyModule } from "./dormancy/dormancy.module";
 import { SuggestionsModule } from "./suggestions/suggestions.module";
 import { SuggestionHideEntity } from "./suggestions/suggestion-hide.entity";
@@ -127,6 +128,7 @@ import { AddSuggestionHides1791504000000 } from "./migrations/1791504000000-add-
     FoodModule,
     FeedbackModule,
     MonitoringModule,
+    MetricsModule,
     DormancyModule,
     SuggestionsModule,
   ],

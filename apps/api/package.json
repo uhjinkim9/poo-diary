@@ -8,7 +8,8 @@
     "start": "node dist/main",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "type-check": "tsc --noEmit",
-    "test:auth": "node --test test/auth-utils.test.mjs"
+    "test:auth": "node --test test/auth-utils.test.mjs",
+    "test:metrics": "tsc -p tsconfig.metrics-test.json && node --test test/api-metrics.test.mjs"
   },
   "dependencies": {
     "@fastify/static": "^7.0.4",
@@ -19,6 +20,7 @@
     "@nestjs/swagger": "^7.0.0",
     "@nestjs/typeorm": "^11.0.3",
     "@poo-diary/shared": "workspace:*",
+    "@prometheus-io/client": "^0.16.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.0",
     "fastify": "^4.28.1",
