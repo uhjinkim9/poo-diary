@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { useDiaryList } from "@/hooks/useDiary";
 import {
   useSaveWorkoutDay,
@@ -10,6 +11,8 @@ import {
   useWorkouts,
 } from "@/hooks/useWorkout";
 import { WorkoutEditor } from "@/components/WorkoutEditor";
+import { Toast } from "@/components/Toast";
+import { extractApiErrorMessage } from "@/lib/apiError";
 
 const koreaDate = (value: string) =>
   new Date(value).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
@@ -31,6 +34,7 @@ export default function DayPage() {
   const { data: allWorkouts = [] } = useWorkouts();
   const save = useSaveWorkoutDay(date);
   const remove = useDeleteWorkoutDay();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const daily = entries.filter((entry) => koreaDate(entry.recordedAt) === date);
 
   return (
@@ -117,14 +121,29 @@ export default function DayPage() {
           deleting={remove.isPending}
           onDelete={() => {
             if (window.confirm("이 날짜의 운동 기록을 모두 삭제할까요? 삭제한 기록은 복구할 수 없어요.")) {
-              remove.mutate(date, { onSuccess: () => router.push("/diary") });
+              setErrorMessage(null);
+              remove.mutate(date, {
+                onSuccess: () => router.push("/diary"),
+                onError: (error) =>
+                  setErrorMessage(
+                    `운동 기록을 삭제하지 못했어요.\n${extractApiErrorMessage(error, "잠시 후 다시 시도해 주세요.")}`,
+                  ),
+              });
             }
           }}
-          onSave={(dto) =>
-            save.mutate(dto, { onSuccess: () => router.push("/diary") })
-          }
+          onSave={(dto) => {
+            setErrorMessage(null);
+            save.mutate(dto, {
+              onSuccess: () => router.push("/diary"),
+              onError: (error) =>
+                setErrorMessage(
+                  `운동 기록을 저장하지 못했어요.\n${extractApiErrorMessage(error, "잠시 후 다시 시도해 주세요.")}`,
+                ),
+            });
+          }}
         />
       )}
+      <Toast message={errorMessage} onClose={() => setErrorMessage(null)} />
     </main>
   );
 }

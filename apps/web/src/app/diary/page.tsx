@@ -119,7 +119,7 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
         </div>
         {strength && (
           <p className="mt-2 text-xs text-sky-900">
-            🏋️ {strength.bodyParts.join(" · ") || "헬스"}
+            🏋️ {strength.bodyParts.join(" · ") || "웨이트"}
             {exercises.length ? ` · ${exercises.join(", ")}` : ""}
             {strength.strengthSets.length
               ? ` · ${strength.strengthSets.length}세트`
@@ -161,7 +161,7 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
           ))}
         {simpleSessions.map((workout) => {
           const meta: Record<WorkoutSession["kind"], string> = {
-            strength: "🏋️ 헬스",
+            strength: "🏋️ 웨이트",
             climbing: "🧗 클라이밍",
             running: "🏃 러닝",
             cardio: "🔥 유산소",

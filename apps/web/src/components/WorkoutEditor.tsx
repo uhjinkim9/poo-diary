@@ -5,6 +5,8 @@ import {
   CARDIO_MACHINE_LABELS,
   distanceFromSpeed,
   filterHiddenSuggestions,
+  normalizeDecimalInput,
+  normalizeIntegerInput,
   paceFromSpeed,
   paceFromTimeAndDistance,
   type BodyPart,
@@ -17,10 +19,11 @@ import {
 } from "@poo-diary/shared";
 import { useSuggestionHides } from "@/hooks/useSuggestions";
 import { SuggestionList, SuggestionUndo } from "./SuggestionList";
+import { Toast } from "./Toast";
 
 const PARTS: BodyPart[] = ["가슴", "어깨", "등", "엉덩이", "허벅지"];
 const WORKOUT_OPTIONS: Array<{ kind: WorkoutKind; label: string }> = [
-  { kind: "strength", label: "🏋️ 헬스" },
+  { kind: "strength", label: "🏋️ 웨이트" },
   { kind: "climbing", label: "🧗 클라이밍" },
   { kind: "running", label: "🏃 러닝" },
   { kind: "cardio", label: "🔥 유산소" },
@@ -124,20 +127,38 @@ const GENERIC_KINDS: WorkoutKind[] = [
   "ball-sports",
   "other",
 ];
-// 처음 헬스를 기록하는 사람도 대표 동작을 바로 찾을 수 있게 기본으로 제공해요.
+// 처음 웨이트를 기록하는 사람도 대표 동작을 바로 찾을 수 있게 기본으로 제공해요.
 const DEFAULT_STRENGTH_EXERCISES = [
   "스쿼트",
   "컨벤셔널 데드리프트",
   "벤치 프레스",
   "오버헤드 숄더 프레스",
 ];
+type ExerciseSetDraft = {
+  weightKg: string;
+  reps: string;
+};
 type ExerciseDraft = {
   exercise: string;
-  sets: Array<Pick<StrengthSet, "weightKg" | "reps">>;
+  sets: ExerciseSetDraft[];
 };
-const blankSet = (previous?: Pick<StrengthSet, "weightKg" | "reps">) => ({
-  weightKg: previous?.weightKg ?? null,
-  reps: previous?.reps ?? 10,
+const MAX_REPS = 999;
+const isValidReps = (value: string) => {
+  if (!/^\d+$/.test(value)) return false;
+  const reps = Number(value);
+  return reps >= 1 && reps <= MAX_REPS;
+};
+// 새 세트는 빈칸으로 시작한다. 횟수 칸은 placeholder "0"으로 보여 주고,
+// 저장 전에 1회 이상 입력했는지 검사한다.
+const blankSet = (previous?: ExerciseSetDraft): ExerciseSetDraft => ({
+  weightKg: previous?.weightKg ?? "",
+  reps: "",
+});
+const toSetDraft = (
+  set: Pick<StrengthSet, "weightKg" | "reps">,
+): ExerciseSetDraft => ({
+  weightKg: set.weightKg == null ? "" : String(set.weightKg),
+  reps: set.reps > 0 ? String(set.reps) : "",
 });
 const toExercises = (sets: StrengthSet[]): ExerciseDraft[] => {
   const grouped = new Map<string, ExerciseDraft>();
@@ -146,7 +167,7 @@ const toExercises = (sets: StrengthSet[]): ExerciseDraft[] => {
       exercise: set.exercise,
       sets: [],
     };
-    group.sets.push({ weightKg: set.weightKg ?? null, reps: set.reps });
+    group.sets.push(toSetDraft(set));
     grouped.set(set.exercise, group);
   });
   return grouped.size
@@ -245,6 +266,8 @@ export function WorkoutEditor({
       : [blankCardio()],
   );
   const [note, setNote] = useState(strength?.note ?? "");
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [validationAttempted, setValidationAttempted] = useState(false);
   const [focusedExerciseIndex, setFocusedExerciseIndex] = useState<
     number | null
   >(null);
@@ -352,18 +375,29 @@ export function WorkoutEditor({
     [exerciseSuggestions, exercises, hiddenKeys],
   );
   const save = () => {
+    setValidationAttempted(true);
+    const hasInvalidReps = exercises.some(
+      (exercise) =>
+        exercise.exercise.trim() &&
+        exercise.sets.some((set) => !isValidReps(set.reps)),
+    );
+    if (hasInvalidReps) {
+      setToastMessage("운동 세트 횟수는 1회 이상 입력해 주세요.");
+      return;
+    }
+    setToastMessage(null);
     const sessions: SaveWorkoutDayDto["sessions"] = [];
     const strengthSets = exercises.flatMap((exercise) =>
       exercise.exercise.trim()
         ? exercise.sets.map((set, index) => ({
             exercise: exercise.exercise.trim(),
             setNumber: index + 1,
-            ...set,
-            weightKg: set.weightKg ?? 0,
+            weightKg: set.weightKg === "" ? 0 : Number(set.weightKg),
+            reps: set.reps === "" ? 0 : Number(set.reps),
           }))
         : [],
     );
-    // 동작·세트가 비어 있어도 "헬스를 했다"는 날짜 기록은 남긴다.
+    // 동작·세트가 비어 있어도 "웨이트를 했다"는 날짜 기록은 남긴다.
     if (hasKind("strength"))
       sessions.push({ kind: "strength", bodyParts: parts, note, strengthSets });
     if (hasKind("climbing"))
@@ -422,7 +456,7 @@ export function WorkoutEditor({
       {hasKind("strength") && (
         <div className="mt-5 border-t border-amber-100 pt-5">
           <p className="text-xs font-bold text-amber-800">
-            🏋️ 헬스 · 운동 부위
+            🏋️ 웨이트 · 운동 부위
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {PARTS.map((part) => (
@@ -445,7 +479,7 @@ export function WorkoutEditor({
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            placeholder="헬스 메모 (선택)"
+            placeholder="웨이트 메모 (선택)"
             className="mt-3 w-full rounded-xl border border-amber-100 p-2 text-xs"
           />
           <div className="mt-4 space-y-3">
@@ -489,20 +523,22 @@ export function WorkoutEditor({
                       {setIndex + 1} SET
                     </span>
                     <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={set.weightKg ?? ""}
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      aria-label={`${setIndex + 1}세트 무게(kg)`}
+                      value={set.weightKg}
                       onBlur={() => {
-                        if (set.weightKg === null)
-                          updateSet(exerciseIndex, setIndex, { weightKg: 0 });
+                        if (set.weightKg === "")
+                          updateSet(exerciseIndex, setIndex, {
+                            weightKg: "0",
+                          });
                       }}
                       onChange={(event) =>
                         updateSet(exerciseIndex, setIndex, {
-                          weightKg:
-                            event.target.value === ""
-                              ? null
-                              : Number(event.target.value),
+                          weightKg: normalizeDecimalInput(
+                            event.target.value,
+                          ),
                         })
                       }
                       placeholder="kg"
@@ -510,15 +546,26 @@ export function WorkoutEditor({
                     />
                     <span className="shrink-0">kg</span>
                     <input
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="off"
+                      aria-label={`${setIndex + 1}세트 횟수`}
+                      aria-invalid={
+                        validationAttempted && !isValidReps(set.reps)
+                      }
                       value={set.reps}
+                      placeholder="0"
                       onChange={(event) =>
                         updateSet(exerciseIndex, setIndex, {
-                          reps: Number(event.target.value),
+                          reps: normalizeIntegerInput(event.target.value),
                         })
                       }
-                      className="w-12 min-w-0 rounded-lg border p-2"
+                      className={`w-12 min-w-0 rounded-lg border p-2 ${
+                        validationAttempted && !isValidReps(set.reps)
+                          ? "border-rose-400 bg-rose-50"
+                          : ""
+                      }`}
                     />
                     <span className="shrink-0">회</span>
                     <button
@@ -898,6 +945,7 @@ export function WorkoutEditor({
           {deleting ? "삭제 중..." : "이 날짜의 운동 기록 삭제"}
         </button>
       )}
+      <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
     </section>
   );
 }
