@@ -17,7 +17,7 @@ const KST_DAY_FORMATTER = new Intl.DateTimeFormat("en-CA", {
 const LEGACY_TAG_MENU = "기존 식단 태그";
 
 export const WORKOUT_LABEL: Record<string, { label: string; icon: string }> = {
-  strength: { label: "헬스", icon: "🏋️" },
+  strength: { label: "웨이트", icon: "🏋️" },
   climbing: { label: "클라이밍", icon: "🧗" },
   running: { label: "러닝", icon: "🏃" },
   cardio: { label: "유산소", icon: "🔥" },

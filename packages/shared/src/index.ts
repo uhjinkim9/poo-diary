@@ -5,3 +5,4 @@ export * from "./report/diet-report";
 export * from "./report/cardio";
 export * from "./report/bowel-meal-link";
 export * from "./suggestions";
+export * from "./number-input";
