@@ -217,6 +217,7 @@ export type WorkoutKind =
   | "strength"
   | "climbing"
   | "running"
+  | "cardio"
   | "walking"
   | "cycling"
   | "swimming"
@@ -224,6 +225,28 @@ export type WorkoutKind =
   | "pilates"
   | "ball-sports"
   | "other";
+/** 헬스장 유산소 기구 종류. 러닝은 따로 기록하므로 여기에 넣지 않는다. */
+export type CardioMachine = "treadmill" | "cycle" | "elliptical" | "stepper";
+/** 유산소 기구 한 번 기록. 숫자 항목은 비워 둘 수 있다. */
+export interface CardioRecord {
+  id?: string;
+  machine: CardioMachine;
+  durationMinutes?: number | null;
+  durationSeconds?: number | null;
+  calories?: number | null;
+  /** 러닝머신 속도 (km/h) */
+  speedKmh?: number | null;
+  /** 러닝머신 경사 (%) */
+  inclinePercent?: number | null;
+  /** 러닝머신·사이클·일립티컬 거리 (km) */
+  distanceKm?: number | null;
+  /** 사이클·일립티컬·스텝밀 레벨(기어) */
+  level?: number | null;
+  /** 사이클 분당 회전수 (rpm) */
+  cadenceRpm?: number | null;
+  /** 스텝밀 계단 수 (개) */
+  steps?: number | null;
+}
 export type BodyPart = "가슴" | "어깨" | "등" | "엉덩이" | "허벅지";
 export interface StrengthSet {
   id?: string;
@@ -251,6 +274,7 @@ export interface WorkoutSession {
   strengthSets: StrengthSet[];
   climbingResults: ClimbingResult[];
   running?: RunningRecord;
+  cardioRecords?: CardioRecord[];
   createdAt: string;
   updatedAt: string;
 }
@@ -262,5 +286,6 @@ export interface SaveWorkoutDayDto {
     strengthSets?: StrengthSet[];
     climbingResults?: ClimbingResult[];
     running?: RunningRecord;
+    cardioRecords?: CardioRecord[];
   }>;
 }

@@ -20,6 +20,7 @@ export const WORKOUT_LABEL: Record<string, { label: string; icon: string }> = {
   strength: { label: "헬스", icon: "🏋️" },
   climbing: { label: "클라이밍", icon: "🧗" },
   running: { label: "러닝", icon: "🏃" },
+  cardio: { label: "유산소", icon: "🔥" },
   walking: { label: "걷기", icon: "🚶" },
   cycling: { label: "자전거", icon: "🚴" },
   swimming: { label: "수영", icon: "🏊" },

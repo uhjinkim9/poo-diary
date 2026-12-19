@@ -30,11 +30,36 @@ class RunningRecordDto {
   @IsOptional() @IsString() @MaxLength(20) pace?: string | null;
   @IsOptional() @IsInt() @Min(0) @Max(999) cadence?: number | null;
 }
+class CardioRecordDto {
+  @IsIn(["treadmill", "cycle", "elliptical", "stepper"]) machine!: string;
+  @IsOptional() @IsInt() @Min(0) @Max(999) durationMinutes?: number | null;
+  @IsOptional() @IsInt() @Min(0) @Max(59) durationSeconds?: number | null;
+  @IsOptional() @IsInt() @Min(0) @Max(9999) calories?: number | null;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99)
+  speedKmh?: number | null;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99)
+  inclinePercent?: number | null;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999)
+  distanceKm?: number | null;
+  @IsOptional() @IsInt() @Min(0) @Max(99) level?: number | null;
+  @IsOptional() @IsInt() @Min(0) @Max(999) cadenceRpm?: number | null;
+  @IsOptional() @IsInt() @Min(0) @Max(99999) steps?: number | null;
+}
 class WorkoutSessionDto {
   @IsIn([
     "strength",
     "climbing",
     "running",
+    "cardio",
     "walking",
     "cycling",
     "swimming",
@@ -61,6 +86,11 @@ class WorkoutSessionDto {
   @ValidateNested()
   @Type(() => RunningRecordDto)
   running?: RunningRecordDto;
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CardioRecordDto)
+  cardioRecords?: CardioRecordDto[];
 }
 export class SaveWorkoutDayDto {
   @IsArray()

@@ -2,8 +2,14 @@
 
 import { useMemo, useState } from "react";
 import {
+  CARDIO_MACHINE_LABELS,
+  distanceFromSpeed,
   filterHiddenSuggestions,
+  paceFromSpeed,
+  paceFromTimeAndDistance,
   type BodyPart,
+  type CardioMachine,
+  type CardioRecord,
   type SaveWorkoutDayDto,
   type StrengthSet,
   type WorkoutSession,
@@ -17,6 +23,7 @@ const WORKOUT_OPTIONS: Array<{ kind: WorkoutKind; label: string }> = [
   { kind: "strength", label: "🏋️ 헬스" },
   { kind: "climbing", label: "🧗 클라이밍" },
   { kind: "running", label: "🏃 러닝" },
+  { kind: "cardio", label: "🔥 유산소" },
   { kind: "walking", label: "🚶 걷기" },
   { kind: "cycling", label: "🚴 자전거" },
   { kind: "swimming", label: "🏊 수영" },
@@ -25,6 +32,89 @@ const WORKOUT_OPTIONS: Array<{ kind: WorkoutKind; label: string }> = [
   { kind: "ball-sports", label: "🏸 구기 운동" },
   { kind: "other", label: "📝 기타" },
 ];
+const CARDIO_MACHINES: CardioMachine[] = [
+  "treadmill",
+  "cycle",
+  "elliptical",
+  "stepper",
+];
+type CardioDraft = {
+  machine: CardioMachine;
+  durationMinutes: number | null;
+  durationSeconds: number | null;
+  calories: number | null;
+  speedKmh: number | null;
+  inclinePercent: number | null;
+  distanceKm: number | null;
+  /** 거리 칸을 비워 두면 러닝머신 속도×시간으로 자동 계산해 채운다. */
+  distanceAuto: boolean;
+  level: number | null;
+  cadenceRpm: number | null;
+  steps: number | null;
+};
+const blankCardio = (record?: CardioRecord): CardioDraft => ({
+  machine: record?.machine ?? "treadmill",
+  durationMinutes: record?.durationMinutes ?? null,
+  durationSeconds: record?.durationSeconds ?? null,
+  calories: record?.calories ?? null,
+  speedKmh: record?.speedKmh ?? null,
+  inclinePercent: record?.inclinePercent ?? null,
+  distanceKm: record?.distanceKm ?? null,
+  // 저장된 거리가 없으면 속도×시간으로 채우고, 사용자가 직접 고치면 그 값을 쓴다.
+  distanceAuto: record ? record.distanceKm == null : true,
+  level: record?.level ?? null,
+  cadenceRpm: record?.cadenceRpm ?? null,
+  steps: record?.steps ?? null,
+});
+const nullIfEmpty = (value: string) => (value === "" ? null : Number(value));
+const fillAutoDistance = (draft: CardioDraft): CardioDraft =>
+  draft.machine === "treadmill" && draft.distanceAuto
+    ? {
+        ...draft,
+        distanceKm: distanceFromSpeed(
+          draft.speedKmh,
+          draft.durationMinutes,
+          draft.durationSeconds,
+        ),
+      }
+    : draft;
+const hasCardioValue = (draft: CardioDraft) =>
+  [
+    draft.durationMinutes,
+    draft.durationSeconds,
+    draft.calories,
+    draft.speedKmh,
+    draft.inclinePercent,
+    draft.machine === "stepper" ? null : draft.distanceKm,
+    draft.level,
+    draft.machine === "cycle" ? draft.cadenceRpm : null,
+    draft.machine === "stepper" ? draft.steps : null,
+  ].some((value) => value !== null);
+const toCardioRecord = (draft: CardioDraft): CardioRecord => {
+  const base = {
+    machine: draft.machine,
+    durationMinutes: draft.durationMinutes,
+    durationSeconds: draft.durationSeconds,
+    calories: draft.calories,
+  };
+  if (draft.machine === "treadmill")
+    return {
+      ...base,
+      speedKmh: draft.speedKmh,
+      inclinePercent: draft.inclinePercent,
+      distanceKm: draft.distanceKm,
+    };
+  if (draft.machine === "cycle")
+    return {
+      ...base,
+      level: draft.level,
+      distanceKm: draft.distanceKm,
+      cadenceRpm: draft.cadenceRpm,
+    };
+  if (draft.machine === "elliptical")
+    return { ...base, level: draft.level, distanceKm: draft.distanceKm };
+  return { ...base, level: draft.level, steps: draft.steps };
+};
 const GENERIC_KINDS: WorkoutKind[] = [
   "walking",
   "cycling",
@@ -64,6 +154,37 @@ const toExercises = (sets: StrengthSet[]): ExerciseDraft[] => {
     : [{ exercise: "", sets: [blankSet()] }];
 };
 
+function CardioNumberField({
+  label,
+  value,
+  onChange,
+  step,
+  max,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (value: number | null) => void;
+  step?: string;
+  max?: number;
+}) {
+  return (
+    <label className="text-xs text-gray-600">
+      {label}
+      <input
+        type="number"
+        min="0"
+        max={max ?? 999}
+        step={step ?? "1"}
+        inputMode={step ? "decimal" : "numeric"}
+        value={value ?? ""}
+        placeholder="선택"
+        onChange={(event) => onChange(nullIfEmpty(event.target.value))}
+        className="mt-1 w-full min-w-0 rounded-lg border border-rose-100 bg-white p-2 text-sm"
+      />
+    </label>
+  );
+}
+
 export function WorkoutEditor({
   date,
   initial,
@@ -84,6 +205,7 @@ export function WorkoutEditor({
   const strength = initial.find((item) => item.kind === "strength");
   const climbing = initial.find((item) => item.kind === "climbing");
   const running = initial.find((item) => item.kind === "running");
+  const cardio = initial.find((item) => item.kind === "cardio");
   const [selectedKinds, setSelectedKinds] = useState<WorkoutKind[]>(
     initial.map((item) => item.kind),
   );
@@ -115,6 +237,13 @@ export function WorkoutEditor({
   const [runningCadence, setRunningCadence] = useState<number | null>(
     running?.running?.cadence ?? null,
   );
+  const [cardioDrafts, setCardioDrafts] = useState<CardioDraft[]>(() =>
+    cardio?.cardioRecords?.length
+      ? cardio.cardioRecords.map((record) =>
+          fillAutoDistance(blankCardio(record)),
+        )
+      : [blankCardio()],
+  );
   const [note, setNote] = useState(strength?.note ?? "");
   const [focusedExerciseIndex, setFocusedExerciseIndex] = useState<
     number | null
@@ -128,6 +257,26 @@ export function WorkoutEditor({
       current.includes(kind)
         ? current.filter((item) => item !== kind)
         : [...current, kind],
+    );
+  const updateCardio = (index: number, patch: Partial<CardioDraft>) =>
+    setCardioDrafts((current) =>
+      current.map((draft, i) =>
+        i === index ? fillAutoDistance({ ...draft, ...patch }) : draft,
+      ),
+    );
+  const changeCardioMachine = (index: number, machine: CardioMachine) =>
+    setCardioDrafts((current) =>
+      current.map((draft, i) =>
+        i === index
+          ? fillAutoDistance({
+              ...blankCardio(),
+              machine,
+              durationMinutes: draft.durationMinutes,
+              durationSeconds: draft.durationSeconds,
+              calories: draft.calories,
+            })
+          : draft,
+      ),
     );
   const updateExercise = (
     exerciseIndex: number,
@@ -234,6 +383,14 @@ export function WorkoutEditor({
           cadence: runningCadence,
         },
       });
+    if (hasKind("cardio")) {
+      // 여러 기구 중 숫자를 하나도 채우지 않은 빈 줄은 저장하지 않는다.
+      const filled = cardioDrafts
+        .map(fillAutoDistance)
+        .filter(hasCardioValue)
+        .map(toCardioRecord);
+      sessions.push({ kind: "cardio", cardioRecords: filled });
+    }
     GENERIC_KINDS.filter(hasKind).forEach((kind) =>
       sessions.push({ kind, note: genericNotes[kind]?.trim() || undefined }),
     );
@@ -328,7 +485,9 @@ export function WorkoutEditor({
                     key={setIndex}
                     className="mt-2 flex items-center gap-2 text-xs"
                   >
-                    <span className="w-10 font-bold">{setIndex + 1}세트</span>
+                    <span className="w-11 shrink-0 whitespace-nowrap font-bold">
+                      {setIndex + 1} SET
+                    </span>
                     <input
                       type="number"
                       min="0"
@@ -347,9 +506,9 @@ export function WorkoutEditor({
                         })
                       }
                       placeholder="kg"
-                      className="w-20 rounded-lg border p-2"
+                      className="w-14 min-w-0 rounded-lg border p-2"
                     />
-                    <span>kg</span>
+                    <span className="shrink-0">kg</span>
                     <input
                       type="number"
                       min="1"
@@ -359,15 +518,15 @@ export function WorkoutEditor({
                           reps: Number(event.target.value),
                         })
                       }
-                      className="w-20 rounded-lg border p-2"
+                      className="w-12 min-w-0 rounded-lg border p-2"
                     />
-                    <span>회</span>
+                    <span className="shrink-0">회</span>
                     <button
                       type="button"
                       aria-label={`${setIndex + 1}세트 삭제`}
                       title="세트 삭제"
                       onClick={() => removeSet(exerciseIndex, setIndex)}
-                      className="ml-auto px-1 text-lg font-bold leading-none text-rose-500"
+                      className="ml-auto shrink-0 px-1 text-lg font-bold leading-none text-rose-500"
                     >
                       ×
                     </button>
@@ -492,6 +651,211 @@ export function WorkoutEditor({
               />
             </label>
           </div>
+          <p className="mt-2 text-[10px] text-gray-400">
+            모든 항목은 비워 두어도 저장할 수 있어요.
+          </p>
+        </div>
+      )}
+      {hasKind("cardio") && (
+        <div className="mt-5 border-t border-amber-100 pt-5">
+          <p className="text-xs font-bold text-rose-800">🔥 유산소 기구</p>
+          <div className="mt-2 space-y-3">
+            {cardioDrafts.map((draft, index) => {
+              const autoDistance =
+                draft.machine === "treadmill" && draft.distanceAuto
+                  ? distanceFromSpeed(
+                      draft.speedKmh,
+                      draft.durationMinutes,
+                      draft.durationSeconds,
+                    )
+                  : null;
+              const pace =
+                draft.machine === "treadmill"
+                  ? (paceFromTimeAndDistance(
+                      draft.durationMinutes,
+                      draft.durationSeconds,
+                      draft.distanceKm,
+                    ) ?? paceFromSpeed(draft.speedKmh))
+                  : null;
+              return (
+                <div key={index} className="rounded-xl bg-rose-50 p-3">
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label="유산소 기구 종류"
+                      value={draft.machine}
+                      onChange={(event) =>
+                        changeCardioMachine(
+                          index,
+                          event.target.value as CardioMachine,
+                        )
+                      }
+                      className="min-w-0 flex-1 rounded-lg border border-rose-100 bg-white p-2 text-sm font-bold"
+                    >
+                      {CARDIO_MACHINES.map((machine) => (
+                        <option key={machine} value={machine}>
+                          {CARDIO_MACHINE_LABELS[machine]}
+                        </option>
+                      ))}
+                    </select>
+                    {cardioDrafts.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label="유산소 기구 삭제"
+                        title="기구 삭제"
+                        onClick={() =>
+                          setCardioDrafts((current) =>
+                            current.filter((_, i) => i !== index),
+                          )
+                        }
+                        className="px-1 text-xl font-bold leading-none text-rose-500"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-2 flex items-center gap-1.5 text-xs text-gray-600">
+                    <span className="shrink-0">시간</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="999"
+                      inputMode="numeric"
+                      aria-label="시간(분)"
+                      value={draft.durationMinutes ?? ""}
+                      placeholder="0"
+                      onChange={(event) =>
+                        updateCardio(index, {
+                          durationMinutes: nullIfEmpty(event.target.value),
+                        })
+                      }
+                      className="w-full min-w-0 flex-1 rounded-lg border border-rose-100 bg-white p-2 text-sm"
+                    />
+                    <span className="shrink-0">분</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="59"
+                      inputMode="numeric"
+                      aria-label="시간(초)"
+                      value={draft.durationSeconds ?? ""}
+                      placeholder="0"
+                      onChange={(event) =>
+                        updateCardio(index, {
+                          durationSeconds: nullIfEmpty(event.target.value),
+                        })
+                      }
+                      className="w-full min-w-0 flex-1 rounded-lg border border-rose-100 bg-white p-2 text-sm"
+                    />
+                    <span className="shrink-0">초</span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {draft.machine === "treadmill" && (
+                      <>
+                        <CardioNumberField
+                          label="속도 (km/h)"
+                          value={draft.speedKmh}
+                          step="0.1"
+                          onChange={(value) =>
+                            updateCardio(index, { speedKmh: value })
+                          }
+                        />
+                        <CardioNumberField
+                          label="경사 (%)"
+                          value={draft.inclinePercent}
+                          step="0.1"
+                          onChange={(value) =>
+                            updateCardio(index, { inclinePercent: value })
+                          }
+                        />
+                        <CardioNumberField
+                          label="거리 (km)"
+                          value={draft.distanceKm}
+                          step="0.01"
+                          onChange={(value) =>
+                            updateCardio(index, {
+                              distanceKm: value,
+                              distanceAuto: value === null,
+                            })
+                          }
+                        />
+                      </>
+                    )}
+                    {(draft.machine === "cycle" ||
+                      draft.machine === "elliptical" ||
+                      draft.machine === "stepper") && (
+                      <CardioNumberField
+                        label={
+                          draft.machine === "cycle" ? "레벨 · 기어" : "레벨"
+                        }
+                        value={draft.level}
+                        max={99}
+                        onChange={(value) =>
+                          updateCardio(index, { level: value })
+                        }
+                      />
+                    )}
+                    {(draft.machine === "cycle" ||
+                      draft.machine === "elliptical") && (
+                      <CardioNumberField
+                        label="거리 (km)"
+                        value={draft.distanceKm}
+                        step="0.01"
+                        onChange={(value) =>
+                          updateCardio(index, { distanceKm: value })
+                        }
+                      />
+                    )}
+                    {draft.machine === "cycle" && (
+                      <CardioNumberField
+                        label="케이던스 (rpm)"
+                        value={draft.cadenceRpm}
+                        max={999}
+                        onChange={(value) =>
+                          updateCardio(index, { cadenceRpm: value })
+                        }
+                      />
+                    )}
+                    {draft.machine === "stepper" && (
+                      <CardioNumberField
+                        label="계단 수 (개)"
+                        value={draft.steps}
+                        max={99999}
+                        onChange={(value) =>
+                          updateCardio(index, { steps: value })
+                        }
+                      />
+                    )}
+                    <CardioNumberField
+                      label="칼로리 (kcal)"
+                      value={draft.calories}
+                      max={9999}
+                      onChange={(value) =>
+                        updateCardio(index, { calories: value })
+                      }
+                    />
+                  </div>
+                  {draft.machine === "treadmill" && (
+                    <p className="mt-2 text-[11px] text-rose-800">
+                      {pace
+                        ? `페이스 ${pace}/km`
+                        : "페이스는 속도나 거리와 시간을 넣으면 자동으로 계산돼요."}
+                      {autoDistance != null &&
+                        " · 거리는 속도 × 시간으로 자동 계산했어요."}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setCardioDrafts((current) => [...current, blankCardio()])
+            }
+            className="mt-2 w-full rounded-xl border border-rose-200 bg-white py-2 text-xs font-bold text-rose-800"
+          >
+            + 기구 추가
+          </button>
           <p className="mt-2 text-[10px] text-gray-400">
             모든 항목은 비워 두어도 저장할 수 있어요.
           </p>
