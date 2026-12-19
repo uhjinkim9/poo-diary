@@ -9,7 +9,7 @@ import type {
   StoolColor,
   WorkoutSession,
 } from "@poo-diary/shared";
-import { FOOD_TAG_META } from "@poo-diary/shared";
+import { FOOD_TAG_META, cardioRecordSummary } from "@poo-diary/shared";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useWorkouts } from "@/hooks/useWorkout";
@@ -88,6 +88,7 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
   const strength = workouts.find((workout) => workout.kind === "strength");
   const climbing = workouts.find((workout) => workout.kind === "climbing");
   const running = workouts.find((workout) => workout.kind === "running");
+  const cardio = workouts.find((workout) => workout.kind === "cardio");
   const simpleSessions = workouts.filter((workout) =>
     [
       "walking",
@@ -145,11 +146,25 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
             {running.running?.pace ? ` · ${running.running.pace}/km` : ""}
           </p>
         )}
+        {cardio &&
+          (cardio.cardioRecords?.length ? (
+            cardio.cardioRecords.map((record, index) => (
+              <p
+                key={record.id ?? `${record.machine}-${index}`}
+                className="mt-1 text-xs text-sky-900"
+              >
+                🔥 유산소 · {cardioRecordSummary(record)}
+              </p>
+            ))
+          ) : (
+            <p className="mt-1 text-xs text-sky-900">🔥 유산소 · 기구 기록 없음</p>
+          ))}
         {simpleSessions.map((workout) => {
           const meta: Record<WorkoutSession["kind"], string> = {
             strength: "🏋️ 헬스",
             climbing: "🧗 클라이밍",
             running: "🏃 러닝",
+            cardio: "🔥 유산소",
             walking: "🚶 걷기",
             cycling: "🚴 자전거",
             swimming: "🏊 수영",

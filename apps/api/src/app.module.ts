@@ -19,6 +19,7 @@ import { SuggestionsModule } from "./suggestions/suggestions.module";
 import { SuggestionHideEntity } from "./suggestions/suggestion-hide.entity";
 import { FoodEntryEntity } from "./food/food.entity";
 import {
+  CardioRecordEntity,
   ClimbingResultEntity,
   StrengthSetEntity,
   WorkoutSessionEntity,
@@ -56,6 +57,7 @@ import { AddAccountAccessLogs1791244800000 } from "./migrations/1791244800000-ad
 import { AddAccessLogPaginationIndex1791331200000 } from "./migrations/1791331200000-add-access-log-pagination-index";
 import { AddPooDiaryDormancy1791417600000 } from "./migrations/1791417600000-add-poo-diary-dormancy";
 import { AddSuggestionHides1791504000000 } from "./migrations/1791504000000-add-suggestion-hides";
+import { AddCardioRecords1791590400000 } from "./migrations/1791590400000-add-cardio-records";
 
 @Module({
   imports: [
@@ -78,6 +80,7 @@ import { AddSuggestionHides1791504000000 } from "./migrations/1791504000000-add-
           WorkoutSessionEntity,
           StrengthSetEntity,
           ClimbingResultEntity,
+          CardioRecordEntity,
           FoodEntryEntity,
           SuggestionHideEntity,
           LegacyDeviceUserEntity,
@@ -108,6 +111,7 @@ import { AddSuggestionHides1791504000000 } from "./migrations/1791504000000-add-
           AddAccessLogPaginationIndex1791331200000,
           AddPooDiaryDormancy1791417600000,
           AddSuggestionHides1791504000000,
+          AddCardioRecords1791590400000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
