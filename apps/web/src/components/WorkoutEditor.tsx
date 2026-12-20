@@ -242,6 +242,7 @@ export function WorkoutEditor({
           ?.successCount ?? 0,
     ),
   );
+  const [gymName, setGymName] = useState(climbing?.gymName ?? "");
   const [genericNotes, setGenericNotes] = useState<
     Partial<Record<WorkoutKind, string>>
   >(() =>
@@ -403,6 +404,7 @@ export function WorkoutEditor({
     if (hasKind("climbing"))
       sessions.push({
         kind: "climbing",
+        gymName: gymName.trim() || undefined,
         climbingResults: levels.map((successCount, index) => ({
           level: index + 1,
           successCount,
@@ -623,6 +625,18 @@ export function WorkoutEditor({
           <p className="text-xs font-bold text-sky-800">
             🧗 클라이밍 · 성공 횟수
           </p>
+          <label className="mt-3 block text-xs text-sky-900">
+            암장 이름 <span className="font-normal text-gray-400">(선택)</span>
+            <input
+              type="text"
+              autoComplete="off"
+              maxLength={100}
+              value={gymName}
+              onChange={(event) => setGymName(event.target.value)}
+              placeholder="예: 서울숲클라이밍 구로점, 더클라임 신림점"
+              className="mt-1 w-full min-w-0 rounded-lg border border-sky-100 bg-white p-2 text-sm"
+            />
+          </label>
           <div className="mt-2 grid grid-cols-5 gap-2">
             {levels.map((count, index) => (
               <label

@@ -74,6 +74,7 @@ class WorkoutSessionDto {
   @IsIn(["가슴", "어깨", "등", "엉덩이", "허벅지"], { each: true })
   bodyParts?: string[];
   @IsOptional() @IsString() @MaxLength(500) note?: string;
+  @IsOptional() @IsString() @MaxLength(100) gymName?: string | null;
   @IsOptional()
   @ValidateNested({ each: true })
   @Type(() => StrengthSetDto)

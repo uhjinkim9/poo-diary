@@ -58,6 +58,7 @@ import { AddAccessLogPaginationIndex1791331200000 } from "./migrations/179133120
 import { AddPooDiaryDormancy1791417600000 } from "./migrations/1791417600000-add-poo-diary-dormancy";
 import { AddSuggestionHides1791504000000 } from "./migrations/1791504000000-add-suggestion-hides";
 import { AddCardioRecords1791590400000 } from "./migrations/1791590400000-add-cardio-records";
+import { AddClimbingGymName1791676800000 } from "./migrations/1791676800000-add-climbing-gym-name";
 
 @Module({
   imports: [
@@ -112,6 +113,7 @@ import { AddCardioRecords1791590400000 } from "./migrations/1791590400000-add-ca
           AddPooDiaryDormancy1791417600000,
           AddSuggestionHides1791504000000,
           AddCardioRecords1791590400000,
+          AddClimbingGymName1791676800000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
