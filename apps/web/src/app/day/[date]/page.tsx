@@ -11,6 +11,7 @@ import {
   useWorkouts,
 } from "@/hooks/useWorkout";
 import { WorkoutEditor } from "@/components/WorkoutEditor";
+import { gymNameSuggestions } from "@poo-diary/shared";
 import { Toast } from "@/components/Toast";
 import { extractApiErrorMessage } from "@/lib/apiError";
 
@@ -117,6 +118,7 @@ export default function DayPage() {
               ),
             ),
           ].filter(Boolean)}
+          gymSuggestions={gymNameSuggestions(allWorkouts)}
           saving={save.isPending}
           deleting={remove.isPending}
           onDelete={() => {

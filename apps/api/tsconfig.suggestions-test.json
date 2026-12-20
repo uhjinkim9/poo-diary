@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.metrics-test.json",
+  "compilerOptions": {
+    "rootDir": "../..",
+    "outDir": "./dist-test",
+    "baseUrl": "./",
+    "paths": {
+      "@poo-diary/shared": ["../../packages/shared/src/index.ts"]
+    }
+  },
+  "files": [
+    "src/suggestions/suggestions.service.ts",
+    "src/suggestions/suggestions.controller.ts",
+    "src/suggestions/dto/hide-suggestion.dto.ts"
+  ]
+}

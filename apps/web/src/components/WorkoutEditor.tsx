@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import {
   CARDIO_MACHINE_LABELS,
   distanceFromSpeed,
-  filterHiddenSuggestions,
+  matchSuggestions,
   normalizeDecimalInput,
   normalizeIntegerInput,
   paceFromSpeed,
@@ -210,6 +210,7 @@ export function WorkoutEditor({
   date,
   initial,
   exerciseSuggestions,
+  gymSuggestions,
   onSave,
   onDelete,
   saving,
@@ -218,6 +219,7 @@ export function WorkoutEditor({
   date: string;
   initial: WorkoutSession[];
   exerciseSuggestions: string[];
+  gymSuggestions: string[];
   onSave: (dto: SaveWorkoutDayDto) => void;
   onDelete?: () => void;
   saving: boolean;
@@ -272,9 +274,16 @@ export function WorkoutEditor({
   const [focusedExerciseIndex, setFocusedExerciseIndex] = useState<
     number | null
   >(null);
-  // 자동완성에서 숨긴 동작은 여기서 걸러 낸다. 저장된 운동 기록은 그대로 남는다.
+  const [focusedGym, setFocusedGym] = useState(false);
+  // 자동완성에서 숨긴 동작·암장은 여기서 걸러 낸다. 저장된 운동 기록은 그대로 남는다.
   const { hiddenKeys, hide, restore, lastHidden } =
     useSuggestionHides("exercise");
+  const {
+    hiddenKeys: hiddenGymKeys,
+    hide: hideGym,
+    restore: restoreGym,
+    lastHidden: lastHiddenGym,
+  } = useSuggestionHides("gym");
   const hasKind = (kind: WorkoutKind) => selectedKinds.includes(kind);
   const toggleKind = (kind: WorkoutKind) =>
     setSelectedKinds((current) =>
@@ -360,20 +369,19 @@ export function WorkoutEditor({
     );
   const matchingExercises = useMemo(
     () =>
-      exercises.map((exercise) => {
-        const query = exercise.exercise.trim().toLowerCase();
-        if (!query) return [];
-        return filterHiddenSuggestions(
-          exerciseSuggestions
-            .concat(DEFAULT_STRENGTH_EXERCISES)
-            .filter((name, index, names) => names.indexOf(name) === index),
+      exercises.map((exercise) =>
+        matchSuggestions(
+          exerciseSuggestions.concat(DEFAULT_STRENGTH_EXERCISES),
+          exercise.exercise,
           hiddenKeys,
-        )
-          .filter((name) => name.toLowerCase().includes(query))
-          .filter((name) => name.trim() !== exercise.exercise.trim())
-          .slice(0, 5);
-      }),
+        ),
+      ),
     [exerciseSuggestions, exercises, hiddenKeys],
+  );
+  // 암장 이름은 이전 클라이밍 기록에서 모은 후보로 동작 이름과 같은 규칙으로 추천한다.
+  const matchingGyms = useMemo(
+    () => matchSuggestions(gymSuggestions, gymName, hiddenGymKeys),
+    [gymSuggestions, gymName, hiddenGymKeys],
   );
   const save = () => {
     setValidationAttempted(true);
@@ -625,18 +633,44 @@ export function WorkoutEditor({
           <p className="text-xs font-bold text-sky-800">
             🧗 클라이밍 · 성공 횟수
           </p>
-          <label className="mt-3 block text-xs text-sky-900">
-            암장 이름 <span className="font-normal text-gray-400">(선택)</span>
-            <input
-              type="text"
-              autoComplete="off"
-              maxLength={100}
-              value={gymName}
-              onChange={(event) => setGymName(event.target.value)}
-              placeholder="예: 서울숲클라이밍 구로점, 더클라임 신림점"
-              className="mt-1 w-full min-w-0 rounded-lg border border-sky-100 bg-white p-2 text-sm"
+          <div className="mt-3">
+            <label
+              htmlFor="climbing-gym-name"
+              className="block text-xs text-sky-900"
+            >
+              암장 이름 <span className="font-normal text-gray-400">(선택)</span>
+            </label>
+            <div className="relative mt-1">
+              <input
+                id="climbing-gym-name"
+                type="text"
+                autoComplete="off"
+                maxLength={100}
+                value={gymName}
+                onFocus={() => setFocusedGym(true)}
+                onBlur={() => setTimeout(() => setFocusedGym(false), 150)}
+                onChange={(event) => setGymName(event.target.value)}
+                placeholder="예: 서울숲클라이밍 구로점, 더클라임 신림점"
+                className="w-full min-w-0 rounded-lg border border-sky-100 bg-white p-2 text-sm"
+              />
+              {focusedGym && matchingGyms.length > 0 && (
+                <SuggestionList
+                  items={matchingGyms}
+                  onSelect={(name) => {
+                    setGymName(name);
+                    setFocusedGym(false);
+                  }}
+                  onHide={hideGym}
+                  className="rounded-lg"
+                  itemClassName="text-sky-900"
+                />
+              )}
+            </div>
+            <SuggestionUndo
+              label={lastHiddenGym}
+              onRestore={() => lastHiddenGym && restoreGym(lastHiddenGym)}
             />
-          </label>
+          </div>
           <div className="mt-2 grid grid-cols-5 gap-2">
             {levels.map((count, index) => (
               <label

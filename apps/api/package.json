@@ -9,7 +9,8 @@
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "type-check": "tsc --noEmit",
     "test:auth": "node --test test/auth-utils.test.mjs",
-    "test:metrics": "tsc -p tsconfig.metrics-test.json && node --test test/api-metrics.test.mjs"
+    "test:metrics": "tsc -p tsconfig.metrics-test.json && node --test test/api-metrics.test.mjs",
+    "test:suggestions": "tsc -p tsconfig.suggestions-test.json && node --test test/suggestions.test.mjs"
   },
   "dependencies": {
     "@fastify/static": "^7.0.4",
