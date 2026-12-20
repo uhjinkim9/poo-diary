@@ -128,14 +128,17 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
         )}
         {climbed.length > 0 && (
           <p className="mt-1 text-xs text-sky-900">
-            🧗{" "}
+            🧗{climbing?.gymName ? ` ${climbing.gymName} ·` : ""}{" "}
             {climbed
               .map((result) => `L${result.level} ${result.successCount}회`)
               .join(" · ")}
           </p>
         )}
         {climbing && climbed.length === 0 && (
-          <p className="mt-1 text-xs text-sky-900">🧗 클라이밍 · 레벨 기록 없음</p>
+          <p className="mt-1 text-xs text-sky-900">
+            🧗 클라이밍{climbing.gymName ? ` · ${climbing.gymName}` : ""} ·
+            레벨 기록 없음
+          </p>
         )}
         {running && (
           <p className="mt-1 text-xs text-sky-900">
