@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {useState} from "react";
 import {
   compositionGoalComment,
@@ -95,15 +94,6 @@ export function InBodyStats({goalMode}: {goalMode: GoalMode}) {
 
   return (
     <div className="space-y-4 pb-8">
-      <header className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-black text-amber-900">인바디</h2>
-        <Link
-          href="/inbody/new"
-          className="rounded-xl bg-inbody-700 px-3 py-2 text-xs font-bold text-white"
-        >
-          + 인바디 기록
-        </Link>
-      </header>
       {isPending && (
         <p
           role="status"
@@ -212,8 +202,7 @@ export function InBodyStats({goalMode}: {goalMode: GoalMode}) {
                 <li key={record.id}>
                   <div className="mb-1 flex flex-wrap items-baseline justify-between gap-1 text-xs">
                     <span className="text-gray-600">
-                      {inBodyDay(record.measuredAt)}{" "}
-                      {record.device && `· ${record.device}`}
+                      {inBodyDay(record.measuredAt)}
                     </span>
                     <button
                       type="button"
@@ -234,9 +223,6 @@ export function InBodyStats({goalMode}: {goalMode: GoalMode}) {
                     </button>
                   </div>
                   <InBodySummary records={[record]} />
-                  <p className="mt-1 text-xs text-gray-600">
-                    체지방률 {inBodyValue(record.bodyFatPercent, "%")}
-                  </p>
                 </li>
               ))}
             </ul>
@@ -244,9 +230,11 @@ export function InBodyStats({goalMode}: {goalMode: GoalMode}) {
               <button
                 type="button"
                 className="text-sm font-bold text-inbody-800"
-                onClick={() => setVisibleCount((count) => count + HISTORY_PAGE_SIZE)}
+                onClick={() =>
+                  setVisibleCount((count) => count + HISTORY_PAGE_SIZE)
+                }
               >
-                이전 측정 더 보기
+                이전 측정 더 보기(5개)
               </button>
             )}
           </section>

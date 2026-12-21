@@ -13,9 +13,10 @@ export function InBodySummary({records}: {records: InBodyRecord[]}) {
           key={record.id}
           className="rounded-xl bg-inbody-50 px-3 py-2.5 text-xs text-inbody-900"
         >
-          <div className="mb-1 flex justify-between gap-2">
-            <span className="font-bold">⚖️ 인바디</span>
-            <time dateTime={record.measuredAt}>
+          <div className="mb-1 flex items-baseline gap-1.5">
+            <span className="font-bold">⚖️ 체지방률</span>
+            {inBodyValue(record.bodyFatPercent, "%")}
+            <time className="ml-auto text-gray-600" dateTime={record.measuredAt}>
               {inBodyTime(record.measuredAt)}
             </time>
           </div>

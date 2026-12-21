@@ -4,6 +4,7 @@ import { useDailyBowelStatuses, useDiaryList } from "@/hooks/useDiary";
 import { useWorkouts } from "@/hooks/useWorkout";
 import { useFoodEntries } from "@/hooks/useFood";
 import { DailyBowelMealLink } from "@/components/analysis/DailyBowelMealLink";
+import { AnalyticsHeader } from "@/components/analysis/AnalyticsHeader";
 import { DietBalance } from "@/components/analysis/DietBalance";
 import { FoodGoalSummary } from "@/components/analysis/FoodGoalSummary";
 import { useProfile } from "@/hooks/useProfile";
@@ -162,15 +163,14 @@ function PeriodFilter({
 function StatsTitle({ category, onCategoryChange }: { category: StatsCategory; onCategoryChange: (category: StatsCategory) => void }) {
   return (
     <>
-      <header className="flex items-end justify-between gap-3 pb-4 pt-10">
-        <div>
-          <p className="mb-1 text-xs font-medium uppercase tracking-widest text-amber-500">Analytics</p>
-          <h1 className="text-3xl font-black text-amber-900">통계</h1>
-        </div>
-        <Link href="/stats/inbody" className="rounded-xl bg-inbody-50 px-3 py-2 text-xs font-bold text-inbody-800">
-          인바디 분석
-        </Link>
-      </header>
+      <AnalyticsHeader
+        title="통계"
+        action={
+          <Link href="/stats/inbody" className="rounded-xl bg-inbody-50 px-3 py-2 text-xs font-bold text-inbody-800">
+            인바디 분석
+          </Link>
+        }
+      />
       <CategoryTabs category={category} onChange={onCategoryChange} />
     </>
   );
