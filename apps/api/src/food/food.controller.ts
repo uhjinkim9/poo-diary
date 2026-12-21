@@ -14,6 +14,7 @@ import {
 } from "@nestjs/common";
 import type {FastifyRequest} from "fastify";
 import {AuthGuard} from "../auth/auth.guard";
+import {parseRecordDateRange} from "../common/record-date-range";
 import {CreateFoodEntryDto} from "./dto/create-food-entry.dto";
 import {UpdateFoodEntryDto} from "./dto/update-food-entry.dto";
 import {UpdateFoodGroupDto} from "./dto/update-food-group.dto";
@@ -22,8 +23,8 @@ import {FoodService} from "./food.service";
 @Controller("food")
 export class FoodController {
   constructor(private readonly food: FoodService) {}
-  @Get() all(@Req() req: FastifyRequest) {
-    return this.food.all(req.authPrincipal!);
+  @Get() all(@Req() req: FastifyRequest, @Query("from") from?: string, @Query("to") to?: string) {
+    return this.food.all(req.authPrincipal!, parseRecordDateRange(from, to));
   }
   @Get("suggestions") suggestions(
     @Req() req: FastifyRequest,

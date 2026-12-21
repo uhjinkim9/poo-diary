@@ -4,12 +4,13 @@ import type {
   DiaryEntry,
   DailyBowelStatus,
   FoodCorrelation,
+  RecordDateRange,
   UpdateDiaryDto,
 } from "@poo-diary/shared";
 
 export const diaryApi = {
-  getAll: async (): Promise<DiaryEntry[]> => {
-    const { data } = await apiClient.get<DiaryEntry[]>("/diary");
+  getAll: async (range?: RecordDateRange, signal?: AbortSignal): Promise<DiaryEntry[]> => {
+    const { data } = await apiClient.get<DiaryEntry[]>("/diary", {params: range, signal});
     return Array.isArray(data) ? data : [];
   },
 

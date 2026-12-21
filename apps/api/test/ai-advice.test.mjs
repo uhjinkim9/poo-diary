@@ -159,6 +159,14 @@ test("same-account requests share Gemini work outside the write transaction and 
       assert.equal(transactionOpen, false);
       if (sql.includes('FROM "diary_entry"')) return [{recorded: 1}];
       if (sql.includes('FROM "daily_bowel_status"')) return [{days: 0}];
+      if (sql.includes('FROM "inbody_record"')) {
+        assert.match(sql, /ORDER BY "measuredAt" DESC LIMIT 3/);
+        return [
+          {measuredDate: "2020-03-01", weightKg: 68, skeletalMuscleKg: 29, bodyFatKg: 16, bodyFatPercent: 23.5},
+          {measuredDate: "2020-02-01", weightKg: 69, skeletalMuscleKg: 28, bodyFatKg: 17, bodyFatPercent: 24.6},
+          {measuredDate: "2020-01-01", weightKg: 70, skeletalMuscleKg: 28, bodyFatKg: null, bodyFatPercent: null},
+        ];
+      }
       if (sql.includes('FROM "menstrual_cycle"'))
         return [{startedAt: "2020-01-01", endedAt: null}];
       if (sql.includes('FROM "food_entry"')) {
@@ -192,6 +200,12 @@ test("same-account requests share Gemini work outside the write transaction and 
     assert.equal(context.meals.recentMenus.length, 8);
     assert.ok(context.meals.recentMenus.every((menu) => menu.length <= 40));
     assert.ok(context.cycle);
+    assert.deepEqual(
+      context.inBodyMeasurements.map(({measuredDate, weightKg}) => [measuredDate, weightKg]),
+      [["2020-03-01", 68], ["2020-02-01", 69], ["2020-01-01", 70]],
+    );
+    assert.equal(context.inBodyMeasurements[2].bodyFatKg, null);
+    assert.equal(context.inBodyChange.weightKg, -1);
     return success();
   });
   const service = createService(source);
@@ -203,4 +217,5 @@ test("same-account requests share Gemini work outside the write transaction and 
   assert.deepEqual(first, second);
   assert.equal(first.advice.gutAndCycleNote.cycleNote, null);
   assert.equal(saved.gutAndCycleNote.cycleNote, null);
+  assert.equal(saved.recordBasis.inBodyDate, "2020-03-01");
 });

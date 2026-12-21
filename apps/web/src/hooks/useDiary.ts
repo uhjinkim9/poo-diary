@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreateDiaryDto, UpdateDiaryDto } from "@poo-diary/shared";
+import type { CreateDiaryDto, RecordDateRange, UpdateDiaryDto } from "@poo-diary/shared";
 import { diaryApi } from "@/lib/diaryApi";
 
 export const DIARY_QUERY_KEYS = {
@@ -9,11 +9,13 @@ export const DIARY_QUERY_KEYS = {
   dailyStatus: ["diary", "daily-status"] as const,
 };
 
-/** 전체 배변 일지 목록 조회 */
-export function useDiaryList() {
+/** 배변 일지 목록 조회 */
+export function useDiaryList(range?: RecordDateRange) {
   return useQuery({
-    queryKey: DIARY_QUERY_KEYS.all,
-    queryFn: diaryApi.getAll,
+    queryKey: range?.from !== undefined || range?.to !== undefined
+      ? [...DIARY_QUERY_KEYS.all, "range", range]
+      : DIARY_QUERY_KEYS.all,
+    queryFn: ({signal}) => diaryApi.getAll(range, signal),
     staleTime: 60_000,
   });
 }

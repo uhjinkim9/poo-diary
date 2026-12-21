@@ -2,7 +2,9 @@ import {Injectable, NotFoundException} from "@nestjs/common";
 import {InjectRepository} from "@nestjs/typeorm";
 import {IsNull, Repository} from "typeorm";
 import {randomUUID} from "crypto";
+import type {RecordDateRange} from "@poo-diary/shared";
 import type {AuthPrincipal} from "../auth/auth.types";
+import {recordedAtRange} from "../common/record-date-range";
 import {CreateFoodEntryDto} from "./dto/create-food-entry.dto";
 import {UpdateFoodEntryDto} from "./dto/update-food-entry.dto";
 import {UpdateFoodGroupDto} from "./dto/update-food-group.dto";
@@ -41,8 +43,12 @@ export class FoodService {
     if (!entry) throw new NotFoundException("식단 기록을 찾을 수 없습니다.");
     return entry;
   }
-  async all(p: AuthPrincipal) {
-    return this.foods.find({where: this.where(p), order: {recordedAt: "DESC"}});
+  async all(p: AuthPrincipal, range: RecordDateRange = {}) {
+    const recordedAt = recordedAtRange(range);
+    return this.foods.find({
+      where: {...this.where(p), ...(recordedAt && {recordedAt})},
+      order: {recordedAt: "DESC"},
+    });
   }
   private legacyTagsAt(p: AuthPrincipal, recordedAt: Date) {
     return this.foods.find({

@@ -1,15 +1,26 @@
 import {BadRequestException, Injectable} from "@nestjs/common";
 import {InjectRepository} from "@nestjs/typeorm";
-import {FindOptionsWhere, IsNull, Repository} from "typeorm";
+import {FindOptionsWhere, In, IsNull, Repository} from "typeorm";
 import type {AuthPrincipal} from "../auth/auth.types";
 import {SaveWorkoutDayDto} from "./dto/save-workout-day.dto";
-import type {BodyPart} from "@poo-diary/shared";
+import type {BodyPart, RecordDateRange} from "@poo-diary/shared";
+import {workoutDateRange} from "../common/record-date-range";
 import {
   CardioRecordEntity,
   ClimbingResultEntity,
   StrengthSetEntity,
   WorkoutSessionEntity,
 } from "./workout.entities";
+
+function groupBySession<T extends {sessionId: string}>(items: T[]) {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const group = groups.get(item.sessionId);
+    if (group) group.push(item);
+    else groups.set(item.sessionId, [item]);
+  }
+  return groups;
+}
 
 @Injectable()
 export class WorkoutService {
@@ -42,23 +53,16 @@ export class WorkoutService {
       throw new BadRequestException("날짜는 YYYY-MM-DD 형식이어야 합니다.");
   }
   private async hydrate(rows: WorkoutSessionEntity[]) {
-    const ids = rows.map((row) => row.id);
-    const [sets, climbs, cardios] = ids.length
-      ? await Promise.all([
-          this.sets.find({
-            where: ids.map((sessionId) => ({sessionId})),
-            order: {setNumber: "ASC"},
-          }),
-          this.climbs.find({
-            where: ids.map((sessionId) => ({sessionId})),
-            order: {level: "ASC"},
-          }),
-          this.cardios.find({
-            where: ids.map((sessionId) => ({sessionId})),
-            order: {position: "ASC"},
-          }),
-        ])
-      : [[], [], []];
+    if (!rows.length) return [];
+    const where = {sessionId: In(rows.map((row) => row.id))};
+    const [sets, climbs, cardios] = await Promise.all([
+      this.sets.find({where, order: {setNumber: "ASC"}}),
+      this.climbs.find({where, order: {level: "ASC"}}),
+      this.cardios.find({where, order: {position: "ASC"}}),
+    ]);
+    const setsBySession = groupBySession(sets);
+    const climbsBySession = groupBySession(climbs);
+    const cardiosBySession = groupBySession(cardios);
     return rows.map((row) => ({
       id: row.id,
       workoutDate: row.workoutDate,
@@ -66,8 +70,7 @@ export class WorkoutService {
       bodyParts: row.bodyParts as BodyPart[],
       note: row.note ?? undefined,
       gymName: row.gymName ?? null,
-      strengthSets: sets
-        .filter((set) => set.sessionId === row.id)
+      strengthSets: (setsBySession.get(row.id) ?? [])
         .map((set) => ({
           id: set.id,
           exercise: set.exercise,
@@ -75,8 +78,7 @@ export class WorkoutService {
           weightKg: set.weightKg === null ? null : Number(set.weightKg),
           reps: set.reps,
         })),
-      climbingResults: climbs
-        .filter((climb) => climb.sessionId === row.id)
+      climbingResults: (climbsBySession.get(row.id) ?? [])
         .map((climb) => ({
           id: climb.id,
           level: climb.level,
@@ -93,8 +95,7 @@ export class WorkoutService {
               cadence: row.runningCadence,
             }
           : undefined,
-      cardioRecords: cardios
-        .filter((cardio) => cardio.sessionId === row.id)
+      cardioRecords: (cardiosBySession.get(row.id) ?? [])
         .map((cardio) => ({
           id: cardio.id,
           machine: cardio.machine,
@@ -116,10 +117,11 @@ export class WorkoutService {
       updatedAt: row.updatedAt.toISOString(),
     }));
   }
-  async all(principal: AuthPrincipal) {
+  async all(principal: AuthPrincipal, range: RecordDateRange = {}) {
+    const workoutDate = workoutDateRange(range);
     return this.hydrate(
       await this.sessions.find({
-        where: this.ownerWhere(principal),
+        where: {...this.ownerWhere(principal), ...(workoutDate && {workoutDate})},
         order: {workoutDate: "DESC", createdAt: "ASC"},
       }),
     );

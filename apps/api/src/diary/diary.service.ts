@@ -10,9 +10,11 @@ import type {
   DailyBowelStatus,
   FoodCorrelation,
   FoodTag,
+  RecordDateRange,
 } from "@poo-diary/shared";
 import type {AuthPrincipal} from "../auth/auth.types";
 import {MercuryUserEntity} from "../auth/auth.entities";
+import {recordedAtRange} from "../common/record-date-range";
 import {CreateDiaryDto} from "./dto/create-diary.dto";
 import {UpdateDiaryDto} from "./dto/update-diary.dto";
 import {DiaryEntryEntity} from "./diary.entity";
@@ -98,9 +100,10 @@ export class DiaryService {
     return Math.min(7, Math.floor((date - start) / 86_400_000) + 1);
   }
 
-  findAll(principal: AuthPrincipal): Promise<DiaryEntryEntity[]> {
+  findAll(principal: AuthPrincipal, range: RecordDateRange = {}): Promise<DiaryEntryEntity[]> {
+    const recordedAt = recordedAtRange(range);
     return this.repo.find({
-      where: this.ownerWhere(principal),
+      where: {...this.ownerWhere(principal), ...(recordedAt && {recordedAt})},
       order: {recordedAt: "DESC"},
     });
   }

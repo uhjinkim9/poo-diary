@@ -12,6 +12,7 @@ import {
 import {ApiTags} from "@nestjs/swagger";
 import type {FastifyRequest} from "fastify";
 import {AuthGuard} from "../auth/auth.guard";
+import {parseRecordDateRange} from "../common/record-date-range";
 import {SaveWorkoutDayDto} from "./dto/save-workout-day.dto";
 import {WorkoutService} from "./workout.service";
 @ApiTags("workouts")
@@ -19,8 +20,8 @@ import {WorkoutService} from "./workout.service";
 @Controller("workouts")
 export class WorkoutController {
   constructor(private readonly workouts: WorkoutService) {}
-  @Get() all(@Req() request: FastifyRequest) {
-    return this.workouts.all(request.authPrincipal!);
+  @Get() all(@Req() request: FastifyRequest, @Query("from") from?: string, @Query("to") to?: string) {
+    return this.workouts.all(request.authPrincipal!, parseRecordDateRange(from, to));
   }
   @Get("day/:date") day(
     @Req() request: FastifyRequest,

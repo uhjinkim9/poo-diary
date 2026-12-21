@@ -9,12 +9,14 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Req,
   UseGuards,
 } from "@nestjs/common";
 import {ApiOperation, ApiTags} from "@nestjs/swagger";
 import type {FastifyRequest} from "fastify";
 import {AuthGuard} from "../auth/auth.guard";
+import {parseRecordDateRange} from "../common/record-date-range";
 import {DiaryService} from "./diary.service";
 import {CreateDiaryDto} from "./dto/create-diary.dto";
 import {UpdateDiaryDto} from "./dto/update-diary.dto";
@@ -28,8 +30,8 @@ export class DiaryController {
 
   @ApiOperation({summary: "전체 배변 일지 조회"})
   @Get()
-  findAll(@Req() request: FastifyRequest) {
-    return this.diaryService.findAll(request.authPrincipal!);
+  findAll(@Req() request: FastifyRequest, @Query("from") from?: string, @Query("to") to?: string) {
+    return this.diaryService.findAll(request.authPrincipal!, parseRecordDateRange(from, to));
   }
 
   @ApiOperation({summary: "식품별 배변 상관관계 통계"})

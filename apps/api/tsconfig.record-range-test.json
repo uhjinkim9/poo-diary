@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.metrics-test.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist-test/record-range",
+    "types": ["node", "fastify"]
+  },
+  "files": ["src/workout/workout.service.ts"]
+}

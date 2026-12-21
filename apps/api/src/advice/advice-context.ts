@@ -108,7 +108,7 @@ export async function collectAdviceContext(
      WHERE w."mercuryUserId" = $1 AND w."workoutDate" BETWEEN $2 AND $3
      ORDER BY w."workoutDate" DESC
   `, [userId, window.firstDay, window.today]);
-  const [inBody, previousInBody] = await manager.query<{
+  const inBodyMeasurements = await manager.query<{
     measuredDate: string;
     weightKg: number | null;
     skeletalMuscleKg: number | null;
@@ -119,8 +119,9 @@ export async function collectAdviceContext(
            "weightKg", "skeletalMuscleKg", "bodyFatKg", "bodyFatPercent"
       FROM "inbody_record" WHERE "userId" = $1 AND "measuredAt" <= $2
       AND ("weightKg" IS NOT NULL OR "skeletalMuscleKg" IS NOT NULL OR "bodyFatKg" IS NOT NULL OR "bodyFatPercent" IS NOT NULL)
-      ORDER BY "measuredAt" DESC LIMIT 2
+      ORDER BY "measuredAt" DESC LIMIT 3
   `, [userId, window.now]);
+  const [inBody, previousInBody] = inBodyMeasurements;
   const delta = (latest: number | null, previous: number | null) =>
     latest === null || previous === null ? null : Number((latest - previous).toFixed(2));
   const inBodyChange = inBody && previousInBody ? {
@@ -141,7 +142,7 @@ export async function collectAdviceContext(
     date: window.today,
     recentRecordsFrom: window.firstDay,
     goalMode: profile.goalMode,
-    inBody,
+    inBodyMeasurements,
     inBodyChange,
     gut: {...gut, noBowelDays: noBowel.days},
     meals: {

@@ -293,3 +293,4 @@ export interface SaveWorkoutDayDto {
     cardioRecords?: CardioRecord[];
   }>;
 }
+export type RecordDateRange = {from?: string; to?: string};

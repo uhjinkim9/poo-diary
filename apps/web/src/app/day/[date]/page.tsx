@@ -31,7 +31,7 @@ export default function DayPage() {
       : "/"
     : "/diary";
   const returnLabel = returnHref === "/diary" ? "기록" : "홈";
-  const {data: entries = []} = useDiaryList();
+  const {data: entries = []} = useDiaryList({from: date, to: date});
   const {data: inBody = [], isError: isInBodyError} = useInBody(!isWorkoutOnly);
   const {data: workouts = [], isLoading: isWorkoutsLoading} =
     useWorkoutDay(date);
