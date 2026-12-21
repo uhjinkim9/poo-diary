@@ -6,6 +6,7 @@ import type {
   DiaryEntry,
   FoodEntry,
   FoodTag,
+  InBodyRecord,
   StoolColor,
   WorkoutSession,
 } from "@poo-diary/shared";
@@ -14,6 +15,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useWorkouts } from "@/hooks/useWorkout";
 import { useFoodEntries } from "@/hooks/useFood";
+import { useInBody } from "@/hooks/useInBody";
+import { InBodySummary } from "@/components/InBodySummary";
 
 const COLOR_SWATCHES: Record<StoolColor, string> = {
   brown: "#8B4513",
@@ -264,23 +267,25 @@ export default function DiaryListPage() {
   const { data: entries, isLoading, isError } = useDiaryList();
   const { data: workouts = [] } = useWorkouts();
   const { data: foods = [] } = useFoodEntries();
+  const { data: measurements, isLoading: isInBodyLoading, isError: isInBodyError } = useInBody();
   const [visibleDateCount, setVisibleDateCount] = useState(14);
   const groupedDates = useMemo(() => {
     const keyOf = (recordedAt: string) =>
       new Date(recordedAt).toLocaleDateString("en-CA", {
         timeZone: "Asia/Seoul",
       });
-    const groups = new Map<string, { date: string; entries: DiaryEntry[]; workouts: WorkoutSession[]; foods: FoodEntry[] }>();
+    const groups = new Map<string, { date: string; entries: DiaryEntry[]; workouts: WorkoutSession[]; foods: FoodEntry[]; inBody: InBodyRecord[] }>();
     const groupFor = (date: string) => {
-      const current = groups.get(date) ?? { date, entries: [], workouts: [], foods: [] };
+      const current = groups.get(date) ?? { date, entries: [], workouts: [], foods: [], inBody: [] };
       groups.set(date, current);
       return current;
     };
     for (const entry of entries ?? []) groupFor(keyOf(entry.recordedAt)).entries.push(entry);
     for (const workout of workouts) groupFor(workout.workoutDate).workouts.push(workout);
     for (const food of foods) groupFor(keyOf(food.recordedAt)).foods.push(food);
+    for (const record of measurements ?? []) groupFor(keyOf(record.measuredAt)).inBody.push(record);
     return [...groups.values()].sort((a, b) => b.date.localeCompare(a.date));
-  }, [entries, workouts, foods]);
+  }, [entries, workouts, foods, measurements]);
   const visibleGroups = groupedDates.slice(0, visibleDateCount);
 
   return (
@@ -293,7 +298,7 @@ export default function DiaryListPage() {
           <h1 className="text-3xl font-black text-amber-900">기록 목록</h1>
         </div>
       </header>
-      {isLoading && (
+      {(isLoading || isInBodyLoading) && (
         <div className="flex flex-col items-center gap-3 mt-24 text-amber-600">
           <span className="text-4xl animate-bounce">💩</span>
           <p className="text-sm">불러오는 중...</p>
@@ -307,7 +312,8 @@ export default function DiaryListPage() {
         </div>
       )}
 
-      {!isLoading && !isError && groupedDates.length === 0 && (
+      {isInBodyError && <p role="alert" className="mb-3 text-sm text-red-700">인바디 기록을 불러오지 못했어요.</p>}
+      {!isLoading && !isInBodyLoading && !isError && !isInBodyError && groupedDates.length === 0 && (
         <div className="flex flex-col items-center gap-3 mt-24 text-amber-600">
           <span className="text-5xl">💩</span>
           <p className="font-semibold">첫 기록을 남겨보세요!</p>
@@ -321,7 +327,7 @@ export default function DiaryListPage() {
         <>
           <p className="text-xs text-amber-500 mb-3">
             배변 {entries?.length ?? 0}개 · 운동 {workouts.length}개 · 식단{" "}
-            {foods.length}개
+            {foods.length}개 · 인바디 {measurements?.length ?? 0}개
           </p>
           <ul className="flex flex-col gap-3">
             {visibleGroups.map((group) => (
@@ -329,10 +335,10 @@ export default function DiaryListPage() {
                 <li className="flex items-center gap-3 py-1">
                   <span className="flex-1 h-px bg-amber-100" />
                   <span className="text-[11px] font-semibold text-amber-400 whitespace-nowrap">
-                    {new Date(`${group.date}T12:00:00`).toLocaleDateString(
+                    <Link href={`/day/${group.date}`}>{new Date(`${group.date}T12:00:00`).toLocaleDateString(
                       "ko-KR",
                       { year: "numeric", month: "long", day: "numeric" },
-                    )}
+                    )}</Link>
                   </span>
                   <span className="flex-1 h-px bg-amber-100" />
                 </li>
@@ -344,6 +350,9 @@ export default function DiaryListPage() {
                 )}
                 {group.foods.length > 0 && (
                   <FoodSummaryCard foods={group.foods} />
+                )}
+                {group.inBody.length > 0 && (
+                  <li><InBodySummary records={group.inBody} /></li>
                 )}
               </React.Fragment>
             ))}

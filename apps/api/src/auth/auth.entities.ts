@@ -1,3 +1,4 @@
+import { DEFAULT_GOAL_MODE, type GoalMode } from "@poo-diary/shared";
 import {
   Column,
   CreateDateColumn,
@@ -49,6 +50,9 @@ export class MercuryUserEntity {
 
   @Column({ type: "simple-json", default: "[]" })
   roles!: string[];
+
+  @Column({ type: "varchar", length: 8, default: DEFAULT_GOAL_MODE })
+  goalMode!: GoalMode;
 
   @CreateDateColumn({ type: "timestamptz" })
   createdAt!: Date;

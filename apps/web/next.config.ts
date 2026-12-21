@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import withPWA from "next-pwa";
+import runtimeCaching from "next-pwa/cache";
 
 const pwaConfig = withPWA({
   dest: "public",
@@ -8,6 +9,13 @@ const pwaConfig = withPWA({
   skipWaiting: true,
   // standalone 런타임은 이 서버 전용 manifest를 정적으로 제공하지 않는다.
   buildExcludes: [/app-build-manifest\.json$/],
+  runtimeCaching: [
+    {
+      urlPattern: ({ url }: { url: URL }) => /\/(?:inbody|users\/me)\/?$/.test(url.pathname),
+      handler: "NetworkOnly",
+    },
+    ...runtimeCaching,
+  ],
 });
 
 const nextConfig: NextConfig = {

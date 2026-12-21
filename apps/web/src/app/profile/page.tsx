@@ -3,6 +3,7 @@
 import { apiClient } from "@/lib/apiClient";
 import { AUTH_LOGOUT_EVENT } from "@/components/AuthBootstrap";
 import { DiscordReminderSettings } from "@/components/DiscordReminderSettings";
+import { GoalModeCard } from "@/components/GoalModeCard";
 import { useEffect, useState } from "react";
 
 const TIPS = [
@@ -145,6 +146,7 @@ export default function ProfilePage() {
           </>
         )}
       </section>
+      {loggedIn && <GoalModeCard />}
       {loggedIn && <DiscordReminderSettings />}
       <section className="card mt-4 p-5">
         <p className="text-xs font-bold tracking-widest text-amber-500">HELP</p>

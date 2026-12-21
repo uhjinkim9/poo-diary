@@ -5,13 +5,16 @@ import { useWorkouts } from "@/hooks/useWorkout";
 import { useFoodEntries } from "@/hooks/useFood";
 import { DailyBowelMealLink } from "@/components/DailyBowelMealLink";
 import { DietReport } from "@/components/DietReport";
+import { InBodyStats } from "@/components/InBodyStats";
+import { FoodGoalSummary } from "@/components/FoodGoalSummary";
+import { useProfile } from "@/hooks/useProfile";
 import { calcFoodCorrelations, FOOD_EFFECT_WINDOW } from "@/lib/foodCorrelation";
-import { FOOD_TAG_META, cardioSeconds, formatCardioDuration } from "@poo-diary/shared";
+import { DEFAULT_GOAL_MODE, FOOD_TAG_META, cardioSeconds, formatCardioDuration } from "@poo-diary/shared";
 import type { DiaryEntry, FoodEntry, FoodTag } from "@poo-diary/shared";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type PeriodType = "day" | "week" | "month" | "all";
-type StatsCategory = "bowel" | "workout" | "food" | "report";
+type StatsCategory = "bowel" | "workout" | "food" | "report" | "inbody";
 
 const PERIOD_LABELS: Record<PeriodType, string> = {
   day: "일간",
@@ -60,7 +63,7 @@ function StrengthTrendChart({
 }
 
 function CategoryTabs({ category, onChange }: { category: StatsCategory; onChange: (category: StatsCategory) => void }) {
-  return <div className="mb-4 flex gap-1 rounded-2xl bg-amber-100/60 p-1">{([ ["bowel", "💩 배변"], ["workout", "💪 운동"], ["food", "🍽️ 식단"], ["report", "📋 리포트"] ] as const).map(([key, label]) => <button key={key} type="button" onClick={() => onChange(key)} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${category === key ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{label}</button>)}</div>;
+  return <div className="mb-4 flex gap-1 rounded-2xl bg-amber-100/60 p-1">{([ ["bowel", "💩 배변"], ["workout", "💪 운동"], ["food", "🍽️ 식단"], ["report", "📋 리포트"], ["inbody", "인바디"] ] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={category === key} onClick={() => onChange(key)} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${category === key ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{label}</button>)}</div>;
 }
 
 /** 기간 탭과 이전/다음 탐색. 리포트·배변 화면이 같은 기준의 기간을 쓴다. */
@@ -836,8 +839,15 @@ export default function StatsPage() {
   const { data: allWorkouts = [] } = useWorkouts();
   const { data: allFoods = [] } = useFoodEntries();
   const [category, setCategory] = useState<StatsCategory>("bowel");
+  const showFoodGoal = category === "food" || category === "report";
+  const { data: profile } = useProfile(showFoodGoal || category === "inbody");
+  const goalMode = profile?.goalMode ?? DEFAULT_GOAL_MODE;
   const [periodType, setPeriodType] = useState<PeriodType>("week");
   const [cursor, setCursor] = useState(() => new Date());
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("category") === "inbody") setCategory("inbody");
+  }, []);
 
   const filtered = useMemo(() => {
     if (periodType === "all") return allEntries;
@@ -893,6 +903,15 @@ export default function StatsPage() {
     const { start, end } = getPeriodRange(periodType, cursor);
     return allFoods.filter((food) => { const time = new Date(food.recordedAt); return time >= start && time < end; });
   }, [allFoods, cursor, periodType]);
+  const previousFoods = useMemo(() => {
+    if (!showFoodGoal || periodType === "all") return [];
+    const end = startOfPeriod(periodType, cursor);
+    const start = movePeriod(periodType, end, -1);
+    return allFoods.filter((food) => {
+      const time = new Date(food.recordedAt);
+      return time >= start && time < end;
+    });
+  }, [allFoods, cursor, periodType, showFoodGoal]);
   const featuredStrengthTrends = useMemo(
     () =>
       FEATURED_STRENGTH_EXERCISES.map((label) => {
@@ -923,6 +942,15 @@ export default function StatsPage() {
     [allWorkouts],
   );
 
+  if (category === "inbody") {
+    return (
+      <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
+        <StatsTitle category={category} onCategoryChange={setCategory} />
+        <InBodyStats goalMode={goalMode} />
+      </main>
+    );
+  }
+
   if (category === "report") {
     return (
       <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
@@ -934,6 +962,7 @@ export default function StatsPage() {
           onChangeType={setPeriodType}
           onChangeCursor={setCursor}
         />
+        <FoodGoalSummary foods={filteredFoods} previousFoods={previousFoods} goalMode={goalMode} />
         <DietReport
           foods={filteredFoods}
           workouts={filteredWorkouts}
@@ -955,7 +984,46 @@ export default function StatsPage() {
   if (category === "food") {
     const menuCounts = [...filteredFoods.filter((food) => food.menu !== "기존 식단 태그").reduce((map, food) => map.set(food.menu, (map.get(food.menu) ?? 0) + 1), new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
     const tagCounts = [...filteredFoods.flatMap((food) => food.tags ?? []).reduce((map, tag) => map.set(tag, (map.get(tag) ?? 0) + 1), new Map<FoodTag, number>()).entries()].sort((a, b) => b[1] - a[1]);
-    return <main className="min-h-[100dvh] p-5 max-w-md mx-auto"><StatsTitle category={category} onCategoryChange={setCategory} /><div className="flex gap-1 mb-4 bg-amber-100/60 p-1 rounded-2xl">{(["day", "week", "month", "all"] as PeriodType[]).map((type) => <button key={type} type="button" onClick={() => { setPeriodType(type); if (type !== "all") setCursor(new Date()); }} className={`flex-1 py-2 rounded-xl text-xs font-semibold ${periodType === type ? "bg-white text-amber-900 shadow-sm" : "text-amber-600"}`}>{PERIOD_LABELS[type]}</button>)}</div><p className="mb-5 text-center text-xs font-semibold text-amber-600">{periodType === "all" ? "지금까지 기록한 식단이에요" : periodTitle}</p><section><h2 className="mb-3 text-sm font-bold text-amber-800">🍽️ {periodTitle} 자주 먹은 메뉴</h2>{menuCounts.length ? <div className="card flex flex-wrap gap-2 p-4">{menuCounts.map(([menu, count], index) => <span key={menu} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold ${index === 0 ? "border-teal-300 bg-teal-50 text-teal-900" : "border-gray-200 bg-gray-50 text-gray-600"}`}>{index === 0 && "🥇"}{menu}<small className="opacity-70">{count}회</small></span>)}</div> : <div className="card p-6 text-center text-sm text-gray-500">선택한 기간에 식단 메뉴 기록이 없어요.</div>}</section>{tagCounts.length > 0 && <section className="mt-5"><h2 className="mb-3 text-sm font-bold text-amber-800">🏷️ {periodTitle} 식단 분류</h2><div className="card flex flex-wrap gap-2 p-4">{tagCounts.map(([tag, count]) => <span key={tag} className="inline-flex items-center gap-1 rounded-full border border-teal-100 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-900">{FOOD_TAG_META[tag].emoji} {FOOD_TAG_META[tag].label}<small className="opacity-70">{count}회</small></span>)}</div><p className="mt-2 px-1 text-[11px] text-gray-400">기존 배변 기록에 남긴 식단 분류도 원래 기록 날짜로 포함돼요.</p></section>}</main>;
+    return (
+      <main className="min-h-[100dvh] p-5 max-w-md mx-auto">
+        <StatsTitle category={category} onCategoryChange={setCategory} />
+        <PeriodFilter
+          periodType={periodType}
+          title={periodTitle}
+          isCurrentPeriod={isCurrentPeriod}
+          onChangeType={setPeriodType}
+          onChangeCursor={setCursor}
+        />
+        <FoodGoalSummary foods={filteredFoods} previousFoods={previousFoods} goalMode={goalMode} />
+        <section>
+          <h2 className="mb-3 text-sm font-bold text-amber-800">🍽️ {periodTitle} 자주 먹은 메뉴</h2>
+          {menuCounts.length > 0 ? (
+            <div className="card flex flex-wrap gap-2 p-4">
+              {menuCounts.map(([menu, count], index) => (
+                <span key={menu} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold ${index === 0 ? "border-teal-300 bg-teal-50 text-teal-900" : "border-gray-200 bg-gray-50 text-gray-600"}`}>
+                  {index === 0 && "🥇"}{menu}<small className="opacity-70">{count}회</small>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div className="card p-6 text-center text-sm text-gray-500">선택한 기간에 식단 메뉴 기록이 없어요.</div>
+          )}
+        </section>
+        {tagCounts.length > 0 && (
+          <section className="mt-5">
+            <h2 className="mb-3 text-sm font-bold text-amber-800">🏷️ {periodTitle} 식단 분류</h2>
+            <div className="card flex flex-wrap gap-2 p-4">
+              {tagCounts.map(([tag, count]) => (
+                <span key={tag} className="inline-flex items-center gap-1 rounded-full border border-teal-100 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-900">
+                  {FOOD_TAG_META[tag].emoji} {FOOD_TAG_META[tag].label}<small className="opacity-70">{count}회</small>
+                </span>
+              ))}
+            </div>
+            <p className="mt-2 px-1 text-[11px] text-gray-400">기존 배변 기록에 남긴 식단 분류도 원래 기록 날짜로 포함돼요.</p>
+          </section>
+        )}
+      </main>
+    );
   }
 
   return (

@@ -13,6 +13,8 @@ import {
 import { WorkoutEditor } from "@/components/WorkoutEditor";
 import { Toast } from "@/components/Toast";
 import { extractApiErrorMessage } from "@/lib/apiError";
+import { InBodySummary } from "@/components/InBodySummary";
+import { useInBody } from "@/hooks/useInBody";
 
 const koreaDate = (value: string) =>
   new Date(value).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
@@ -29,6 +31,7 @@ export default function DayPage() {
     : "/diary";
   const returnLabel = returnHref === "/diary" ? "기록" : "홈";
   const { data: entries = [] } = useDiaryList();
+  const { data: inBody = [], isError: isInBodyError } = useInBody(!isWorkoutOnly);
   const { data: workouts = [], isLoading: isWorkoutsLoading } =
     useWorkoutDay(date);
   const { data: allWorkouts = [] } = useWorkouts();
@@ -36,6 +39,7 @@ export default function DayPage() {
   const remove = useDeleteWorkoutDay();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const daily = entries.filter((entry) => koreaDate(entry.recordedAt) === date);
+  const measurements = inBody.filter((record) => koreaDate(record.measuredAt) === date);
 
   return (
     <main className="min-h-[100dvh] max-w-md mx-auto p-5 pb-28">
@@ -102,6 +106,12 @@ export default function DayPage() {
           )}
         </section>
       )}
+      {!isWorkoutOnly && measurements.length > 0 && (
+        <section aria-label="인바디 측정" className="mb-4">
+          <InBodySummary records={measurements} />
+        </section>
+      )}
+      {!isWorkoutOnly && isInBodyError && <p role="alert" className="mb-4 text-sm text-red-700">인바디 기록을 불러오지 못했어요.</p>}
       {isWorkoutsLoading ? (
         <section className="card p-5 text-center text-sm text-sky-700">
           운동 기록을 불러오는 중...

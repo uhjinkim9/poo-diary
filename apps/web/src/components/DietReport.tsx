@@ -129,7 +129,7 @@ export function DietReport({
     <div className="flex flex-col gap-4">
       <section className="card p-5">
         <p className="text-xs font-medium uppercase tracking-widest text-amber-500">Self report</p>
-        <h2 className="mt-1 text-xl font-black text-amber-900">다이어트 · 야식 셀프 리포트</h2>
+        <h2 className="mt-1 text-xl font-black text-amber-900">식단 · 야식 셀프 리포트</h2>
         <p className="mt-1 text-[11px] leading-relaxed text-gray-400">
           {periodLabel} · 메뉴가 기록된 {report.totalMeals}끼와 운동 {workout.workoutDays}일을 기준으로 계산했어요.
         </p>

@@ -6,3 +6,6 @@ export * from "./report/cardio";
 export * from "./report/bowel-meal-link";
 export * from "./suggestions";
 export * from "./number-input";
+export * from "./inbody";
+export * from "./goal-mode";
+export * from "./report/goal-interpretation";

@@ -67,6 +67,10 @@ export function BottomNav() {
                       <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-emerald-100 transition-transform group-active:scale-90">🍽️</span>
                       <span className="rounded-full bg-emerald-700 px-2 py-1 text-[10px] font-bold text-white shadow">식단</span>
                     </Link>
+                    <Link href={`/inbody/new?date=${recordDate}`} onClick={() => setIsQuickMenuOpen(false)} aria-label="인바디 기록" className="group flex flex-col items-center gap-1">
+                      <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-violet-100 transition-transform group-active:scale-90">⚖️</span>
+                      <span className="rounded-full bg-violet-700 px-2 py-1 text-[10px] font-bold text-white shadow">인바디</span>
+                    </Link>
                   </div>
                 )}
                 <button type="button" onClick={() => { setRecordDate(today); setIsQuickMenuOpen((open) => !open); }} aria-label={isQuickMenuOpen ? "기록 메뉴 닫기" : "빠른 기록 메뉴 열기"} aria-expanded={isQuickMenuOpen} className="w-14 h-14 bg-amber-800 rounded-full flex items-center justify-center text-white shadow-lg shadow-amber-800/30 active:scale-90 transition-transform">

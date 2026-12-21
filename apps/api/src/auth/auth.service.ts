@@ -10,6 +10,7 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import type { FastifyRequest } from "fastify";
+import type { GoalMode } from "@poo-diary/shared";
 import {
   createCipheriv,
   createDecipheriv,
@@ -1060,7 +1061,21 @@ export class AuthService {
       email: user.email,
       name: user.displayName,
       roles: user.roles,
+      goalMode: user.goalMode,
     };
+  }
+
+  async updateGoalMode(request: FastifyRequest, goalMode: GoalMode) {
+    const principal = await this.resolvePrincipal(request);
+    if (principal?.kind !== "mercury") {
+      throw new UnauthorizedException("Mercury Lab 로그인이 필요합니다.");
+    }
+    const result = await this.mercuryUsers.update(
+      { id: principal.mercuryUserId, accountStatus: "ACTIVE" },
+      { goalMode },
+    );
+    if (!result.affected) throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
+    return { goalMode };
   }
 
   async logout(

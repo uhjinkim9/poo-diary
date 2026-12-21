@@ -11,6 +11,8 @@ import { CycleModule } from "./cycle/cycle.module";
 import { ReminderModule } from "./reminders/reminder.module";
 import { WorkoutModule } from "./workout/workout.module";
 import { FoodModule } from "./food/food.module";
+import { InBodyModule } from "./inbody/inbody.module";
+import { InBodyRecordEntity } from "./inbody/inbody.entity";
 import { FeedbackModule } from "./feedback/feedback.module";
 import { MonitoringModule } from "./monitoring/monitoring.module";
 import { MetricsModule } from "./metrics/metrics.module";
@@ -58,6 +60,8 @@ import { AddAccessLogPaginationIndex1791331200000 } from "./migrations/179133120
 import { AddPooDiaryDormancy1791417600000 } from "./migrations/1791417600000-add-poo-diary-dormancy";
 import { AddSuggestionHides1791504000000 } from "./migrations/1791504000000-add-suggestion-hides";
 import { AddCardioRecords1791590400000 } from "./migrations/1791590400000-add-cardio-records";
+import { AddInBodyRecords1791676800000 } from "./migrations/1791676800000-add-inbody-records";
+import { AddUserGoalMode1791763200000 } from "./migrations/1791763200000-add-user-goal-mode";
 
 @Module({
   imports: [
@@ -82,6 +86,7 @@ import { AddCardioRecords1791590400000 } from "./migrations/1791590400000-add-ca
           ClimbingResultEntity,
           CardioRecordEntity,
           FoodEntryEntity,
+          InBodyRecordEntity,
           SuggestionHideEntity,
           LegacyDeviceUserEntity,
           MercuryUserEntity,
@@ -112,6 +117,8 @@ import { AddCardioRecords1791590400000 } from "./migrations/1791590400000-add-ca
           AddPooDiaryDormancy1791417600000,
           AddSuggestionHides1791504000000,
           AddCardioRecords1791590400000,
+          AddInBodyRecords1791676800000,
+          AddUserGoalMode1791763200000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
@@ -130,6 +137,7 @@ import { AddCardioRecords1791590400000 } from "./migrations/1791590400000-add-ca
     ReminderModule,
     WorkoutModule,
     FoodModule,
+    InBodyModule,
     FeedbackModule,
     MonitoringModule,
     MetricsModule,
