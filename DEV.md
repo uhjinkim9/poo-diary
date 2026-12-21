@@ -12,6 +12,8 @@
 pnpm install
 ```
 
+API나 웹만 따로 빌드하거나 타입을 검사할 때는 먼저 `pnpm --filter @poo-diary/shared build`로 공통 패키지의 JavaScript와 타입 선언을 생성합니다. 루트의 `pnpm dev`와 `pnpm build`는 공통 패키지를 먼저 빌드합니다.
+
 ## 2. 환경 변수 설정
 
 ```bash

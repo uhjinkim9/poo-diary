@@ -9,11 +9,11 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
-import type { FastifyRequest } from "fastify";
-import { AuthGuard } from "../auth/auth.guard";
-import { HideSuggestionDto } from "./dto/hide-suggestion.dto";
-import { SuggestionsService } from "./suggestions.service";
+import {ApiTags} from "@nestjs/swagger";
+import type {FastifyRequest} from "fastify";
+import {AuthGuard} from "../auth/auth.guard";
+import {HideSuggestionDto} from "./dto/hide-suggestion.dto";
+import {SuggestionsService} from "./suggestions.service";
 
 /** 자동완성 후보 숨김. 기록 삭제와는 무관하다. */
 @ApiTags("suggestions")

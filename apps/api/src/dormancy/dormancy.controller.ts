@@ -1,7 +1,7 @@
-import { Controller, Headers, Post, UnauthorizedException } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
-import { timingSafeEqual } from "crypto";
-import { DormancyService } from "./dormancy.service";
+import {Controller, Headers, Post, UnauthorizedException} from "@nestjs/common";
+import {ConfigService} from "@nestjs/config";
+import {timingSafeEqual} from "crypto";
+import {DormancyService} from "./dormancy.service";
 
 /** Helm CronJob 전용 내부 endpoint. 외부 Ingress로 노출하지 않는다. */
 @Controller("internal/dormancy")

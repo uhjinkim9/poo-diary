@@ -1,13 +1,25 @@
-import { Type } from "class-transformer";
+import {Type} from "class-transformer";
 import {
-  ArrayMaxSize, ArrayNotEmpty, IsArray, IsISO8601, IsNumber, IsOptional,
-  IsString, Matches, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsArray,
+  IsISO8601,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
 } from "class-validator";
-import { INBODY_IMPORT_LIMIT } from "@poo-diary/shared";
+import {INBODY_IMPORT_LIMIT} from "@poo-diary/shared";
 
 export class InBodyMeasurementDto {
-  @IsISO8601({ strict: true, strictSeparator: true })
-  @Matches(/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/)
+  @IsISO8601({strict: true, strictSeparator: true})
+  @Matches(
+    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/,
+  )
   measuredAt!: string;
 
   @IsOptional()
@@ -81,7 +93,7 @@ export class InBodyBulkDto {
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMaxSize(INBODY_IMPORT_LIMIT)
-  @ValidateNested({ each: true })
+  @ValidateNested({each: true})
   @Type(() => InBodyMeasurementDto)
   records!: InBodyMeasurementDto[];
 }

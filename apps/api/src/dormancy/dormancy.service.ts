@@ -1,7 +1,7 @@
-import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
-import { DataSource } from "typeorm";
-import { AppSessionEntity, MercuryUserEntity } from "../auth/auth.entities";
+import {Injectable} from "@nestjs/common";
+import {ConfigService} from "@nestjs/config";
+import {DataSource} from "typeorm";
+import {AppSessionEntity, MercuryUserEntity} from "../auth/auth.entities";
 
 const DORMANCY_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -21,9 +21,9 @@ export class DormancyService {
    * 후보 조회와 실제 전환 사이에 계정 행 잠금으로 최신 접속·상태를 재검증한다.
    */
   async run(now = new Date()) {
-    if (!this.enabled) return { enabled: false, checked: 0, transitioned: 0 };
+    if (!this.enabled) return {enabled: false, checked: 0, transitioned: 0};
     const cutoff = new Date(now.getTime() - DORMANCY_MS);
-    const candidates = await this.dataSource.query<{ id: string }[]>(
+    const candidates = await this.dataSource.query<{id: string}[]>(
       `SELECT mercury_user_id AS id
          FROM mercury_user
         WHERE "accountStatus" = 'ACTIVE'
@@ -38,7 +38,12 @@ export class DormancyService {
         transitioned += 1;
       }
     }
-    return { enabled: true, cutoff: cutoff.toISOString(), checked: candidates.length, transitioned };
+    return {
+      enabled: true,
+      cutoff: cutoff.toISOString(),
+      checked: candidates.length,
+      transitioned,
+    };
   }
 
   private async transitionIfStillInactive(
@@ -48,8 +53,8 @@ export class DormancyService {
   ): Promise<boolean> {
     return this.dataSource.transaction(async (manager) => {
       const user = await manager.findOne(MercuryUserEntity, {
-        where: { id: mercuryUserId },
-        lock: { mode: "pessimistic_write" },
+        where: {id: mercuryUserId},
+        lock: {mode: "pessimistic_write"},
       });
       // 이 잠금은 실제 앱 진입 이벤트 기록과 같은 순서다. 따라서 막 접속한 계정은 전환되지 않는다.
       if (
@@ -61,7 +66,7 @@ export class DormancyService {
         return false;
       }
 
-      await manager.delete(AppSessionEntity, { mercuryUserId: user.id });
+      await manager.delete(AppSessionEntity, {mercuryUserId: user.id});
       user.accountStatus = "DORMANT";
       user.dormantAt = transitionedAt;
       await manager.save(user);

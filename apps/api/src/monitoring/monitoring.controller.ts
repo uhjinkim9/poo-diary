@@ -6,10 +6,10 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
-import { UsageMetricsQueryDto } from "./dto/usage-metrics-query.dto";
-import { InactiveAccountsQueryDto } from "./dto/inactive-accounts-query.dto";
-import { MonitoringGuard } from "./monitoring.guard";
-import { MonitoringService } from "./monitoring.service";
+import {UsageMetricsQueryDto} from "./dto/usage-metrics-query.dto";
+import {InactiveAccountsQueryDto} from "./dto/inactive-accounts-query.dto";
+import {MonitoringGuard} from "./monitoring.guard";
+import {MonitoringService} from "./monitoring.service";
 
 /** Mercury Lab Curation Space용 운영 API. */
 @Controller("monitoring/v1")
@@ -55,17 +55,22 @@ export class MonitoringController {
   accessLogs(@Query("after") after?: string) {
     if (after === undefined) return this.monitoring.accessLogs();
 
-    const match = typeof after === "string"
-      ? /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(after)
-      : null;
+    const match =
+      typeof after === "string"
+        ? /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(
+            after,
+          )
+        : null;
     if (!match || match[0] !== after) {
       throw new BadRequestException("Invalid cursor");
     }
     const [, timestamp, id] = match;
-    if (timestamp.startsWith("0000") ||
-      new Date(timestamp).toJSON() !== `${timestamp.slice(0, 23)}Z`) {
+    if (
+      timestamp.startsWith("0000") ||
+      new Date(timestamp).toJSON() !== `${timestamp.slice(0, 23)}Z`
+    ) {
       throw new BadRequestException("Invalid cursor");
     }
-    return this.monitoring.accessLogs({ timestamp, id });
+    return this.monitoring.accessLogs({timestamp, id});
   }
 }

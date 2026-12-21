@@ -1,5 +1,5 @@
-import { Controller, Get, Header } from "@nestjs/common";
-import { metricsRegistry } from "./metrics";
+import {Controller, Get, Header} from "@nestjs/common";
+import {metricsRegistry} from "./metrics";
 
 @Controller()
 export class MetricsController {

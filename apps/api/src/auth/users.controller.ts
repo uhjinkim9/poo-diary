@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Header, Patch, Req } from "@nestjs/common";
-import type { FastifyRequest } from "fastify";
-import { AuthService } from "./auth.service";
-import { UpdateProfileDto } from "./dto/update-profile.dto";
+import {Body, Controller, Get, Header, Patch, Req} from "@nestjs/common";
+import type {FastifyRequest} from "fastify";
+import {AuthService} from "./auth.service";
+import {UpdateProfileDto} from "./dto/update-profile.dto";
 
 @Controller("users")
 export class UsersController {

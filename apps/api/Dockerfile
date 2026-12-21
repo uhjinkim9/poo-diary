@@ -9,7 +9,7 @@ WORKDIR /app
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile
-RUN pnpm --filter @poo-diary/api build
+RUN pnpm --filter @poo-diary/api... build
 # pnpm deploy: 프로덕션 의존성만 추출한 독립 폴더 생성
 RUN pnpm --filter @poo-diary/api --prod deploy /prod/api
 
@@ -20,6 +20,7 @@ ENV NODE_ENV=production
 
 COPY --from=build /prod/api/node_modules ./node_modules
 COPY --from=build /prod/api/dist ./dist
+RUN node -e "require('@poo-diary/shared')"
 
 EXPOSE 3001
 CMD ["node", "dist/main.js"]

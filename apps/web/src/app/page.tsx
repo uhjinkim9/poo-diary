@@ -1,11 +1,16 @@
 "use client";
 
-import { useDiaryList } from "@/hooks/useDiary";
-import { useFoodEntries } from "@/hooks/useFood";
-import { useWorkouts } from "@/hooks/useWorkout";
-import { buildHomeCalendarEvents, kstToday } from "@/lib/calendarEvents";
-import { calcFoodCorrelations, FOOD_EFFECT_WINDOW } from "@/lib/foodCorrelation";
-import { FOOD_TAG_META, type DiaryEntry, type FoodEntry, type FoodTag } from "@poo-diary/shared";
+import {useDiaryList} from "@/hooks/useDiary";
+import {useFoodEntries} from "@/hooks/useFood";
+import {useWorkouts} from "@/hooks/useWorkout";
+import {buildHomeCalendarEvents, kstToday} from "@/lib/calendarEvents";
+import {calcFoodCorrelations, FOOD_EFFECT_WINDOW} from "@/lib/foodCorrelation";
+import {
+  FOOD_TAG_META,
+  type DiaryEntry,
+  type FoodEntry,
+  type FoodTag,
+} from "@poo-diary/shared";
 import {
   KoreanCalendar,
   type CalendarEvent,
@@ -15,21 +20,21 @@ import {
   type DropdownActionPayload,
 } from "calendar-mercury-lab";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {useRouter} from "next/navigation";
+import {useCallback, useEffect, useMemo, useState} from "react";
 
 const MENU_CANDIDATES: Array<{
   menu: string;
   emoji: string;
   tags: FoodTag[];
 }> = [
-  { menu: "샤브샤브", emoji: "🥘", tags: ["vegetables", "water", "fiber"] },
-  { menu: "나물 비빔밥", emoji: "🥗", tags: ["vegetables", "rice", "fiber"] },
-  { menu: "두부 채소국", emoji: "🍲", tags: ["legumes", "vegetables", "soup"] },
-  { menu: "연어 포케", emoji: "🐟", tags: ["fish", "vegetables", "rice"] },
-  { menu: "오트밀 과일 볼", emoji: "🥣", tags: ["fiber", "fruits", "nuts"] },
-  { menu: "요거트 과일 볼", emoji: "🍓", tags: ["dairy", "fermented", "fruits"] },
-  { menu: "맑은 쌀국수", emoji: "🍜", tags: ["soup", "noodles", "vegetables"] },
+  {menu: "샤브샤브", emoji: "🥘", tags: ["vegetables", "water", "fiber"]},
+  {menu: "나물 비빔밥", emoji: "🥗", tags: ["vegetables", "rice", "fiber"]},
+  {menu: "두부 채소국", emoji: "🍲", tags: ["legumes", "vegetables", "soup"]},
+  {menu: "연어 포케", emoji: "🐟", tags: ["fish", "vegetables", "rice"]},
+  {menu: "오트밀 과일 볼", emoji: "🥣", tags: ["fiber", "fruits", "nuts"]},
+  {menu: "요거트 과일 볼", emoji: "🍓", tags: ["dairy", "fermented", "fruits"]},
+  {menu: "맑은 쌀국수", emoji: "🍜", tags: ["soup", "noodles", "vegetables"]},
 ];
 
 /**
@@ -40,13 +45,13 @@ const MENU_CANDIDATES: Array<{
 const SHOW_FOOD_RECOMMENDATION = false;
 
 type FoodRecommendation =
-  | { kind: "ready"; menu: string; emoji: string; reason: string; detail: string }
-  | { kind: "collecting"; detail: string };
+  | {kind: "ready"; menu: string; emoji: string; reason: string; detail: string}
+  | {kind: "collecting"; detail: string};
 
 const HEALTH_CALENDARS: CalendarSource[] = [
-  { id: "bowel", name: "배변", color: "#a4510d" },
-  { id: "workout", name: "운동", color: "#63b5d8" },
-  { id: "food", name: "식단", color: "#55a995" },
+  {id: "bowel", name: "배변", color: "#a4510d"},
+  {id: "workout", name: "운동", color: "#63b5d8"},
+  {id: "food", name: "식단", color: "#55a995"},
 ];
 
 const HEALTH_CALENDAR_THEME: CalendarTheme = {
@@ -72,10 +77,14 @@ function recommendationFor(
     .map((value) => ({
       tag: value.food,
       count: value.count,
-      score: Math.max(0, 1 - Math.abs(value.avgBristolType - 4) / 3) * (1 - value.painRate),
+      score:
+        Math.max(0, 1 - Math.abs(value.avgBristolType - 4) / 3) *
+        (1 - value.painRate),
     }))
     .filter((value) => value.score >= 0.72)
-    .sort((left, right) => right.score - left.score || right.count - left.count);
+    .sort(
+      (left, right) => right.score - left.score || right.count - left.count,
+    );
 
   if (!reliableTags.length) {
     return {
@@ -85,12 +94,21 @@ function recommendationFor(
   }
 
   const reliableSet = new Set(reliableTags.map((item) => item.tag));
-  const candidate = MENU_CANDIDATES
-    .map((item) => ({ ...item, matches: item.tags.filter((tag) => reliableSet.has(tag)) }))
+  const candidate = MENU_CANDIDATES.map((item) => ({
+    ...item,
+    matches: item.tags.filter((tag) => reliableSet.has(tag)),
+  }))
     .filter((item) => item.matches.length > 0)
     .sort((left, right) => right.matches.length - left.matches.length)[0];
-  const picked = candidate ?? { menu: "채소 곁들인 한 끼", emoji: "🥗", tags: [], matches: [reliableTags[0].tag] };
-  const matchedLabels = picked.matches.slice(0, 2).map((tag) => FOOD_TAG_META[tag].label);
+  const picked = candidate ?? {
+    menu: "채소 곁들인 한 끼",
+    emoji: "🥗",
+    tags: [],
+    matches: [reliableTags[0].tag],
+  };
+  const matchedLabels = picked.matches
+    .slice(0, 2)
+    .map((tag) => FOOD_TAG_META[tag].label);
   const templates = [
     `${matchedLabels.join("·")}을 챙긴 날에 배변 컨디션이 더 안정적이었어요.`,
     `내 기록에서 ${matchedLabels.join("·")} 조합은 편안한 날과 자주 함께했어요.`,
@@ -115,14 +133,19 @@ function recommendationFor(
  * 하이드레이션이 어긋나므로, 날짜와 무관한 높이만 실제 달력에 맞춘다.
  */
 function CalendarSkeleton() {
-  return <div className="min-h-[518px] md:min-h-[603px]" aria-hidden="true" />;
+  return (
+    <div
+      className="min-h-[518px] md:min-h-[603px]"
+      aria-hidden="true"
+    />
+  );
 }
 
 export default function HomePage() {
   const router = useRouter();
-  const { data: entries = [] } = useDiaryList();
-  const { data: foods = [] } = useFoodEntries();
-  const { data: workouts = [] } = useWorkouts();
+  const {data: entries = []} = useDiaryList();
+  const {data: foods = []} = useFoodEntries();
+  const {data: workouts = []} = useWorkouts();
   const [calendarDate, setCalendarDate] = useState(() => kstToday());
   // 홈은 정적 프리렌더 페이지라서, 빌드 시점에 만들어진 HTML에 "오늘" 표시
   // (kc-day-cell--today)가 빌드 날짜로 박힌다. 캘린더 라이브러리는 오늘을
@@ -141,25 +164,31 @@ export default function HomePage() {
     [entries, foods, workouts],
   );
   const recommendation = useMemo(
-    () => (SHOW_FOOD_RECOMMENDATION ? recommendationFor(entries, foods, kstToday()) : null),
+    () =>
+      SHOW_FOOD_RECOMMENDATION
+        ? recommendationFor(entries, foods, kstToday())
+        : null,
     [entries, foods],
   );
 
   // 홈이 다시 그려져도 달력에는 같은 핸들러가 내려가도록 고정한다.
   const openQuickRecord = useCallback((date: string) => {
-    window.dispatchEvent(new CustomEvent("poo-diary:open-quick-record", { detail: { date } }));
+    window.dispatchEvent(
+      new CustomEvent("poo-diary:open-quick-record", {detail: {date}}),
+    );
   }, []);
   const openCalendarEvent = useCallback(
     (event: CalendarEvent) => {
       const [kind, id] = event.id.split(":", 2);
       if (kind === "bowel") router.push(`/diary/${id}/edit?from=home`);
-      if (kind === "workout") router.push(`/day/${event.start.slice(0, 10)}?focus=workout&from=home`);
+      if (kind === "workout")
+        router.push(`/day/${event.start.slice(0, 10)}?focus=workout&from=home`);
       if (kind === "food") router.push(`/food/${id}/edit?from=home`);
     },
     [router],
   );
   const handleDropdownAction = useCallback(
-    ({ action, date, event }: DropdownActionPayload) => {
+    ({action, date, event}: DropdownActionPayload) => {
       if (action === "create") openQuickRecord(date);
       if (action === "edit" && event) openCalendarEvent(event);
     },
@@ -193,7 +222,9 @@ export default function HomePage() {
               style={{
                 backgroundColor:
                   event.color ??
-                  HEALTH_CALENDARS.find((calendar) => calendar.id === event.calendarId)?.color,
+                  HEALTH_CALENDARS.find(
+                    (calendar) => calendar.id === event.calendarId,
+                  )?.color,
               }}
             />
             {event.title}
@@ -253,7 +284,6 @@ export default function HomePage() {
           <CalendarSkeleton />
         )}
       </section>
-
     </main>
   );
 }

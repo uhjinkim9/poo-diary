@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  Logger,
-  ServiceUnavailableException,
-} from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import {Injectable, Logger, ServiceUnavailableException} from "@nestjs/common";
+import {ConfigService} from "@nestjs/config";
 
 @Injectable()
 export class MercuryIdentityService {
@@ -13,7 +9,7 @@ export class MercuryIdentityService {
   private readonly issuer: string;
   private readonly serviceClientId: string;
   private readonly serviceClientSecret: string;
-  private serviceToken?: { value: string; expiresAt: number };
+  private serviceToken?: {value: string; expiresAt: number};
 
   constructor(config: ConfigService) {
     this.baseUrl = config
@@ -24,10 +20,7 @@ export class MercuryIdentityService {
       "",
     );
     this.issuer = config.get<string>("OIDC_ISSUER", "").replace(/\/$/, "");
-    this.serviceClientId = config.get<string>(
-      "MERCURY_IDENTITY_CLIENT_ID",
-      "",
-    );
+    this.serviceClientId = config.get<string>("MERCURY_IDENTITY_CLIENT_ID", "");
     this.serviceClientSecret = config.get<string>(
       "MERCURY_IDENTITY_CLIENT_SECRET",
       "",
@@ -43,7 +36,10 @@ export class MercuryIdentityService {
     await this.call("/v1/users/me/sync", accessToken, {});
   }
 
-  async reportPresence(accessToken: string, timeZone: string): Promise<number | undefined> {
+  async reportPresence(
+    accessToken: string,
+    timeZone: string,
+  ): Promise<number | undefined> {
     if (!this.baseUrl) return;
     const response = await fetch(`${this.baseUrl}/v1/me/presence`, {
       method: "POST",
@@ -53,7 +49,7 @@ export class MercuryIdentityService {
         authorization: `Bearer ${accessToken}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ timeZone }),
+      body: JSON.stringify({timeZone}),
     });
     await response.body?.cancel();
     return response.status;
@@ -83,7 +79,10 @@ export class MercuryIdentityService {
   }
 
   private async getServiceToken(): Promise<string> {
-    if (this.serviceToken && this.serviceToken.expiresAt > Date.now() + 30_000) {
+    if (
+      this.serviceToken &&
+      this.serviceToken.expiresAt > Date.now() + 30_000
+    ) {
       return this.serviceToken.value;
     }
     if (!this.issuer || !this.serviceClientId || !this.serviceClientSecret) {
@@ -93,19 +92,16 @@ export class MercuryIdentityService {
     }
     let response: Response;
     try {
-      response = await fetch(
-        `${this.issuer}/protocol/openid-connect/token`,
-        {
-          method: "POST",
-          signal: AbortSignal.timeout(10_000),
-          headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            grant_type: "client_credentials",
-            client_id: this.serviceClientId,
-            client_secret: this.serviceClientSecret,
-          }),
-        },
-      );
+      response = await fetch(`${this.issuer}/protocol/openid-connect/token`, {
+        method: "POST",
+        signal: AbortSignal.timeout(10_000),
+        headers: {"content-type": "application/x-www-form-urlencoded"},
+        body: new URLSearchParams({
+          grant_type: "client_credentials",
+          client_id: this.serviceClientId,
+          client_secret: this.serviceClientSecret,
+        }),
+      });
     } catch (error) {
       this.logger.error(
         "Mercury Identity service-account authentication failed before receiving a response",
@@ -156,7 +152,7 @@ export class MercuryIdentityService {
         headers: {
           authorization: `Bearer ${accessToken}`,
           "content-type": "application/json",
-          ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+          ...(idempotencyKey ? {"idempotency-key": idempotencyKey} : {}),
         },
         body: JSON.stringify(body),
       });

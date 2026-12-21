@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { activeAnnouncements, type Announcement } from "@/lib/announcements";
+import {useEffect, useState} from "react";
+import {activeAnnouncements, type Announcement} from "@/lib/announcements";
 
 const dismissedKey = (id: string) => `poo-diary:announcement-dismissed:${id}`;
 
@@ -33,8 +33,16 @@ export function AnnouncementPopup() {
       aria-labelledby="announcement-title"
     >
       <section className="w-full max-w-sm rounded-3xl border border-amber-100 bg-white p-6 shadow-2xl">
-        <p className="text-2xl" aria-hidden="true">📢</p>
-        <h2 id="announcement-title" className="mt-3 text-xl font-black text-amber-950">
+        <p
+          className="text-2xl"
+          aria-hidden="true"
+        >
+          📢
+        </p>
+        <h2
+          id="announcement-title"
+          className="mt-3 text-xl font-black text-amber-950"
+        >
           {currentAnnouncement.title}
         </h2>
         <p className="mt-3 text-sm leading-6 text-stone-600">
@@ -43,7 +51,11 @@ export function AnnouncementPopup() {
         <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
           점검 예정: 10월 18일 00:00 – 06:00 (한국 시간)
         </p>
-        <button type="button" onClick={close} className="btn-primary mt-5 w-full py-3 text-sm">
+        <button
+          type="button"
+          onClick={close}
+          className="btn-primary mt-5 w-full py-3 text-sm"
+        >
           확인했어요
         </button>
       </section>

@@ -11,13 +11,13 @@ import {
   Res,
   UseGuards,
 } from "@nestjs/common";
-import type { FastifyReply, FastifyRequest } from "fastify";
-import { AuthService } from "./auth.service";
-import { DeviceSessionDto } from "./dto/device-session.dto";
-import { LinkAccountDto } from "./dto/link-account.dto";
-import { ReportPresenceDto } from "./dto/report-presence.dto";
-import { AuthGuard } from "./auth.guard";
-import { DormantAccountException } from "./dormant-account.exception";
+import type {FastifyReply, FastifyRequest} from "fastify";
+import {AuthService} from "./auth.service";
+import {DeviceSessionDto} from "./dto/device-session.dto";
+import {LinkAccountDto} from "./dto/link-account.dto";
+import {ReportPresenceDto} from "./dto/report-presence.dto";
+import {AuthGuard} from "./auth.guard";
+import {DormantAccountException} from "./dormant-account.exception";
 
 @Controller("auth")
 export class AuthController {
@@ -33,19 +33,19 @@ export class AuthController {
   @Post("device-session")
   async deviceSession(
     @Body() dto: DeviceSessionDto,
-    @Res({ passthrough: true }) reply: FastifyReply,
+    @Res({passthrough: true}) reply: FastifyReply,
   ) {
     reply.header(
       "set-cookie",
       await this.authService.establishDeviceSession(dto.deviceUserId),
     );
-    return { authenticated: true, mode: "legacy" };
+    return {authenticated: true, mode: "legacy"};
   }
 
   @Get("status")
   status(
     @Req() request: FastifyRequest,
-    @Res({ passthrough: true }) reply: FastifyReply,
+    @Res({passthrough: true}) reply: FastifyReply,
   ) {
     reply.header("cache-control", "no-store");
     return this.authService.status(request);
@@ -53,7 +53,10 @@ export class AuthController {
 
   @Post("presence")
   @HttpCode(204)
-  reportPresence(@Req() request: FastifyRequest, @Body() body: ReportPresenceDto) {
+  reportPresence(
+    @Req() request: FastifyRequest,
+    @Body() body: ReportPresenceDto,
+  ) {
     return this.authService.reportPresence(request, body.timeZone);
   }
 
@@ -105,7 +108,9 @@ export class AuthController {
       ]);
       return reply
         .code(302)
-        .redirect(`/profile?oidc_error=${encodeURIComponent(error ?? "callback_failed")}`);
+        .redirect(
+          `/profile?oidc_error=${encodeURIComponent(error ?? "callback_failed")}`,
+        );
     }
     try {
       const result = await this.authService.completeLogin(request, code, state);
@@ -124,7 +129,10 @@ export class AuthController {
         ]);
         return reply.code(302).redirect("/profile?dormant=1");
       }
-      reply.header("set-cookie", this.authService.clearCookie(names.transaction));
+      reply.header(
+        "set-cookie",
+        this.authService.clearCookie(names.transaction),
+      );
       return reply.code(302).redirect("/profile?oidc_error=callback_failed");
     }
   }
@@ -143,7 +151,7 @@ export class AuthController {
   @Post("oidc/link-account")
   async linkAccount(
     @Req() request: FastifyRequest,
-    @Res({ passthrough: true }) reply: FastifyReply,
+    @Res({passthrough: true}) reply: FastifyReply,
     @Body() body: LinkAccountDto,
   ) {
     const result = await this.authService.beginAccountLink(
@@ -151,7 +159,7 @@ export class AuthController {
       body.returnUrl,
     );
     reply.header("set-cookie", result.cookies);
-    return { authorizationUrl: result.location };
+    return {authorizationUrl: result.location};
   }
 
   @Post("oidc/relink-account")

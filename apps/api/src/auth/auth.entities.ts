@@ -1,4 +1,4 @@
-import { DEFAULT_GOAL_MODE, type GoalMode } from "@poo-diary/shared";
+import {DEFAULT_GOAL_MODE, type GoalMode} from "@poo-diary/shared";
 import {
   Column,
   CreateDateColumn,
@@ -21,63 +21,63 @@ export type PooDiaryAccountStatus = "ACTIVE" | "DORMANT";
 
 @Entity("legacy_device_user")
 export class LegacyDeviceUserEntity {
-  @PrimaryColumn({ type: "uuid" })
+  @PrimaryColumn({type: "uuid"})
   id!: string;
 
-  @Column({ type: "boolean", default: true })
+  @Column({type: "boolean", default: true})
   loginEnabled!: boolean;
 
-  @CreateDateColumn({ type: "timestamptz" })
+  @CreateDateColumn({type: "timestamptz"})
   createdAt!: Date;
 
-  @Column({ type: "timestamptz", nullable: true })
+  @Column({type: "timestamptz", nullable: true})
   lastVerifiedAt!: Date | null;
 
-  @Column({ type: "timestamptz", nullable: true })
+  @Column({type: "timestamptz", nullable: true})
   lastActiveAt!: Date | null;
 }
 
 @Entity("mercury_user")
 export class MercuryUserEntity {
-  @PrimaryColumn({ name: "mercury_user_id", type: "varchar", length: 255 })
+  @PrimaryColumn({name: "mercury_user_id", type: "varchar", length: 255})
   id!: string;
 
-  @Column({ type: "varchar", length: 320, nullable: true })
+  @Column({type: "varchar", length: 320, nullable: true})
   email!: string | null;
 
-  @Column({ type: "varchar", length: 200, nullable: true })
+  @Column({type: "varchar", length: 200, nullable: true})
   displayName!: string | null;
 
-  @Column({ type: "simple-json", default: "[]" })
+  @Column({type: "simple-json", default: "[]"})
   roles!: string[];
 
-  @Column({ type: "varchar", length: 8, default: DEFAULT_GOAL_MODE })
+  @Column({type: "varchar", length: 8, default: DEFAULT_GOAL_MODE})
   goalMode!: GoalMode;
 
-  @CreateDateColumn({ type: "timestamptz" })
+  @CreateDateColumn({type: "timestamptz"})
   createdAt!: Date;
 
-  @UpdateDateColumn({ type: "timestamptz" })
+  @UpdateDateColumn({type: "timestamptz"})
   updatedAt!: Date;
 
-  @Column({ type: "timestamptz", nullable: true })
+  @Column({type: "timestamptz", nullable: true})
   lastActiveAt!: Date | null;
 
   /** 실제 로그인·앱 진입 이벤트만 반영하는 휴면 판정용 마지막 접속 시각. */
-  @Column({ type: "timestamptz", nullable: true })
+  @Column({type: "timestamptz", nullable: true})
   lastAccessedAt!: Date | null;
 
   /** Poo Diary 내부 상태이며 Keycloak/Mercury Identity에는 영향을 주지 않는다. */
-  @Column({ type: "varchar", length: 10, default: "ACTIVE" })
+  @Column({type: "varchar", length: 10, default: "ACTIVE"})
   accountStatus!: PooDiaryAccountStatus;
 
-  @Column({ type: "timestamptz", nullable: true })
+  @Column({type: "timestamptz", nullable: true})
   dormantAt!: Date | null;
 }
 
 @Entity("account_link")
-@Index("uq_account_link_legacy", ["legacyDeviceUserId"], { unique: true })
-@Index("uq_account_link_mercury", ["mercuryUserId"], { unique: true })
+@Index("uq_account_link_legacy", ["legacyDeviceUserId"], {unique: true})
+@Index("uq_account_link_mercury", ["mercuryUserId"], {unique: true})
 @Index("uq_account_link_pair", ["mercuryUserId", "legacyDeviceUserId"], {
   unique: true,
 })
@@ -109,15 +109,20 @@ export class AccountLinkEntity {
   })
   observedEmail!: string | null;
 
-  @Column({ name: "link_status", type: "varchar", length: 20, default: "PENDING" })
+  @Column({
+    name: "link_status",
+    type: "varchar",
+    length: 20,
+    default: "PENDING",
+  })
   linkStatus!: LinkStatus;
 
-  @ManyToOne(() => MercuryUserEntity, { onDelete: "RESTRICT" })
-  @JoinColumn({ name: "mercury_user_id", referencedColumnName: "id" })
+  @ManyToOne(() => MercuryUserEntity, {onDelete: "RESTRICT"})
+  @JoinColumn({name: "mercury_user_id", referencedColumnName: "id"})
   mercuryUser!: MercuryUserEntity;
 
-  @ManyToOne(() => LegacyDeviceUserEntity, { onDelete: "RESTRICT" })
-  @JoinColumn({ name: "legacy_device_user_id", referencedColumnName: "id" })
+  @ManyToOne(() => LegacyDeviceUserEntity, {onDelete: "RESTRICT"})
+  @JoinColumn({name: "legacy_device_user_id", referencedColumnName: "id"})
   legacyDeviceUser!: LegacyDeviceUserEntity;
 
   @Column({
@@ -128,22 +133,22 @@ export class AccountLinkEntity {
   })
   migrationStatus!: MigrationStatus;
 
-  @Column({ name: "linked_at", type: "timestamptz" })
+  @Column({name: "linked_at", type: "timestamptz"})
   linkedAt!: Date;
 
-  @Column({ name: "migrated_at", type: "timestamptz", nullable: true })
+  @Column({name: "migrated_at", type: "timestamptz", nullable: true})
   migratedAt!: Date | null;
 
-  @Column({ name: "last_verified_at", type: "timestamptz" })
+  @Column({name: "last_verified_at", type: "timestamptz"})
   lastVerifiedAt!: Date;
 
-  @Column({ name: "last_error", type: "varchar", length: 500, nullable: true })
+  @Column({name: "last_error", type: "varchar", length: 500, nullable: true})
   lastError!: string | null;
 
-  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
+  @CreateDateColumn({name: "created_at", type: "timestamptz"})
   createdAt!: Date;
 
-  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
+  @UpdateDateColumn({name: "updated_at", type: "timestamptz"})
   updatedAt!: Date;
 }
 
@@ -152,60 +157,60 @@ export class OidcAuthTransactionEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ type: "varchar", length: 64 })
+  @Column({type: "varchar", length: 64})
   stateHash!: string;
 
-  @Column({ type: "varchar", length: 128 })
+  @Column({type: "varchar", length: 128})
   nonce!: string;
 
-  @Column({ type: "varchar", length: 128 })
+  @Column({type: "varchar", length: 128})
   codeVerifier!: string;
 
-  @Column({ type: "varchar", length: 500, default: "/profile" })
+  @Column({type: "varchar", length: 500, default: "/profile"})
   returnTo!: string;
 
   /** 일반 로그인은 휴면을 해제하지 않고, 전용 재활성화 흐름만 해제한다. */
-  @Column({ type: "varchar", length: 20, default: "login" })
+  @Column({type: "varchar", length: 20, default: "login"})
   purpose!: "login" | "reactivate";
 
-  @Column({ type: "uuid", nullable: true })
+  @Column({type: "uuid", nullable: true})
   legacyDeviceUserId!: string | null;
 
-  @Column({ type: "timestamptz" })
+  @Column({type: "timestamptz"})
   expiresAt!: Date;
 }
 
 @Entity("app_session")
 export class AppSessionEntity {
-  @PrimaryColumn({ type: "varchar", length: 64 })
+  @PrimaryColumn({type: "varchar", length: 64})
   idHash!: string;
 
-  @Column({ name: "mercury_user_id", type: "varchar", length: 255 })
+  @Column({name: "mercury_user_id", type: "varchar", length: 255})
   mercuryUserId!: string;
 
-  @ManyToOne(() => MercuryUserEntity, { onDelete: "CASCADE" })
-  @JoinColumn({ name: "mercury_user_id", referencedColumnName: "id" })
+  @ManyToOne(() => MercuryUserEntity, {onDelete: "CASCADE"})
+  @JoinColumn({name: "mercury_user_id", referencedColumnName: "id"})
   mercuryUser!: MercuryUserEntity;
 
-  @Column({ type: "text" })
+  @Column({type: "text"})
   accessTokenEncrypted!: string;
 
-  @Column({ type: "text" })
+  @Column({type: "text"})
   refreshTokenEncrypted!: string;
 
-  @Column({ type: "text", nullable: true })
+  @Column({type: "text", nullable: true})
   idTokenEncrypted!: string | null;
 
-  @Column({ type: "timestamptz" })
+  @Column({type: "timestamptz"})
   accessTokenExpiresAt!: Date;
 
-  @Column({ type: "timestamptz" })
+  @Column({type: "timestamptz"})
   expiresAt!: Date;
 
-  @CreateDateColumn({ type: "timestamptz" })
+  @CreateDateColumn({type: "timestamptz"})
   createdAt!: Date;
 
-  @Column({ type: "timestamptz" })
+  @Column({type: "timestamptz"})
   lastSeenAt!: Date;
 }
 
@@ -216,17 +221,17 @@ export class AccountAccessLogEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ name: "mercury_user_id", type: "varchar", length: 255 })
+  @Column({name: "mercury_user_id", type: "varchar", length: 255})
   mercuryUserId!: string;
 
-  @ManyToOne(() => MercuryUserEntity, { onDelete: "CASCADE" })
-  @JoinColumn({ name: "mercury_user_id", referencedColumnName: "id" })
+  @ManyToOne(() => MercuryUserEntity, {onDelete: "CASCADE"})
+  @JoinColumn({name: "mercury_user_id", referencedColumnName: "id"})
   mercuryUser!: MercuryUserEntity;
 
-  @Column({ name: "event_type", type: "varchar", length: 10 })
+  @Column({name: "event_type", type: "varchar", length: 10})
   eventType!: "login" | "access";
 
-  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
+  @CreateDateColumn({name: "created_at", type: "timestamptz"})
   createdAt!: Date;
 }
 
@@ -235,21 +240,26 @@ export class AccountAuditLogEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ type: "varchar", length: 50 })
+  @Column({type: "varchar", length: 50})
   eventType!: string;
 
-  @Column({ name: "mercury_user_id", type: "varchar", length: 255, nullable: true })
+  @Column({
+    name: "mercury_user_id",
+    type: "varchar",
+    length: 255,
+    nullable: true,
+  })
   mercuryUserId!: string | null;
 
-  @Column({ name: "legacy_device_user_id", type: "uuid", nullable: true })
+  @Column({name: "legacy_device_user_id", type: "uuid", nullable: true})
   legacyDeviceUserId!: string | null;
 
-  @Column({ type: "varchar", length: 20 })
+  @Column({type: "varchar", length: 20})
   status!: "success" | "failed";
 
-  @Column({ type: "simple-json", nullable: true })
+  @Column({type: "simple-json", nullable: true})
   detail!: Record<string, unknown> | null;
 
-  @CreateDateColumn({ type: "timestamptz" })
+  @CreateDateColumn({type: "timestamptz"})
   createdAt!: Date;
 }

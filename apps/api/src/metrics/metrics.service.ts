@@ -1,6 +1,6 @@
-import { Injectable, OnModuleInit } from "@nestjs/common";
-import { HttpAdapterHost } from "@nestjs/core";
-import type { FastifyInstance } from "fastify";
+import {Injectable, OnModuleInit} from "@nestjs/common";
+import {HttpAdapterHost} from "@nestjs/core";
+import type {FastifyInstance} from "fastify";
 import {
   isExcludedMetricsPath,
   recordHttpRequest,
@@ -38,7 +38,8 @@ export class MetricsService implements OnModuleInit {
     if (isExcludedMetricsPath(url)) return;
 
     const elapsedMs =
-      typeof reply.elapsedTime === "number" && Number.isFinite(reply.elapsedTime)
+      typeof reply.elapsedTime === "number" &&
+      Number.isFinite(reply.elapsedTime)
         ? reply.elapsedTime
         : 0;
     recordHttpRequest({

@@ -7,10 +7,10 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
-import { InjectRepository } from "@nestjs/typeorm";
-import type { FastifyRequest } from "fastify";
-import type { GoalMode } from "@poo-diary/shared";
+import {ConfigService} from "@nestjs/config";
+import {InjectRepository} from "@nestjs/typeorm";
+import type {FastifyRequest} from "fastify";
+import type {GoalMode} from "@poo-diary/shared";
 import {
   createCipheriv,
   createDecipheriv,
@@ -21,11 +21,11 @@ import {
   timingSafeEqual,
   verify,
 } from "crypto";
-import type { JsonWebKey } from "crypto";
-import { DataSource, Repository } from "typeorm";
-import { DiaryEntryEntity } from "../diary/diary.entity";
-import { DailyBowelStatusEntity } from "../diary/daily-bowel-status.entity";
-import { MenstrualCycleEntity } from "../cycle/menstrual-cycle.entity";
+import type {JsonWebKey} from "crypto";
+import {DataSource, Repository} from "typeorm";
+import {DiaryEntryEntity} from "../diary/diary.entity";
+import {DailyBowelStatusEntity} from "../diary/daily-bowel-status.entity";
+import {MenstrualCycleEntity} from "../cycle/menstrual-cycle.entity";
 import {
   AccountLinkEntity,
   AccountAccessLogEntity,
@@ -35,10 +35,10 @@ import {
   MercuryUserEntity,
   OidcAuthTransactionEntity,
 } from "./auth.entities";
-import type { AuthPrincipal } from "./auth.types";
-import { createPkcePair, safeInternalPath } from "./auth.utils";
-import { MercuryIdentityService } from "./mercury-identity.service";
-import { DormantAccountException } from "./dormant-account.exception";
+import type {AuthPrincipal} from "./auth.types";
+import {createPkcePair, safeInternalPath} from "./auth.utils";
+import {MercuryIdentityService} from "./mercury-identity.service";
+import {DormantAccountException} from "./dormant-account.exception";
 
 interface OidcMetadata {
   authorization_endpoint: string;
@@ -66,8 +66,8 @@ interface TokenClaims {
   name?: string;
   preferred_username?: string;
   azp?: string;
-  realm_access?: { roles?: string[] };
-  resource_access?: Record<string, { roles?: string[] }>;
+  realm_access?: {roles?: string[]};
+  resource_access?: Record<string, {roles?: string[]}>;
 }
 
 const DEFAULT_SESSION_TTL_DAYS = 30;
@@ -77,7 +77,7 @@ const AUTH_TRANSACTION_TTL_MS = 10 * 60 * 1000;
 @Injectable()
 export class AuthService {
   private metadataCache?: Promise<OidcMetadata>;
-  private jwksCache?: { expiresAt: number; keys: JsonWebKey[] };
+  private jwksCache?: {expiresAt: number; keys: JsonWebKey[]};
 
   constructor(
     private readonly config: ConfigService,
@@ -168,7 +168,7 @@ export class AuthService {
   private cookie(
     name: string,
     value: string,
-    options: { maxAge?: number; httpOnly?: boolean } = {},
+    options: {maxAge?: number; httpOnly?: boolean} = {},
   ): string {
     const parts = [
       `${name}=${encodeURIComponent(value)}`,
@@ -182,7 +182,7 @@ export class AuthService {
   }
 
   clearCookie(name: string): string {
-    return this.cookie(name, "", { maxAge: 0 });
+    return this.cookie(name, "", {maxAge: 0});
   }
 
   dormantCookie(): string {
@@ -306,7 +306,9 @@ export class AuthService {
 
   async establishDeviceSession(deviceUserId: string): Promise<string> {
     void deviceUserId;
-    throw new GoneException("기기 기반 로그인 전환 기간이 종료되었습니다. Mercury Lab 계정으로 로그인해 주세요.");
+    throw new GoneException(
+      "기기 기반 로그인 전환 기간이 종료되었습니다. Mercury Lab 계정으로 로그인해 주세요.",
+    );
   }
 
   private async metadata(): Promise<OidcMetadata> {
@@ -335,8 +337,8 @@ export class AuthService {
     const response = await fetch(metadata.jwks_uri);
     if (!response.ok)
       throw new UnauthorizedException("OIDC signing keys unavailable");
-    const { keys } = (await response.json()) as { keys: JsonWebKey[] };
-    this.jwksCache = { keys, expiresAt: Date.now() + 5 * 60 * 1000 };
+    const {keys} = (await response.json()) as {keys: JsonWebKey[]};
+    this.jwksCache = {keys, expiresAt: Date.now() + 5 * 60 * 1000};
     return keys;
   }
 
@@ -366,7 +368,7 @@ export class AuthService {
     const valid = verify(
       "RSA-SHA256",
       Buffer.from(`${parts[0]}.${parts[1]}`),
-      createPublicKey({ key: jwk, format: "jwk" }),
+      createPublicKey({key: jwk, format: "jwk"}),
       Buffer.from(parts[2], "base64url"),
     );
     if (!valid) throw new UnauthorizedException("Invalid OIDC token signature");
@@ -415,13 +417,13 @@ export class AuthService {
     silent = false,
     fresh = false,
     purpose: "login" | "reactivate" = "login",
-  ): Promise<{ location: string; cookies: string[] }> {
+  ): Promise<{location: string; cookies: string[]}> {
     const cookies = this.parseCookies(request);
     const legacyDeviceUserId = fresh
       ? null
       : this.verifyDeviceSession(cookies[this.cookieNames.device]);
     const state = this.randomUrlSafe();
-    const { verifier, challenge } = createPkcePair();
+    const {verifier, challenge} = createPkcePair();
     const nonce = this.randomUrlSafe();
     const transaction = await this.authTransactions.save(
       this.authTransactions.create({
@@ -471,14 +473,14 @@ export class AuthService {
   async beginDormantReactivation(
     request: FastifyRequest,
     returnTo?: string,
-  ): Promise<{ location: string; cookies: string[] }> {
+  ): Promise<{location: string; cookies: string[]}> {
     return this.beginLogin(request, returnTo, false, false, "reactivate");
   }
 
   async beginAccountLink(
     request: FastifyRequest,
     returnTo?: string,
-  ): Promise<{ location: string; cookies: string[] }> {
+  ): Promise<{location: string; cookies: string[]}> {
     const cookies = this.parseCookies(request);
     const deviceUserId = this.verifyDeviceSession(
       cookies[this.cookieNames.device],
@@ -487,7 +489,7 @@ export class AuthService {
       throw new UnauthorizedException("유효한 기존 기기 세션이 필요합니다.");
     }
     const legacy = await this.legacyUsers.findOne({
-      where: { id: deviceUserId },
+      where: {id: deviceUserId},
     });
     if (!legacy?.loginEnabled) {
       throw new ConflictException(
@@ -504,7 +506,7 @@ export class AuthService {
     if (clientSecret) params.set("client_secret", clientSecret);
     const response = await fetch(metadata.token_endpoint, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
+      headers: {"content-type": "application/x-www-form-urlencoded"},
       body: params,
     });
     if (!response.ok) {
@@ -552,21 +554,21 @@ export class AuthService {
         const mercuryRepo = manager.getRepository(MercuryUserEntity);
         const linkRepo = manager.getRepository(AccountLinkEntity);
         const legacy = await legacyRepo.findOne({
-          where: { id: legacyDeviceUserId },
-          lock: { mode: "pessimistic_write" },
+          where: {id: legacyDeviceUserId},
+          lock: {mode: "pessimistic_write"},
         });
         const mercury = await mercuryRepo.findOne({
-          where: { id: mercuryUserId },
-          lock: { mode: "pessimistic_write" },
+          where: {id: mercuryUserId},
+          lock: {mode: "pessimistic_write"},
         });
         if (!legacy || !mercury) {
           throw new UnauthorizedException("계정 소유권을 확인할 수 없습니다.");
         }
         const existingByLegacy = await linkRepo.findOne({
-          where: { legacyDeviceUserId },
+          where: {legacyDeviceUserId},
         });
         const existingByMercury = await linkRepo.findOne({
-          where: { mercuryUserId },
+          where: {mercuryUserId},
         });
         if (
           (existingByLegacy &&
@@ -581,7 +583,7 @@ export class AuthService {
           existing?.linkStatus === "LINKED" &&
           existing.migrationStatus === "COMPLETED"
         ) {
-          return { id: existing.id, completed: true };
+          return {id: existing.id, completed: true};
         }
         const now = new Date();
         const link = existing
@@ -606,7 +608,7 @@ export class AuthService {
                 lastError: null,
               }),
             );
-        return { id: link.id, completed: false };
+        return {id: link.id, completed: false};
       });
 
       const preparedLinkId = prepared.id;
@@ -624,8 +626,8 @@ export class AuthService {
         const linkRepo = manager.getRepository(AccountLinkEntity);
         const auditRepo = manager.getRepository(AccountAuditLogEntity);
         const link = await linkRepo.findOne({
-          where: { id: preparedLinkId },
-          lock: { mode: "pessimistic_write" },
+          where: {id: preparedLinkId},
+          lock: {mode: "pessimistic_write"},
         });
         if (
           !link ||
@@ -638,8 +640,8 @@ export class AuthService {
         await manager
           .createQueryBuilder()
           .update(DiaryEntryEntity)
-          .set({ mercuryUserId })
-          .where('"userId" = :legacyDeviceUserId', { legacyDeviceUserId })
+          .set({mercuryUserId})
+          .where('"userId" = :legacyDeviceUserId', {legacyDeviceUserId})
           .andWhere('"mercuryUserId" IS NULL')
           .execute();
         // 같은 날짜에 중앙 계정으로 먼저 기록한 상태가 있으면 중앙 기록을
@@ -655,8 +657,8 @@ export class AuthService {
         await manager
           .createQueryBuilder()
           .update(DailyBowelStatusEntity)
-          .set({ mercuryUserId })
-          .where('"userId" = :legacyDeviceUserId', { legacyDeviceUserId })
+          .set({mercuryUserId})
+          .where('"userId" = :legacyDeviceUserId', {legacyDeviceUserId})
           .andWhere('"mercuryUserId" IS NULL')
           .execute();
         await manager.query(
@@ -670,12 +672,12 @@ export class AuthService {
         await manager
           .createQueryBuilder()
           .update(MenstrualCycleEntity)
-          .set({ mercuryUserId })
-          .where('"userId" = :legacyDeviceUserId', { legacyDeviceUserId })
+          .set({mercuryUserId})
+          .where('"userId" = :legacyDeviceUserId', {legacyDeviceUserId})
           .andWhere('"mercuryUserId" IS NULL')
           .execute();
         await linkRepo.update(
-          { id: link.id },
+          {id: link.id},
           {
             linkStatus: "LINKED",
             migrationStatus: "COMPLETED",
@@ -685,8 +687,8 @@ export class AuthService {
           },
         );
         await legacyRepo.update(
-          { id: legacyDeviceUserId },
-          { loginEnabled: false, lastVerifiedAt: now },
+          {id: legacyDeviceUserId},
+          {loginEnabled: false, lastVerifiedAt: now},
         );
         await auditRepo.save(
           auditRepo.create({
@@ -705,7 +707,7 @@ export class AuthService {
       if (linkId) {
         await this.accountLinks
           .update(
-            { id: linkId },
+            {id: linkId},
             {
               linkStatus: "FAILED",
               migrationStatus: "PENDING",
@@ -747,8 +749,8 @@ export class AuthService {
     const now = Date.now();
     await this.dataSource.transaction(async (manager) => {
       const user = await manager.findOne(MercuryUserEntity, {
-        where: { id: claims.sub },
-        lock: { mode: "pessimistic_write" },
+        where: {id: claims.sub},
+        lock: {mode: "pessimistic_write"},
       });
       if (!user || user.accountStatus === "DORMANT") {
         throw new DormantAccountException();
@@ -770,8 +772,8 @@ export class AuthService {
       });
       await manager.update(
         MercuryUserEntity,
-        { id: claims.sub },
-        { lastActiveAt: new Date(now), lastAccessedAt: new Date(now) },
+        {id: claims.sub},
+        {lastActiveAt: new Date(now), lastAccessedAt: new Date(now)},
       );
       await manager.insert(AccountAccessLogEntity, {
         mercuryUserId: claims.sub,
@@ -785,10 +787,11 @@ export class AuthService {
   private async reactivateDormantAccount(mercuryUserId: string): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       const user = await manager.findOne(MercuryUserEntity, {
-        where: { id: mercuryUserId },
-        lock: { mode: "pessimistic_write" },
+        where: {id: mercuryUserId},
+        lock: {mode: "pessimistic_write"},
       });
-      if (!user) throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
+      if (!user)
+        throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
       if (user.accountStatus === "DORMANT") {
         user.accountStatus = "ACTIVE";
         user.dormantAt = null;
@@ -801,13 +804,13 @@ export class AuthService {
     request: FastifyRequest,
     code: string,
     state: string,
-  ): Promise<{ location: string; cookies: string[] }> {
+  ): Promise<{location: string; cookies: string[]}> {
     const cookies = this.parseCookies(request);
     const transactionId = cookies[this.cookieNames.transaction];
     if (!transactionId)
       throw new BadRequestException("Missing OIDC transaction");
     const transaction = await this.authTransactions.findOne({
-      where: { id: transactionId },
+      where: {id: transactionId},
     });
     if (
       !transaction ||
@@ -816,7 +819,7 @@ export class AuthService {
     ) {
       throw new BadRequestException("Expired or invalid OIDC state");
     }
-    await this.authTransactions.delete({ id: transaction.id });
+    await this.authTransactions.delete({id: transaction.id});
     const tokens = await this.exchangeToken(
       new URLSearchParams({
         grant_type: "authorization_code",
@@ -895,20 +898,28 @@ export class AuthService {
     };
   }
 
-  private refreshSession(idHash: string, rejectedToken?: string): Promise<boolean> {
+  private refreshSession(
+    idHash: string,
+    rejectedToken?: string,
+  ): Promise<boolean> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(AppSessionEntity);
-      const snapshot = await repo.findOne({ where: { idHash } });
+      const snapshot = await repo.findOne({where: {idHash}});
       if (!snapshot) return false;
       const user = await manager.findOne(MercuryUserEntity, {
-        where: { id: snapshot.mercuryUserId },
-        lock: { mode: "pessimistic_write" },
+        where: {id: snapshot.mercuryUserId},
+        lock: {mode: "pessimistic_write"},
       });
       if (!user || user.accountStatus === "DORMANT") return false;
-      const session = await repo.findOne({ where: { idHash }, lock: { mode: "pessimistic_write" } });
+      const session = await repo.findOne({
+        where: {idHash},
+        lock: {mode: "pessimistic_write"},
+      });
       if (!session || session.expiresAt.getTime() <= Date.now()) return false;
-      if (session.accessTokenExpiresAt.getTime() > Date.now() + 30_000 &&
-          session.accessTokenEncrypted !== rejectedToken)
+      if (
+        session.accessTokenExpiresAt.getTime() > Date.now() + 30_000 &&
+        session.accessTokenEncrypted !== rejectedToken
+      )
         return true;
       try {
         const tokens = await this.exchangeToken(
@@ -936,24 +947,29 @@ export class AuthService {
         await repo.save(session);
         return true;
       } catch {
-        if (rejectedToken === undefined) await repo.delete({ idHash });
+        if (rejectedToken === undefined) await repo.delete({idHash});
         return false;
       }
     });
   }
 
   /** 세션 재사용 직전에 계정 행을 잠가 휴면 배치와 같은 순서로 확인한다. */
-  private async confirmActiveSession(idHash: string): Promise<AppSessionEntity | null> {
+  private async confirmActiveSession(
+    idHash: string,
+  ): Promise<AppSessionEntity | null> {
     return this.dataSource.transaction(async (manager) => {
       const sessionRepo = manager.getRepository(AppSessionEntity);
-      const snapshot = await sessionRepo.findOne({ where: { idHash } });
+      const snapshot = await sessionRepo.findOne({where: {idHash}});
       if (!snapshot) return null;
       const user = await manager.findOne(MercuryUserEntity, {
-        where: { id: snapshot.mercuryUserId },
-        lock: { mode: "pessimistic_write" },
+        where: {id: snapshot.mercuryUserId},
+        lock: {mode: "pessimistic_write"},
       });
       if (!user || user.accountStatus === "DORMANT") return null;
-      const session = await sessionRepo.findOne({ where: { idHash }, lock: { mode: "pessimistic_write" } });
+      const session = await sessionRepo.findOne({
+        where: {idHash},
+        lock: {mode: "pessimistic_write"},
+      });
       if (!session || session.expiresAt.getTime() <= Date.now()) return null;
       session.lastSeenAt = new Date();
       await sessionRepo.save(session);
@@ -965,15 +981,20 @@ export class AuthService {
     request: FastifyRequest,
   ): Promise<AuthPrincipal | null> {
     const session = await this.resolveSession(request);
-    return session ? { kind: "mercury", mercuryUserId: session.mercuryUserId } : null;
+    return session
+      ? {kind: "mercury", mercuryUserId: session.mercuryUserId}
+      : null;
   }
 
-  private async resolveSession(request: FastifyRequest, refreshIfNeeded = true) {
+  private async resolveSession(
+    request: FastifyRequest,
+    refreshIfNeeded = true,
+  ) {
     const cookies = this.parseCookies(request);
     const rawSessionId = cookies[this.cookieNames.session];
     if (rawSessionId) {
       const session = await this.sessions.findOne({
-        where: { idHash: this.hash(rawSessionId) },
+        where: {idHash: this.hash(rawSessionId)},
       });
       if (session && session.expiresAt.getTime() > Date.now()) {
         if (
@@ -995,14 +1016,20 @@ export class AuthService {
       if (!session) return;
       const token = session.accessTokenEncrypted;
       if (session.accessTokenExpiresAt.getTime() > Date.now()) {
-        const status = await this.mercuryIdentity.reportPresence(this.decrypt(token), timeZone);
+        const status = await this.mercuryIdentity.reportPresence(
+          this.decrypt(token),
+          timeZone,
+        );
         if (status !== 401) return;
       }
       if (!(await this.refreshSession(session.idHash, token))) return;
 
       const refreshed = await this.confirmActiveSession(session.idHash);
       if (refreshed && refreshed.accessTokenExpiresAt.getTime() > Date.now()) {
-        await this.mercuryIdentity.reportPresence(this.decrypt(refreshed.accessTokenEncrypted), timeZone);
+        await this.mercuryIdentity.reportPresence(
+          this.decrypt(refreshed.accessTokenEncrypted),
+          timeZone,
+        );
       }
     } catch {
       // Presence is best effort and must not affect the application session.
@@ -1010,19 +1037,30 @@ export class AuthService {
   }
 
   /** 앱이 실제로 열렸을 때만 호출한다. 토큰 갱신·백그라운드 API 요청에는 사용하지 않는다. */
-  async recordAppAccess(principal: AuthPrincipal): Promise<{ recorded: boolean }> {
-    if (principal.kind !== "mercury") return { recorded: false };
+  async recordAppAccess(
+    principal: AuthPrincipal,
+  ): Promise<{recorded: boolean}> {
+    if (principal.kind !== "mercury") return {recorded: false};
     const accessedAt = new Date();
     await this.dataSource.transaction(async (manager) => {
       const user = await manager.findOne(MercuryUserEntity, {
-        where: { id: principal.mercuryUserId },
-        lock: { mode: "pessimistic_write" },
+        where: {id: principal.mercuryUserId},
+        lock: {mode: "pessimistic_write"},
       });
-      if (!user || user.accountStatus === "DORMANT") throw new DormantAccountException();
-      await manager.update(MercuryUserEntity, { id: user.id }, { lastActiveAt: accessedAt, lastAccessedAt: accessedAt });
-      await manager.insert(AccountAccessLogEntity, { mercuryUserId: user.id, eventType: "access", createdAt: accessedAt });
+      if (!user || user.accountStatus === "DORMANT")
+        throw new DormantAccountException();
+      await manager.update(
+        MercuryUserEntity,
+        {id: user.id},
+        {lastActiveAt: accessedAt, lastAccessedAt: accessedAt},
+      );
+      await manager.insert(AccountAccessLogEntity, {
+        mercuryUserId: user.id,
+        eventType: "access",
+        createdAt: accessedAt,
+      });
     });
-    return { recorded: true };
+    return {recorded: true};
   }
 
   async status(request: FastifyRequest) {
@@ -1049,9 +1087,10 @@ export class AuthService {
   async currentUser(request: FastifyRequest) {
     const principal = await this.resolvePrincipal(request);
     if (!principal) throw new UnauthorizedException("로그인이 필요합니다.");
-    if (principal.kind !== "mercury") throw new UnauthorizedException("Mercury Lab 로그인이 필요합니다.");
+    if (principal.kind !== "mercury")
+      throw new UnauthorizedException("Mercury Lab 로그인이 필요합니다.");
     const user = await this.mercuryUsers.findOne({
-      where: { id: principal.mercuryUserId },
+      where: {id: principal.mercuryUserId},
     });
     if (!user)
       throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
@@ -1071,23 +1110,24 @@ export class AuthService {
       throw new UnauthorizedException("Mercury Lab 로그인이 필요합니다.");
     }
     const result = await this.mercuryUsers.update(
-      { id: principal.mercuryUserId, accountStatus: "ACTIVE" },
-      { goalMode },
+      {id: principal.mercuryUserId, accountStatus: "ACTIVE"},
+      {goalMode},
     );
-    if (!result.affected) throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
-    return { goalMode };
+    if (!result.affected)
+      throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
+    return {goalMode};
   }
 
   async logout(
     request: FastifyRequest,
-  ): Promise<{ location: string; cookies: string[] }> {
+  ): Promise<{location: string; cookies: string[]}> {
     const cookies = this.parseCookies(request);
     const rawSessionId = cookies[this.cookieNames.session];
     let idTokenHint: string | undefined;
     if (rawSessionId) {
       try {
         const session = await this.sessions.findOne({
-          where: { idHash: this.hash(rawSessionId) },
+          where: {idHash: this.hash(rawSessionId)},
         });
         if (session) {
           try {
@@ -1097,7 +1137,7 @@ export class AuthService {
           } catch {
             idTokenHint = undefined;
           }
-          await this.sessions.delete({ idHash: session.idHash });
+          await this.sessions.delete({idHash: session.idHash});
         }
       } catch {
         idTokenHint = undefined;

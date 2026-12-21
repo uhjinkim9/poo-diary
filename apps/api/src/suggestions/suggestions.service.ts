@@ -1,9 +1,9 @@
-import { Injectable } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
-import type { HiddenSuggestions, SuggestionScope } from "@poo-diary/shared";
-import { IsNull, Repository } from "typeorm";
-import type { AuthPrincipal } from "../auth/auth.types";
-import { SuggestionHideEntity } from "./suggestion-hide.entity";
+import {Injectable} from "@nestjs/common";
+import {InjectRepository} from "@nestjs/typeorm";
+import type {HiddenSuggestions, SuggestionScope} from "@poo-diary/shared";
+import {IsNull, Repository} from "typeorm";
+import type {AuthPrincipal} from "../auth/auth.types";
+import {SuggestionHideEntity} from "./suggestion-hide.entity";
 
 @Injectable()
 export class SuggestionsService {
@@ -20,21 +20,21 @@ export class SuggestionsService {
   /** 기존 행 조회는 기기 계정의 NULL 비교가 필요하다. */
   private where(principal: AuthPrincipal) {
     return principal.kind === "mercury"
-      ? { mercuryUserId: principal.mercuryUserId }
-      : { userId: principal.legacyDeviceUserId, mercuryUserId: IsNull() };
+      ? {mercuryUserId: principal.mercuryUserId}
+      : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
   }
 
   /** 새 행 저장에 쓰는 실제 컬럼 값이다. */
   private owner(principal: AuthPrincipal) {
     return principal.kind === "mercury"
-      ? { userId: null, mercuryUserId: principal.mercuryUserId }
-      : { userId: principal.legacyDeviceUserId, mercuryUserId: null };
+      ? {userId: null, mercuryUserId: principal.mercuryUserId}
+      : {userId: principal.legacyDeviceUserId, mercuryUserId: null};
   }
 
   private rows(principal: AuthPrincipal, scope?: SuggestionScope) {
     return this.hides.find({
-      where: scope ? { ...this.where(principal), scope } : this.where(principal),
-      order: { createdAt: "ASC" },
+      where: scope ? {...this.where(principal), scope} : this.where(principal),
+      order: {createdAt: "ASC"},
     });
   }
 
@@ -74,11 +74,15 @@ export class SuggestionsService {
   }
 
   /** 숨김을 풀면 자동완성 후보로 다시 돌아온다. */
-  async restore(principal: AuthPrincipal, scope: SuggestionScope, label: string) {
+  async restore(
+    principal: AuthPrincipal,
+    scope: SuggestionScope,
+    label: string,
+  ) {
     const labelKey = this.key(label);
     if (!labelKey) return;
     const rows = await this.hides.find({
-      where: { ...this.where(principal), scope, labelKey },
+      where: {...this.where(principal), scope, labelKey},
     });
     if (rows.length) await this.hides.remove(rows);
   }

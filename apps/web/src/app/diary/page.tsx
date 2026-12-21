@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useDiaryList } from "@/hooks/useDiary";
+import {useDiaryList} from "@/hooks/useDiary";
 import type {
   DiaryEntry,
   FoodEntry,
@@ -10,13 +10,13 @@ import type {
   StoolColor,
   WorkoutSession,
 } from "@poo-diary/shared";
-import { FOOD_TAG_META, cardioRecordSummary } from "@poo-diary/shared";
+import {FOOD_TAG_META, cardioRecordSummary} from "@poo-diary/shared";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { useWorkouts } from "@/hooks/useWorkout";
-import { useFoodEntries } from "@/hooks/useFood";
-import { useInBody } from "@/hooks/useInBody";
-import { InBodySummary } from "@/components/InBodySummary";
+import {useMemo, useState} from "react";
+import {useWorkouts} from "@/hooks/useWorkout";
+import {useFoodEntries} from "@/hooks/useFood";
+import {useInBody} from "@/hooks/useInBody";
+import {InBodySummary} from "@/components/InBodySummary";
 
 const COLOR_SWATCHES: Record<StoolColor, string> = {
   brown: "#8B4513",
@@ -38,14 +38,14 @@ const BRISTOL_EMOJIS: Record<number, string> = {
   7: "🚿",
 };
 
-function EntryCard({ entry }: { entry: DiaryEntry }) {
+function EntryCard({entry}: {entry: DiaryEntry}) {
   const date = new Date(entry.recordedAt);
   return (
     <li>
       <div className="card p-4 flex gap-4 items-start">
         <div
           className="w-10 h-10 rounded-2xl flex-shrink-0 mt-0.5 shadow-inner"
-          style={{ backgroundColor: COLOR_SWATCHES[entry.color] }}
+          style={{backgroundColor: COLOR_SWATCHES[entry.color]}}
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1">
@@ -87,7 +87,7 @@ function EntryCard({ entry }: { entry: DiaryEntry }) {
   );
 }
 
-function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
+function WorkoutSummaryCard({workouts}: {workouts: WorkoutSession[]}) {
   const strength = workouts.find((workout) => workout.kind === "strength");
   const climbing = workouts.find((workout) => workout.kind === "climbing");
   const running = workouts.find((workout) => workout.kind === "running");
@@ -139,8 +139,8 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
         )}
         {climbing && climbed.length === 0 && (
           <p className="mt-1 text-xs text-sky-900">
-            🧗 클라이밍{climbing.gymName ? ` · ${climbing.gymName}` : ""} ·
-            레벨 기록 없음
+            🧗 클라이밍{climbing.gymName ? ` · ${climbing.gymName}` : ""} · 레벨
+            기록 없음
           </p>
         )}
         {running && (
@@ -163,7 +163,9 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
               </p>
             ))
           ) : (
-            <p className="mt-1 text-xs text-sky-900">🔥 유산소 · 기구 기록 없음</p>
+            <p className="mt-1 text-xs text-sky-900">
+              🔥 유산소 · 기구 기록 없음
+            </p>
           ))}
         {simpleSessions.map((workout) => {
           const meta: Record<WorkoutSession["kind"], string> = {
@@ -180,7 +182,10 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
             other: "📝 기타",
           };
           return (
-            <p key={workout.id} className="mt-1 text-xs text-sky-900">
+            <p
+              key={workout.id}
+              className="mt-1 text-xs text-sky-900"
+            >
               {meta[workout.kind]}
               {workout.note ? ` · ${workout.note}` : ""}
             </p>
@@ -191,33 +196,39 @@ function WorkoutSummaryCard({ workouts }: { workouts: WorkoutSession[] }) {
   );
 }
 
-function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
+function FoodSummaryCard({foods}: {foods: FoodEntry[]}) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const editableFoods = foods.filter((food) => food.menu !== "기존 식단 태그");
   const editableFoodGroups = Array.from(
     editableFoods.reduce((map, food) => {
       const key = food.mealGroupId ?? food.id;
-      const group = map.get(key) ?? { id: food.id, menus: new Set<string>() };
+      const group = map.get(key) ?? {id: food.id, menus: new Set<string>()};
       group.menus.add(food.menu);
       map.set(key, group);
       return map;
-    }, new Map<string, { id: string; menus: Set<string> }>()),
-  ).map(([, group]) => ({ ...group, label: [...group.menus].join(", ") }));
+    }, new Map<string, {id: string; menus: Set<string>}>()),
+  ).map(([, group]) => ({...group, label: [...group.menus].join(", ")}));
   const rows = Array.from(
     foods.reduce((map, food) => {
       const key = food.recordedAt;
-      const row = map.get(key) ?? { recordedAt: food.recordedAt, tags: new Set<FoodTag>(), menus: new Set<string>() };
+      const row = map.get(key) ?? {
+        recordedAt: food.recordedAt,
+        tags: new Set<FoodTag>(),
+        menus: new Set<string>(),
+      };
       for (const tag of food.tags ?? []) row.tags.add(tag);
       if (food.menu !== "기존 식단 태그") row.menus.add(food.menu);
       map.set(key, row);
       return map;
-    }, new Map<string, { recordedAt: string; tags: Set<FoodTag>; menus: Set<string> }>()),
+    }, new Map<string, {recordedAt: string; tags: Set<FoodTag>; menus: Set<string>}>()),
   ).map(([, row]) => ({
     ...row,
     summary: [
       [...row.tags].map((tag) => FOOD_TAG_META[tag].label).join(", "),
       [...row.menus].join(", "),
-    ].filter(Boolean).join(" · "),
+    ]
+      .filter(Boolean)
+      .join(" · "),
   }));
   return (
     <li>
@@ -252,13 +263,50 @@ function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
         </ul>
       </div>
       {isPickerOpen && (
-        <div className="fixed inset-0 z-[60] flex items-end bg-black/30" role="dialog" aria-modal="true" aria-label="수정할 식단 기록 선택">
-          <button type="button" className="absolute inset-0" aria-label="닫기" onClick={() => setIsPickerOpen(false)} />
+        <div
+          className="fixed inset-0 z-[60] flex items-end bg-black/30"
+          role="dialog"
+          aria-modal="true"
+          aria-label="수정할 식단 기록 선택"
+        >
+          <button
+            type="button"
+            className="absolute inset-0"
+            aria-label="닫기"
+            onClick={() => setIsPickerOpen(false)}
+          />
           <div className="relative w-full rounded-t-3xl bg-white p-5 pb-8 shadow-2xl">
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-gray-200" />
-            <div className="mb-3 flex items-center justify-between"><h2 className="font-black text-amber-900">수정할 식단 선택</h2><button type="button" onClick={() => setIsPickerOpen(false)} className="text-sm text-gray-400">닫기</button></div>
-            <ul className="space-y-2">{editableFoodGroups.map((group) => <li key={group.id}><Link href={`/food/${group.id}/edit?from=diary`} className="flex items-center justify-between rounded-2xl border border-teal-100 bg-teal-50/50 px-4 py-3 text-sm font-semibold text-teal-950"><span className="truncate">{group.label}</span><span className="ml-3 shrink-0 text-xs text-teal-700">수정 ›</span></Link></li>)}</ul>
-            {editableFoodGroups.length === 0 && <p className="py-5 text-center text-sm text-gray-500">수정할 메뉴 기록이 없어요.</p>}
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-black text-amber-900">수정할 식단 선택</h2>
+              <button
+                type="button"
+                onClick={() => setIsPickerOpen(false)}
+                className="text-sm text-gray-400"
+              >
+                닫기
+              </button>
+            </div>
+            <ul className="space-y-2">
+              {editableFoodGroups.map((group) => (
+                <li key={group.id}>
+                  <Link
+                    href={`/food/${group.id}/edit?from=diary`}
+                    className="flex items-center justify-between rounded-2xl border border-teal-100 bg-teal-50/50 px-4 py-3 text-sm font-semibold text-teal-950"
+                  >
+                    <span className="truncate">{group.label}</span>
+                    <span className="ml-3 shrink-0 text-xs text-teal-700">
+                      수정 ›
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {editableFoodGroups.length === 0 && (
+              <p className="py-5 text-center text-sm text-gray-500">
+                수정할 메뉴 기록이 없어요.
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -267,26 +315,48 @@ function FoodSummaryCard({ foods }: { foods: FoodEntry[] }) {
 }
 
 export default function DiaryListPage() {
-  const { data: entries, isLoading, isError } = useDiaryList();
-  const { data: workouts = [] } = useWorkouts();
-  const { data: foods = [] } = useFoodEntries();
-  const { data: measurements, isLoading: isInBodyLoading, isError: isInBodyError } = useInBody();
+  const {data: entries, isLoading, isError} = useDiaryList();
+  const {data: workouts = []} = useWorkouts();
+  const {data: foods = []} = useFoodEntries();
+  const {
+    data: measurements,
+    isLoading: isInBodyLoading,
+    isError: isInBodyError,
+  } = useInBody();
   const [visibleDateCount, setVisibleDateCount] = useState(14);
   const groupedDates = useMemo(() => {
     const keyOf = (recordedAt: string) =>
       new Date(recordedAt).toLocaleDateString("en-CA", {
         timeZone: "Asia/Seoul",
       });
-    const groups = new Map<string, { date: string; entries: DiaryEntry[]; workouts: WorkoutSession[]; foods: FoodEntry[]; inBody: InBodyRecord[] }>();
+    const groups = new Map<
+      string,
+      {
+        date: string;
+        entries: DiaryEntry[];
+        workouts: WorkoutSession[];
+        foods: FoodEntry[];
+        inBody: InBodyRecord[];
+      }
+    >();
     const groupFor = (date: string) => {
-      const current = groups.get(date) ?? { date, entries: [], workouts: [], foods: [], inBody: [] };
+      const current = groups.get(date) ?? {
+        date,
+        entries: [],
+        workouts: [],
+        foods: [],
+        inBody: [],
+      };
       groups.set(date, current);
       return current;
     };
-    for (const entry of entries ?? []) groupFor(keyOf(entry.recordedAt)).entries.push(entry);
-    for (const workout of workouts) groupFor(workout.workoutDate).workouts.push(workout);
+    for (const entry of entries ?? [])
+      groupFor(keyOf(entry.recordedAt)).entries.push(entry);
+    for (const workout of workouts)
+      groupFor(workout.workoutDate).workouts.push(workout);
     for (const food of foods) groupFor(keyOf(food.recordedAt)).foods.push(food);
-    for (const record of measurements ?? []) groupFor(keyOf(record.measuredAt)).inBody.push(record);
+    for (const record of measurements ?? [])
+      groupFor(keyOf(record.measuredAt)).inBody.push(record);
     return [...groups.values()].sort((a, b) => b.date.localeCompare(a.date));
   }, [entries, workouts, foods, measurements]);
   const visibleGroups = groupedDates.slice(0, visibleDateCount);
@@ -315,16 +385,30 @@ export default function DiaryListPage() {
         </div>
       )}
 
-      {isInBodyError && <p role="alert" className="mb-3 text-sm text-red-700">인바디 기록을 불러오지 못했어요.</p>}
-      {!isLoading && !isInBodyLoading && !isError && !isInBodyError && groupedDates.length === 0 && (
-        <div className="flex flex-col items-center gap-3 mt-24 text-amber-600">
-          <span className="text-5xl">💩</span>
-          <p className="font-semibold">첫 기록을 남겨보세요!</p>
-          <Link href="/diary/new" className="btn-primary px-6 py-2 text-sm">
-            지금 기록하기
-          </Link>
-        </div>
+      {isInBodyError && (
+        <p
+          role="alert"
+          className="mb-3 text-sm text-red-700"
+        >
+          인바디 기록을 불러오지 못했어요.
+        </p>
       )}
+      {!isLoading &&
+        !isInBodyLoading &&
+        !isError &&
+        !isInBodyError &&
+        groupedDates.length === 0 && (
+          <div className="flex flex-col items-center gap-3 mt-24 text-amber-600">
+            <span className="text-5xl">💩</span>
+            <p className="font-semibold">첫 기록을 남겨보세요!</p>
+            <Link
+              href="/diary/new"
+              className="btn-primary px-6 py-2 text-sm"
+            >
+              지금 기록하기
+            </Link>
+          </div>
+        )}
 
       {!isLoading && !isError && groupedDates.length > 0 && (
         <>
@@ -338,15 +422,20 @@ export default function DiaryListPage() {
                 <li className="flex items-center gap-3 py-1">
                   <span className="flex-1 h-px bg-amber-100" />
                   <span className="text-[11px] font-semibold text-amber-400 whitespace-nowrap">
-                    <Link href={`/day/${group.date}`}>{new Date(`${group.date}T12:00:00`).toLocaleDateString(
-                      "ko-KR",
-                      { year: "numeric", month: "long", day: "numeric" },
-                    )}</Link>
+                    <Link href={`/day/${group.date}`}>
+                      {new Date(`${group.date}T12:00:00`).toLocaleDateString(
+                        "ko-KR",
+                        {year: "numeric", month: "long", day: "numeric"},
+                      )}
+                    </Link>
                   </span>
                   <span className="flex-1 h-px bg-amber-100" />
                 </li>
                 {group.entries.map((entry) => (
-                  <EntryCard key={entry.id} entry={entry} />
+                  <EntryCard
+                    key={entry.id}
+                    entry={entry}
+                  />
                 ))}
                 {group.workouts.length > 0 && (
                   <WorkoutSummaryCard workouts={group.workouts} />
@@ -355,13 +444,19 @@ export default function DiaryListPage() {
                   <FoodSummaryCard foods={group.foods} />
                 )}
                 {group.inBody.length > 0 && (
-                  <li><InBodySummary records={group.inBody} /></li>
+                  <li>
+                    <InBodySummary records={group.inBody} />
+                  </li>
                 )}
               </React.Fragment>
             ))}
           </ul>
           {groupedDates.length > visibleDateCount && (
-            <button type="button" onClick={() => setVisibleDateCount((count) => count + 14)} className="mt-5 w-full rounded-xl border border-amber-200 bg-amber-50 py-3 text-sm font-bold text-amber-800">
+            <button
+              type="button"
+              onClick={() => setVisibleDateCount((count) => count + 14)}
+              className="mt-5 w-full rounded-xl border border-amber-200 bg-amber-50 py-3 text-sm font-bold text-amber-800"
+            >
               이전 기록 더 보기 ({groupedDates.length - visibleDateCount}일)
             </button>
           )}

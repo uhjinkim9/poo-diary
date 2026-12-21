@@ -1,6 +1,6 @@
-import { createHash, randomBytes } from "crypto";
+import {createHash, randomBytes} from "crypto";
 
-export function createPkcePair(): { verifier: string; challenge: string } {
+export function createPkcePair(): {verifier: string; challenge: string} {
   const verifier = randomBytes(64).toString("base64url");
   return {
     verifier,

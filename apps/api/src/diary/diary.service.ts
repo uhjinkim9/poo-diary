@@ -4,19 +4,19 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
-import { FindOptionsWhere, IsNull, Repository } from "typeorm";
+import {InjectRepository} from "@nestjs/typeorm";
+import {FindOptionsWhere, IsNull, Repository} from "typeorm";
 import type {
   DailyBowelStatus,
   FoodCorrelation,
   FoodTag,
 } from "@poo-diary/shared";
-import type { AuthPrincipal } from "../auth/auth.types";
-import { CreateDiaryDto } from "./dto/create-diary.dto";
-import { UpdateDiaryDto } from "./dto/update-diary.dto";
-import { DiaryEntryEntity } from "./diary.entity";
-import { DailyBowelStatusEntity } from "./daily-bowel-status.entity";
-import { MenstrualCycleEntity } from "../cycle/menstrual-cycle.entity";
+import type {AuthPrincipal} from "../auth/auth.types";
+import {CreateDiaryDto} from "./dto/create-diary.dto";
+import {UpdateDiaryDto} from "./dto/update-diary.dto";
+import {DiaryEntryEntity} from "./diary.entity";
+import {DailyBowelStatusEntity} from "./daily-bowel-status.entity";
+import {MenstrualCycleEntity} from "../cycle/menstrual-cycle.entity";
 
 @Injectable()
 export class DiaryService {
@@ -29,18 +29,20 @@ export class DiaryService {
     private readonly cycleRepo: Repository<MenstrualCycleEntity>,
   ) {}
 
-  private ownerWhere(principal: AuthPrincipal): FindOptionsWhere<DiaryEntryEntity> {
+  private ownerWhere(
+    principal: AuthPrincipal,
+  ): FindOptionsWhere<DiaryEntryEntity> {
     return principal.kind === "mercury"
-      ? { mercuryUserId: principal.mercuryUserId }
-      : { userId: principal.legacyDeviceUserId, mercuryUserId: IsNull() };
+      ? {mercuryUserId: principal.mercuryUserId}
+      : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
   }
 
   private dailyStatusOwnerWhere(
     principal: AuthPrincipal,
   ): FindOptionsWhere<DailyBowelStatusEntity> {
     return principal.kind === "mercury"
-      ? { mercuryUserId: principal.mercuryUserId }
-      : { userId: principal.legacyDeviceUserId, mercuryUserId: IsNull() };
+      ? {mercuryUserId: principal.mercuryUserId}
+      : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
   }
 
   private dateInKorea(value: Date): string {
@@ -61,9 +63,7 @@ export class DiaryService {
     }
   }
 
-  private toDailyStatus(
-    status: DailyBowelStatusEntity,
-  ): DailyBowelStatus {
+  private toDailyStatus(status: DailyBowelStatusEntity): DailyBowelStatus {
     return {
       date: status.statusDate,
       noBowelMovement: status.noBowelMovement,
@@ -76,13 +76,14 @@ export class DiaryService {
     recordedAt: Date,
   ): Promise<number | null> {
     const recordDate = this.dateInKorea(recordedAt);
-    const owner = principal.kind === "mercury"
-      ? { mercuryUserId: principal.mercuryUserId }
-      : { userId: principal.legacyDeviceUserId, mercuryUserId: IsNull() };
+    const owner =
+      principal.kind === "mercury"
+        ? {mercuryUserId: principal.mercuryUserId}
+        : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
     const cycle = await this.cycleRepo
       .createQueryBuilder("cycle")
       .where(owner)
-      .andWhere('cycle."startedAt" <= :recordDate', { recordDate })
+      .andWhere('cycle."startedAt" <= :recordDate', {recordDate})
       .andWhere('(cycle."endedAt" IS NULL OR cycle."endedAt" >= :recordDate)')
       .orderBy('cycle."startedAt"', "DESC")
       .getOne();
@@ -95,13 +96,16 @@ export class DiaryService {
   findAll(principal: AuthPrincipal): Promise<DiaryEntryEntity[]> {
     return this.repo.find({
       where: this.ownerWhere(principal),
-      order: { recordedAt: "DESC" },
+      order: {recordedAt: "DESC"},
     });
   }
 
-  async findOne(id: string, principal: AuthPrincipal): Promise<DiaryEntryEntity> {
+  async findOne(
+    id: string,
+    principal: AuthPrincipal,
+  ): Promise<DiaryEntryEntity> {
     const entry = await this.repo.findOne({
-      where: { id, ...this.ownerWhere(principal) },
+      where: {id, ...this.ownerWhere(principal)},
     });
     if (!entry) throw new NotFoundException(`일지를 찾을 수 없습니다: ${id}`);
     return entry;
@@ -114,7 +118,8 @@ export class DiaryService {
     const recordedAt = dto.recordedAt ? new Date(dto.recordedAt) : new Date();
     const entry = this.repo.create({
       userId: principal.kind === "legacy" ? principal.legacyDeviceUserId : null,
-      mercuryUserId: principal.kind === "mercury" ? principal.mercuryUserId : null,
+      mercuryUserId:
+        principal.kind === "mercury" ? principal.mercuryUserId : null,
       bristolType: dto.bristolType,
       color: dto.color,
       hasPain: dto.hasPain,
@@ -171,7 +176,7 @@ export class DiaryService {
   ): Promise<DailyBowelStatus[]> {
     const statuses = await this.dailyStatusRepo.find({
       where: this.dailyStatusOwnerWhere(principal),
-      order: { statusDate: "DESC" },
+      order: {statusDate: "DESC"},
     });
     return statuses.map((status) => this.toDailyStatus(status));
   }
@@ -187,7 +192,7 @@ export class DiaryService {
       return null;
     }
 
-    const entries = await this.repo.find({ where: this.ownerWhere(principal) });
+    const entries = await this.repo.find({where: this.ownerWhere(principal)});
     if (entries.some((entry) => this.dateInKorea(entry.recordedAt) === date)) {
       throw new ConflictException(
         "이 날짜에는 이미 배변 기록이 있어 ‘배변 없음’으로 표시할 수 없습니다.",
@@ -198,11 +203,12 @@ export class DiaryService {
       ...this.dailyStatusOwnerWhere(principal),
       statusDate: date,
     };
-    const existing = await this.dailyStatusRepo.findOne({ where });
+    const existing = await this.dailyStatusRepo.findOne({where});
     const saved = await this.dailyStatusRepo.save(
       existing ??
         this.dailyStatusRepo.create({
-          userId: principal.kind === "legacy" ? principal.legacyDeviceUserId : null,
+          userId:
+            principal.kind === "legacy" ? principal.legacyDeviceUserId : null,
           mercuryUserId:
             principal.kind === "mercury" ? principal.mercuryUserId : null,
           statusDate: date,
@@ -223,16 +229,18 @@ export class DiaryService {
   }
 
   /** 식품 태그별 배변 상관관계 집계 */
-  async getFoodCorrelation(principal: AuthPrincipal): Promise<FoodCorrelation[]> {
-    const entries = await this.repo.find({ where: this.ownerWhere(principal) });
+  async getFoodCorrelation(
+    principal: AuthPrincipal,
+  ): Promise<FoodCorrelation[]> {
+    const entries = await this.repo.find({where: this.ownerWhere(principal)});
     const map = new Map<
       FoodTag,
-      { bristolSum: number; painCount: number; count: number }
+      {bristolSum: number; painCount: number; count: number}
     >();
 
     for (const entry of entries) {
       for (const food of entry.foods as FoodTag[]) {
-        const cur = map.get(food) ?? { bristolSum: 0, painCount: 0, count: 0 };
+        const cur = map.get(food) ?? {bristolSum: 0, painCount: 0, count: 0};
         map.set(food, {
           bristolSum: cur.bristolSum + entry.bristolType,
           painCount: cur.painCount + (entry.hasPain ? 1 : 0),
@@ -242,7 +250,7 @@ export class DiaryService {
     }
 
     return Array.from(map.entries())
-      .map(([food, { bristolSum, painCount, count }]) => ({
+      .map(([food, {bristolSum, painCount, count}]) => ({
         food,
         count,
         avgBristolType: Math.round((bristolSum / count) * 10) / 10,

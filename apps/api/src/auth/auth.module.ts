@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import {
+  AccountAccessLogEntity,
   AccountLinkEntity,
   AccountAuditLogEntity,
   AppSessionEntity,
@@ -21,6 +22,7 @@ import { MercuryIdentityService } from "./mercury-identity.service";
       MercuryUserEntity,
       AccountLinkEntity,
       AccountAuditLogEntity,
+      AccountAccessLogEntity,
       OidcAuthTransactionEntity,
       AppSessionEntity,
     ]),

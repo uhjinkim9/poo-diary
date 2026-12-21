@@ -11,21 +11,21 @@ export class MenstrualCycleEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ type: "varchar", length: 36, nullable: true })
+  @Column({type: "varchar", length: 36, nullable: true})
   userId!: string | null;
 
-  @Column({ type: "varchar", length: 255, nullable: true })
+  @Column({type: "varchar", length: 255, nullable: true})
   mercuryUserId!: string | null;
 
-  @Column({ type: "date" })
+  @Column({type: "date"})
   startedAt!: string;
 
-  @Column({ type: "date", nullable: true })
+  @Column({type: "date", nullable: true})
   endedAt!: string | null;
 
-  @CreateDateColumn({ type: "timestamptz" })
+  @CreateDateColumn({type: "timestamptz"})
   createdAt!: Date;
 
-  @UpdateDateColumn({ type: "timestamptz" })
+  @UpdateDateColumn({type: "timestamptz"})
   updatedAt!: Date;
 }

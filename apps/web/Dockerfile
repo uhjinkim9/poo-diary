@@ -14,7 +14,7 @@ ARG INTERNAL_API_URL=http://poo-diary-api:3001
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV INTERNAL_API_URL=$INTERNAL_API_URL
 ENV DOCKER_BUILD=1
-RUN pnpm --filter @poo-diary/web build
+RUN pnpm --filter @poo-diary/web... build
 
 # ── 프로덕션 이미지 (Next.js standalone) ─────────────────
 FROM node:20-alpine AS runner

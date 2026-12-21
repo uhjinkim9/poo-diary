@@ -1,6 +1,6 @@
-import { Module } from "@nestjs/common";
-import { DormancyInternalController } from "./dormancy.controller";
-import { DormancyService } from "./dormancy.service";
+import {Module} from "@nestjs/common";
+import {DormancyInternalController} from "./dormancy.controller";
+import {DormancyService} from "./dormancy.service";
 
 @Module({
   controllers: [DormancyInternalController],
