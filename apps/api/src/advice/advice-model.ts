@@ -43,6 +43,15 @@ function line(value: unknown, maxLength = 500): string {
   return (word && word.length >= maxLength * 0.6 ? word : clipped).trimEnd() + "…";
 }
 
+const SENTENCE_BOUNDARY = /(?<=[.!?。！？])(?!\d)\s+/u;
+
+function dedupeSentences(value: string, seen: Set<string>): string {
+  const parts = value.split(SENTENCE_BOUNDARY).map((part) => part.trim()).filter(Boolean);
+  const kept = parts.filter((part) => !seen.has(part));
+  for (const part of kept) seen.add(part);
+  return kept.join(" ");
+}
+
 export function parseAdvice(text: string, includeCycle: boolean): DailyAdviceContent {
   const result = record(JSON.parse(text));
   const nutrition = record(result.nutritionAndMeals);
@@ -51,22 +60,26 @@ export function parseAdvice(text: string, includeCycle: boolean): DailyAdviceCon
   if (!Array.isArray(nutrition.menuExamples) || nutrition.menuExamples.length < 2 || nutrition.menuExamples.length > 3) {
     throw new Error("Invalid advice menus");
   }
+  const seen = new Set<string>();
+  const dedupe = (value: string) => dedupeSentences(value, seen);
+  const summary = dedupe(line(result.summary, 240).replace(/\s+/g, " "));
+  const nutritionAndMeals = {
+    macroDirection: dedupe(line(nutrition.macroDirection)),
+    energyDirection: dedupe(line(nutrition.energyDirection)),
+    portionGuide: dedupe(line(nutrition.portionGuide)),
+    menuExamples: nutrition.menuExamples.map((menu) => line(menu, 120)),
+  };
+  const workoutAndRest = {
+    weeklyFrequency: dedupe(line(workout.weeklyFrequency)),
+    todayIntensity: dedupe(line(workout.todayIntensity)),
+    restTiming: dedupe(line(workout.restTiming)),
+  };
+  const gutNote = dedupe(line(notes.gutNote));
+  const cycleNote = includeCycle && notes.cycleNote !== null ? dedupe(line(notes.cycleNote)) : null;
   return {
-    summary: line(result.summary, 240).replace(/\s+/g, " "),
-    nutritionAndMeals: {
-      macroDirection: line(nutrition.macroDirection),
-      energyDirection: line(nutrition.energyDirection),
-      portionGuide: line(nutrition.portionGuide),
-      menuExamples: nutrition.menuExamples.map((menu) => line(menu, 120)),
-    },
-    workoutAndRest: {
-      weeklyFrequency: line(workout.weeklyFrequency),
-      todayIntensity: line(workout.todayIntensity),
-      restTiming: line(workout.restTiming),
-    },
-    gutAndCycleNote: {
-      gutNote: line(notes.gutNote),
-      cycleNote: includeCycle && notes.cycleNote !== null ? line(notes.cycleNote) : null,
-    },
+    summary,
+    nutritionAndMeals,
+    workoutAndRest,
+    gutAndCycleNote: {gutNote, cycleNote},
   };
 }
