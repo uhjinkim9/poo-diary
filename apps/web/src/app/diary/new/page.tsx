@@ -1,6 +1,6 @@
 "use client";
 
-import { DiaryForm } from "@/components/DiaryForm";
+import { DiaryForm } from "@/components/diary/DiaryForm";
 import { useCreateDiary } from "@/hooks/useDiary";
 import { useCycles } from "@/hooks/useCycle";
 import { useRouter, useSearchParams } from "next/navigation";

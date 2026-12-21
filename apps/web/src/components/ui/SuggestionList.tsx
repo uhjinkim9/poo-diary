@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import type {MouseEvent} from "react";
 
 /**
  * 자동완성 후보 목록.

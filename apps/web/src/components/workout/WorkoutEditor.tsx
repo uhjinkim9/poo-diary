@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import {useMemo, useState} from "react";
 import {
   CARDIO_MACHINE_LABELS,
   distanceFromSpeed,
@@ -17,23 +17,23 @@ import {
   type WorkoutSession,
   type WorkoutKind,
 } from "@poo-diary/shared";
-import { useSuggestionHides } from "@/hooks/useSuggestions";
-import { SuggestionList, SuggestionUndo } from "./SuggestionList";
-import { Toast } from "./Toast";
+import {useSuggestionHides} from "@/hooks/useSuggestions";
+import {SuggestionList, SuggestionUndo} from "@/components/ui/SuggestionList";
+import {Toast} from "@/components/ui/Toast";
 
 const PARTS: BodyPart[] = ["가슴", "어깨", "등", "엉덩이", "허벅지"];
-const WORKOUT_OPTIONS: Array<{ kind: WorkoutKind; label: string }> = [
-  { kind: "strength", label: "🏋️ 웨이트" },
-  { kind: "climbing", label: "🧗 클라이밍" },
-  { kind: "running", label: "🏃 러닝" },
-  { kind: "cardio", label: "🔥 유산소" },
-  { kind: "walking", label: "🚶 걷기" },
-  { kind: "cycling", label: "🚴 자전거" },
-  { kind: "swimming", label: "🏊 수영" },
-  { kind: "yoga", label: "🧘 요가" },
-  { kind: "pilates", label: "🤸 필라테스" },
-  { kind: "ball-sports", label: "🏸 구기 운동" },
-  { kind: "other", label: "📝 기타" },
+const WORKOUT_OPTIONS: Array<{kind: WorkoutKind; label: string}> = [
+  {kind: "strength", label: "🏋️ 웨이트"},
+  {kind: "climbing", label: "🧗 클라이밍"},
+  {kind: "running", label: "🏃 러닝"},
+  {kind: "cardio", label: "🔥 유산소"},
+  {kind: "walking", label: "🚶 걷기"},
+  {kind: "cycling", label: "🚴 자전거"},
+  {kind: "swimming", label: "🏊 수영"},
+  {kind: "yoga", label: "🧘 요가"},
+  {kind: "pilates", label: "🤸 필라테스"},
+  {kind: "ball-sports", label: "🏸 구기 운동"},
+  {kind: "other", label: "📝 기타"},
 ];
 const CARDIO_MACHINES: CardioMachine[] = [
   "treadmill",
@@ -115,8 +115,8 @@ const toCardioRecord = (draft: CardioDraft): CardioRecord => {
       cadenceRpm: draft.cadenceRpm,
     };
   if (draft.machine === "elliptical")
-    return { ...base, level: draft.level, distanceKm: draft.distanceKm };
-  return { ...base, level: draft.level, steps: draft.steps };
+    return {...base, level: draft.level, distanceKm: draft.distanceKm};
+  return {...base, level: draft.level, steps: draft.steps};
 };
 const GENERIC_KINDS: WorkoutKind[] = [
   "walking",
@@ -172,7 +172,7 @@ const toExercises = (sets: StrengthSet[]): ExerciseDraft[] => {
   });
   return grouped.size
     ? [...grouped.values()]
-    : [{ exercise: "", sets: [blankSet()] }];
+    : [{exercise: "", sets: [blankSet()]}];
 };
 
 function CardioNumberField({
@@ -238,7 +238,7 @@ export function WorkoutEditor({
   );
   const [levels, setLevels] = useState<number[]>(
     Array.from(
-      { length: 10 },
+      {length: 10},
       (_, i) =>
         climbing?.climbingResults.find((r) => r.level === i + 1)
           ?.successCount ?? 0,
@@ -276,7 +276,7 @@ export function WorkoutEditor({
   >(null);
   const [focusedGym, setFocusedGym] = useState(false);
   // 자동완성에서 숨긴 동작·암장은 여기서 걸러 낸다. 저장된 운동 기록은 그대로 남는다.
-  const { hiddenKeys, hide, restore, lastHidden } =
+  const {hiddenKeys, hide, restore, lastHidden} =
     useSuggestionHides("exercise");
   const {
     hiddenKeys: hiddenGymKeys,
@@ -294,7 +294,7 @@ export function WorkoutEditor({
   const updateCardio = (index: number, patch: Partial<CardioDraft>) =>
     setCardioDrafts((current) =>
       current.map((draft, i) =>
-        i === index ? fillAutoDistance({ ...draft, ...patch }) : draft,
+        i === index ? fillAutoDistance({...draft, ...patch}) : draft,
       ),
     );
   const changeCardioMachine = (index: number, machine: CardioMachine) =>
@@ -317,7 +317,7 @@ export function WorkoutEditor({
   ) =>
     setExercises((current) =>
       current.map((exercise, index) =>
-        index === exerciseIndex ? { ...exercise, ...patch } : exercise,
+        index === exerciseIndex ? {...exercise, ...patch} : exercise,
       ),
     );
   const updateSet = (
@@ -331,7 +331,7 @@ export function WorkoutEditor({
           ? {
               ...exercise,
               sets: exercise.sets.map((set, i) =>
-                i === setIndex ? { ...set, ...patch } : set,
+                i === setIndex ? {...set, ...patch} : set,
               ),
             }
           : exercise,
@@ -354,7 +354,7 @@ export function WorkoutEditor({
         index !== exerciseIndex
           ? exercise
           : exercise.sets.length === 1
-            ? { ...exercise, sets: [blankSet()] }
+            ? {...exercise, sets: [blankSet()]}
             : {
                 ...exercise,
                 sets: exercise.sets.filter((_, i) => i !== setIndex),
@@ -364,7 +364,7 @@ export function WorkoutEditor({
   const removeExercise = (exerciseIndex: number) =>
     setExercises((current) =>
       current.length === 1
-        ? [{ exercise: "", sets: [blankSet()] }]
+        ? [{exercise: "", sets: [blankSet()]}]
         : current.filter((_, index) => index !== exerciseIndex),
     );
   const matchingExercises = useMemo(
@@ -408,7 +408,7 @@ export function WorkoutEditor({
     );
     // 동작·세트가 비어 있어도 "웨이트를 했다"는 날짜 기록은 남긴다.
     if (hasKind("strength"))
-      sessions.push({ kind: "strength", bodyParts: parts, note, strengthSets });
+      sessions.push({kind: "strength", bodyParts: parts, note, strengthSets});
     if (hasKind("climbing"))
       sessions.push({
         kind: "climbing",
@@ -433,12 +433,12 @@ export function WorkoutEditor({
         .map(fillAutoDistance)
         .filter(hasCardioValue)
         .map(toCardioRecord);
-      sessions.push({ kind: "cardio", cardioRecords: filled });
+      sessions.push({kind: "cardio", cardioRecords: filled});
     }
     GENERIC_KINDS.filter(hasKind).forEach((kind) =>
-      sessions.push({ kind, note: genericNotes[kind]?.trim() || undefined }),
+      sessions.push({kind, note: genericNotes[kind]?.trim() || undefined}),
     );
-    onSave({ sessions });
+    onSave({sessions});
   };
 
   return (
@@ -447,7 +447,7 @@ export function WorkoutEditor({
         운동 기록 · {date}
       </p>
       <div className="mt-3 grid grid-cols-3 gap-1.5">
-        {WORKOUT_OPTIONS.map(({ kind, label }) => (
+        {WORKOUT_OPTIONS.map(({kind, label}) => (
           <button
             key={kind}
             type="button"
@@ -494,7 +494,10 @@ export function WorkoutEditor({
           />
           <div className="mt-4 space-y-3">
             {exercises.map((exercise, exerciseIndex) => (
-              <div key={exerciseIndex} className="rounded-xl bg-amber-50 p-3">
+              <div
+                key={exerciseIndex}
+                className="rounded-xl bg-amber-50 p-3"
+              >
                 <div className="relative">
                   <input
                     value={exercise.exercise}
@@ -515,7 +518,7 @@ export function WorkoutEditor({
                       <SuggestionList
                         items={matchingExercises[exerciseIndex]}
                         onSelect={(name) => {
-                          updateExercise(exerciseIndex, { exercise: name });
+                          updateExercise(exerciseIndex, {exercise: name});
                           setFocusedExerciseIndex(null);
                         }}
                         onHide={hide}
@@ -546,9 +549,7 @@ export function WorkoutEditor({
                       }}
                       onChange={(event) =>
                         updateSet(exerciseIndex, setIndex, {
-                          weightKg: normalizeDecimalInput(
-                            event.target.value,
-                          ),
+                          weightKg: normalizeDecimalInput(event.target.value),
                         })
                       }
                       placeholder="kg"
@@ -619,7 +620,7 @@ export function WorkoutEditor({
             onClick={() =>
               setExercises((current) => [
                 ...current,
-                { exercise: "", sets: [blankSet()] },
+                {exercise: "", sets: [blankSet()]},
               ])
             }
             className="mt-2 w-full rounded-xl border border-amber-200 py-2 text-xs font-bold text-amber-800"
@@ -638,7 +639,8 @@ export function WorkoutEditor({
               htmlFor="climbing-gym-name"
               className="block text-xs text-sky-900"
             >
-              암장 이름 <span className="font-normal text-gray-400">(선택)</span>
+              암장 이름{" "}
+              <span className="font-normal text-gray-400">(선택)</span>
             </label>
             <div className="relative mt-1">
               <input
@@ -773,7 +775,10 @@ export function WorkoutEditor({
                     ) ?? paceFromSpeed(draft.speedKmh))
                   : null;
               return (
-                <div key={index} className="rounded-xl bg-rose-50 p-3">
+                <div
+                  key={index}
+                  className="rounded-xl bg-rose-50 p-3"
+                >
                   <div className="flex items-center gap-2">
                     <select
                       aria-label="유산소 기구 종류"
@@ -787,7 +792,10 @@ export function WorkoutEditor({
                       className="min-w-0 flex-1 rounded-lg border border-rose-100 bg-white p-2 text-sm font-bold"
                     >
                       {CARDIO_MACHINES.map((machine) => (
-                        <option key={machine} value={machine}>
+                        <option
+                          key={machine}
+                          value={machine}
+                        >
                           {CARDIO_MACHINE_LABELS[machine]}
                         </option>
                       ))}
@@ -851,7 +859,7 @@ export function WorkoutEditor({
                           value={draft.speedKmh}
                           step="0.1"
                           onChange={(value) =>
-                            updateCardio(index, { speedKmh: value })
+                            updateCardio(index, {speedKmh: value})
                           }
                         />
                         <CardioNumberField
@@ -859,7 +867,7 @@ export function WorkoutEditor({
                           value={draft.inclinePercent}
                           step="0.1"
                           onChange={(value) =>
-                            updateCardio(index, { inclinePercent: value })
+                            updateCardio(index, {inclinePercent: value})
                           }
                         />
                         <CardioNumberField
@@ -885,7 +893,7 @@ export function WorkoutEditor({
                         value={draft.level}
                         max={99}
                         onChange={(value) =>
-                          updateCardio(index, { level: value })
+                          updateCardio(index, {level: value})
                         }
                       />
                     )}
@@ -896,7 +904,7 @@ export function WorkoutEditor({
                         value={draft.distanceKm}
                         step="0.01"
                         onChange={(value) =>
-                          updateCardio(index, { distanceKm: value })
+                          updateCardio(index, {distanceKm: value})
                         }
                       />
                     )}
@@ -906,7 +914,7 @@ export function WorkoutEditor({
                         value={draft.cadenceRpm}
                         max={999}
                         onChange={(value) =>
-                          updateCardio(index, { cadenceRpm: value })
+                          updateCardio(index, {cadenceRpm: value})
                         }
                       />
                     )}
@@ -916,7 +924,7 @@ export function WorkoutEditor({
                         value={draft.steps}
                         max={99999}
                         onChange={(value) =>
-                          updateCardio(index, { steps: value })
+                          updateCardio(index, {steps: value})
                         }
                       />
                     )}
@@ -925,7 +933,7 @@ export function WorkoutEditor({
                       value={draft.calories}
                       max={9999}
                       onChange={(value) =>
-                        updateCardio(index, { calories: value })
+                        updateCardio(index, {calories: value})
                       }
                     />
                   </div>
@@ -959,7 +967,10 @@ export function WorkoutEditor({
       {GENERIC_KINDS.filter(hasKind).map((kind) => {
         const option = WORKOUT_OPTIONS.find((item) => item.kind === kind)!;
         return (
-          <div key={kind} className="mt-5 border-t border-amber-100 pt-5">
+          <div
+            key={kind}
+            className="mt-5 border-t border-amber-100 pt-5"
+          >
             <p className="text-xs font-bold text-sky-800">{option.label}</p>
             <textarea
               value={genericNotes[kind] ?? ""}
@@ -993,7 +1004,10 @@ export function WorkoutEditor({
           {deleting ? "삭제 중..." : "이 날짜의 운동 기록 삭제"}
         </button>
       )}
-      <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
+      <Toast
+        message={toastMessage}
+        onClose={() => setToastMessage(null)}
+      />
     </section>
   );
 }

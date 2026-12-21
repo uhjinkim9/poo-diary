@@ -1,9 +1,9 @@
 "use client";
 
 import { apiClient } from "@/lib/apiClient";
-import { AUTH_LOGOUT_EVENT } from "@/components/AuthBootstrap";
-import { DiscordReminderSettings } from "@/components/DiscordReminderSettings";
-import { GoalModeCard } from "@/components/GoalModeCard";
+import { AUTH_LOGOUT_EVENT } from "@/components/layout/AuthBootstrap";
+import { DiscordReminderSettings } from "@/components/profile/DiscordReminderSettings";
+import { GoalModeCard } from "@/components/profile/GoalModeCard";
 import { useEffect, useState } from "react";
 
 const TIPS = [

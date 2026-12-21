@@ -8,6 +8,14 @@ const config: Config = {
         pretendard: ["var(--font-pretendard)", "sans-serif"],
       },
       colors: {
+        inbody: {
+          50: "#fcf4f4",
+          100: "#f4dddd",
+          500: "#a84b50",
+          700: "#812125",
+          800: "#6b1b22",
+          900: "#51151b",
+        },
         poo: {
           50: "#fdf8f3",
           100: "#f5f0eb",

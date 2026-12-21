@@ -7,35 +7,35 @@ import {
   type MenstrualCycle,
   type StoolColor,
 } from "@poo-diary/shared";
-import { useEffect, useState, type FormEvent } from "react";
+import {useEffect, useState, type FormEvent} from "react";
 
-const BRISTOL_ITEMS: { type: BristolType; emoji: string }[] = [
-  { type: 1, emoji: "🪨" },
-  { type: 2, emoji: "🟤" },
-  { type: 3, emoji: "💪" },
-  { type: 4, emoji: "✨" },
-  { type: 5, emoji: "💧" },
-  { type: 6, emoji: "🌊" },
-  { type: 7, emoji: "🚿" },
+const BRISTOL_ITEMS: {type: BristolType; emoji: string}[] = [
+  {type: 1, emoji: "🪨"},
+  {type: 2, emoji: "🟤"},
+  {type: 3, emoji: "💪"},
+  {type: 4, emoji: "✨"},
+  {type: 5, emoji: "💧"},
+  {type: 6, emoji: "🌊"},
+  {type: 7, emoji: "🚿"},
 ];
 
-const COLOR_OPTIONS: { value: StoolColor; label: string; hex: string }[] = [
-  { value: "brown", label: "갈색", hex: "#8B4513" },
-  { value: "tan", label: "황토색", hex: "#C8922A" },
-  { value: "dark-brown", label: "진갈색", hex: "#3E1A08" },
-  { value: "yellow", label: "노란색", hex: "#F4D03F" },
-  { value: "green", label: "녹색", hex: "#27AE60" },
-  { value: "red", label: "붉은색", hex: "#C0392B" },
-  { value: "black", label: "검은색", hex: "#1A1A1A" },
+const COLOR_OPTIONS: {value: StoolColor; label: string; hex: string}[] = [
+  {value: "brown", label: "갈색", hex: "#8B4513"},
+  {value: "tan", label: "황토색", hex: "#C8922A"},
+  {value: "dark-brown", label: "진갈색", hex: "#3E1A08"},
+  {value: "yellow", label: "노란색", hex: "#F4D03F"},
+  {value: "green", label: "녹색", hex: "#27AE60"},
+  {value: "red", label: "붉은색", hex: "#C0392B"},
+  {value: "black", label: "검은색", hex: "#1A1A1A"},
 ];
 
 const EXPERIENCE_OPTIONS = [
-  { key: "hadUrgency", label: "급했어요", emoji: "⚡" },
-  { key: "wasHardToHold", label: "참기 어려웠어요", emoji: "⏱️" },
-  { key: "hadToStrain", label: "힘을 많이 줬어요", emoji: "💪" },
-  { key: "feltIncomplete", label: "잔변감이 있어요", emoji: "🫤" },
-  { key: "feltRelieved", label: "시원했어요", emoji: "✨" },
-  { key: "spentLongInToilet", label: "화장실에 오래 있었어요", emoji: "⌛" },
+  {key: "hadUrgency", label: "급했어요", emoji: "⚡"},
+  {key: "wasHardToHold", label: "참기 어려웠어요", emoji: "⏱️"},
+  {key: "hadToStrain", label: "힘을 많이 줬어요", emoji: "💪"},
+  {key: "feltIncomplete", label: "잔변감이 있어요", emoji: "🫤"},
+  {key: "feltRelieved", label: "시원했어요", emoji: "✨"},
+  {key: "spentLongInToilet", label: "화장실에 오래 있었어요", emoji: "⌛"},
 ] as const;
 
 type DiaryFormProps = {
@@ -66,17 +66,18 @@ export function DiaryForm({
   submitLabel,
   onSubmit,
 }: DiaryFormProps) {
-  const [form, setForm] = useState<CreateDiaryDto>(() =>
-    initialValue ?? {
-      bristolType: 4,
-      color: "brown",
-      hasPain: false,
-      ...(allowRecordedAtEdit
-        ? { recordedAt: new Date().toISOString() }
-        : {}),
-    },
+  const [form, setForm] = useState<CreateDiaryDto>(
+    () =>
+      initialValue ?? {
+        bristolType: 4,
+        color: "brown",
+        hasPain: false,
+        ...(allowRecordedAtEdit ? {recordedAt: new Date().toISOString()} : {}),
+      },
   );
-  const [menstrualDayAuto, setMenstrualDayAuto] = useState(enableMenstrualDayAuto);
+  const [menstrualDayAuto, setMenstrualDayAuto] = useState(
+    enableMenstrualDayAuto,
+  );
 
   useEffect(() => {
     if (!menstrualDayAuto || !form.recordedAt) return;
@@ -84,12 +85,25 @@ export function DiaryForm({
       timeZone: "Asia/Seoul",
     });
     const activeCycle = menstrualCycles
-      .filter((cycle) => cycle.startedAt <= recordDate && (!cycle.endedAt || cycle.endedAt >= recordDate))
+      .filter(
+        (cycle) =>
+          cycle.startedAt <= recordDate &&
+          (!cycle.endedAt || cycle.endedAt >= recordDate),
+      )
       .sort((left, right) => right.startedAt.localeCompare(left.startedAt))[0];
     const day = activeCycle
-      ? Math.min(7, Math.floor((Date.parse(`${recordDate}T00:00:00Z`) - Date.parse(`${activeCycle.startedAt}T00:00:00Z`)) / 86_400_000) + 1)
+      ? Math.min(
+          7,
+          Math.floor(
+            (Date.parse(`${recordDate}T00:00:00Z`) -
+              Date.parse(`${activeCycle.startedAt}T00:00:00Z`)) /
+              86_400_000,
+          ) + 1,
+        )
       : null;
-    setForm((current) => current.menstrualDay === day ? current : { ...current, menstrualDay: day });
+    setForm((current) =>
+      current.menstrualDay === day ? current : {...current, menstrualDay: day},
+    );
   }, [form.recordedAt, menstrualCycles, menstrualDayAuto]);
 
   const handleSubmit = (event: FormEvent) => {
@@ -98,7 +112,10 @@ export function DiaryForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-5"
+    >
       {allowRecordedAtEdit && (
         <section className="card p-5">
           <h2 className="text-xs font-bold text-amber-500 tracking-widest uppercase mb-1">
@@ -130,12 +147,12 @@ export function DiaryForm({
           형태 선택 (브리스톨 척도)
         </h2>
         <div className="grid grid-cols-7 gap-1.5 mb-3">
-          {BRISTOL_ITEMS.map(({ type, emoji }) => (
+          {BRISTOL_ITEMS.map(({type, emoji}) => (
             <button
               key={type}
               type="button"
               onClick={() =>
-                setForm((value) => ({ ...value, bristolType: type }))
+                setForm((value) => ({...value, bristolType: type}))
               }
               className={`flex flex-col items-center py-2 rounded-2xl border-2 transition-all duration-150 ${
                 form.bristolType === type
@@ -162,12 +179,12 @@ export function DiaryForm({
           색상 선택
         </h2>
         <div className="grid grid-cols-7 gap-2">
-          {COLOR_OPTIONS.map(({ value, label, hex }) => (
+          {COLOR_OPTIONS.map(({value, label, hex}) => (
             <button
               key={value}
               type="button"
               onClick={() =>
-                setForm((formValue) => ({ ...formValue, color: value }))
+                setForm((formValue) => ({...formValue, color: value}))
               }
               className="flex flex-col items-center gap-1.5"
               title={label}
@@ -178,7 +195,7 @@ export function DiaryForm({
                     ? "border-amber-700 scale-110 shadow-md"
                     : "border-transparent"
                 }`}
-                style={{ backgroundColor: hex }}
+                style={{backgroundColor: hex}}
               />
               <span
                 className={`text-[10px] font-medium ${form.color === value ? "text-amber-800" : "text-gray-400"}`}
@@ -202,7 +219,9 @@ export function DiaryForm({
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-amber-800">생리 일차</p>
             <span className="text-[10px] text-gray-400">
-              {menstrualDayAuto && form.menstrualDay ? "주기 기록에서 자동 선택됨" : "선택하지 않으면 해당 없음"}
+              {menstrualDayAuto && form.menstrualDay
+                ? "주기 기록에서 자동 선택됨"
+                : "선택하지 않으면 해당 없음"}
             </span>
           </div>
           <div
@@ -219,9 +238,13 @@ export function DiaryForm({
                   role="radio"
                   aria-checked={selected}
                   aria-label={day === 7 ? "생리 7일 이상" : `생리 ${day}일차`}
-                  onClick={() =>
-                    { setMenstrualDayAuto(false); setForm((value) => ({ ...value, menstrualDay: selected ? null : day })); }
-                  }
+                  onClick={() => {
+                    setMenstrualDayAuto(false);
+                    setForm((value) => ({
+                      ...value,
+                      menstrualDay: selected ? null : day,
+                    }));
+                  }}
                   className={`min-w-0 rounded-xl border-2 py-2 text-xs font-bold transition-all ${
                     selected
                       ? "border-rose-400 bg-rose-50 text-rose-600 shadow-sm"
@@ -304,7 +327,7 @@ export function DiaryForm({
                   key={level}
                   type="button"
                   onClick={() =>
-                    setForm((value) => ({ ...value, painLevel: level }))
+                    setForm((value) => ({...value, painLevel: level}))
                   }
                   className={`flex-1 py-1.5 rounded-xl text-xs font-bold border-2 transition-all ${
                     form.painLevel === level
@@ -332,7 +355,7 @@ export function DiaryForm({
           오늘 배변할 때 느낀 점을 골라주세요. 여러 개 선택할 수 있어요.
         </p>
         <div className="grid grid-cols-2 gap-2">
-          {EXPERIENCE_OPTIONS.map(({ key, label, emoji }) => {
+          {EXPERIENCE_OPTIONS.map(({key, label, emoji}) => {
             const selected = form[key] ?? false;
             return (
               <button
@@ -340,7 +363,7 @@ export function DiaryForm({
                 type="button"
                 aria-pressed={selected}
                 onClick={() =>
-                  setForm((value) => ({ ...value, [key]: !selected }))
+                  setForm((value) => ({...value, [key]: !selected}))
                 }
                 className={`rounded-2xl border-2 px-3 py-3 text-left text-xs font-semibold transition-all ${
                   selected
@@ -363,7 +386,7 @@ export function DiaryForm({
         <textarea
           value={form.memo ?? ""}
           onChange={(event) =>
-            setForm((value) => ({ ...value, memo: event.target.value }))
+            setForm((value) => ({...value, memo: event.target.value}))
           }
           placeholder="식단, 컨디션 등 특이사항..."
           rows={3}

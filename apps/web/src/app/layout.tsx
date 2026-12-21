@@ -3,10 +3,10 @@ import localFont from "next/font/local";
 import "./globals.css";
 import "calendar-mercury-lab/styles";
 import { QueryProvider } from "@/providers/QueryProvider";
-import { BottomNav } from "@/components/BottomNav";
-import { UserSetup } from "@/components/UserSetup";
-import { AuthBootstrap } from "@/components/AuthBootstrap";
-import { AnnouncementPopup } from "@/components/AnnouncementPopup";
+import { BottomNav } from "@/components/layout/BottomNav";
+import { UserSetup } from "@/components/layout/UserSetup";
+import { AuthBootstrap } from "@/components/layout/AuthBootstrap";
+import { AnnouncementPopup } from "@/components/layout/AnnouncementPopup";
 
 const pretendard = localFont({
   src: "../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2",

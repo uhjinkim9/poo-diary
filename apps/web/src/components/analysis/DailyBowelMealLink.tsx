@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import {useMemo} from "react";
 import {
   BOWEL_MEAL_WINDOW,
   FOOD_TAG_META,
@@ -80,13 +80,17 @@ export function DailyBowelMealLink({
     <section aria-labelledby="daily-bowel-meal-title">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 id="daily-bowel-meal-title" className="text-sm font-bold text-amber-800">
+          <h2
+            id="daily-bowel-meal-title"
+            className="text-sm font-bold text-amber-800"
+          >
             💩 배변과 식단
           </h2>
           <p className="mt-1 text-[11px] leading-relaxed text-gray-400">
-            그날 배변 기록마다 직전 배변 이후 ~ 배변 {BOWEL_MEAL_WINDOW.minHours}시간 전까지
-            먹은 식단을 연결했어요(최대 {BOWEL_MEAL_WINDOW.maxHours}시간). 배변 직전 식사와
-            앞선 배변으로 이미 빠져나간 식사는 제외하며, 개인 기록의 경향 분석입니다.
+            그날 배변 기록마다 직전 배변 이후 ~ 배변{" "}
+            {BOWEL_MEAL_WINDOW.minHours}시간 전까지 먹은 식단을 연결했어요(최대{" "}
+            {BOWEL_MEAL_WINDOW.maxHours}시간). 배변 직전 식사와 앞선 배변으로
+            이미 빠져나간 식사는 제외하며, 개인 기록의 경향 분석입니다.
           </p>
         </div>
         {links.length > 0 && (
@@ -104,7 +108,9 @@ export function DailyBowelMealLink({
       {links.length === 0 ? (
         <div className="card p-6 text-center">
           <p className="mb-2 text-3xl">📭</p>
-          <p className="text-sm font-semibold text-amber-800">이 날은 배변 기록이 없어요</p>
+          <p className="text-sm font-semibold text-amber-800">
+            이 날은 배변 기록이 없어요
+          </p>
           <p className="mt-1 text-xs leading-relaxed text-amber-500">
             {noBowelMovement
               ? "'배변 없음'으로 기록된 날이에요."
@@ -114,17 +120,24 @@ export function DailyBowelMealLink({
       ) : (
         <ul className="flex flex-col gap-3">
           {links.map((link) => (
-            <li key={link.bowelId} className="card p-4">
+            <li
+              key={link.bowelId}
+              className="card p-4"
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-black text-amber-900">
-                    {BRISTOL_EMOJIS[link.bristolType] ?? "💩"} {formatBowelTime(link.recordedAt)}
+                    {BRISTOL_EMOJIS[link.bristolType] ?? "💩"}{" "}
+                    {formatBowelTime(link.recordedAt)}
                     <span className="ml-1.5 text-xs font-semibold text-amber-600">
                       {link.bristolType}형
                     </span>
                   </p>
                   {link.memo && (
-                    <p className="mt-1 truncate text-[11px] text-gray-400" title={link.memo}>
+                    <p
+                      className="mt-1 truncate text-[11px] text-gray-400"
+                      title={link.memo}
+                    >
                       {link.memo}
                     </p>
                   )}
@@ -143,21 +156,25 @@ export function DailyBowelMealLink({
 
                 {link.meals.length === 0 ? (
                   <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500">
-                    직전 배변 이후 ~ 배변 {BOWEL_MEAL_WINDOW.minHours}시간 전(최대{" "}
-                    {BOWEL_MEAL_WINDOW.maxHours}시간)에 기록된 식단이 없어요.
+                    직전 배변 이후 ~ 배변 {BOWEL_MEAL_WINDOW.minHours}시간
+                    전(최대 {BOWEL_MEAL_WINDOW.maxHours}시간)에 기록된 식단이
+                    없어요.
                   </p>
                 ) : (
                   <>
                     {link.previousPooRecordedAt && (
                       <p className="mt-1 text-[10px] leading-relaxed text-gray-400">
-                        직전 배변 {formatMealTime(link.previousPooRecordedAt)} 이후에 먹은 식단만
-                        보여드려요.
+                        직전 배변 {formatMealTime(link.previousPooRecordedAt)}{" "}
+                        이후에 먹은 식단만 보여드려요.
                       </p>
                     )}
                     <p className="mt-1 text-[10px] leading-relaxed text-amber-600">
                       {link.tags
                         .slice(0, 4)
-                        .map((tag) => `${FOOD_TAG_META[tag].emoji} ${FOOD_TAG_META[tag].label}`)
+                        .map(
+                          (tag) =>
+                            `${FOOD_TAG_META[tag].emoji} ${FOOD_TAG_META[tag].label}`,
+                        )
                         .join(" · ")}
                     </p>
                     <ul className="mt-2 flex flex-col gap-2">
@@ -184,7 +201,8 @@ export function DailyBowelMealLink({
                                   key={tag}
                                   className="rounded-full border border-teal-100 bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-800"
                                 >
-                                  {FOOD_TAG_META[tag].emoji} {FOOD_TAG_META[tag].label}
+                                  {FOOD_TAG_META[tag].emoji}{" "}
+                                  {FOOD_TAG_META[tag].label}
                                 </span>
                               ))}
                             </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import { apiClient } from "@/lib/apiClient";
-import { useEffect, useState } from "react";
+import {apiClient} from "@/lib/apiClient";
+import {useEffect, useState} from "react";
 
 export function UserSetup() {
   const [open, setOpen] = useState(false);
@@ -10,9 +10,9 @@ export function UserSetup() {
     let active = true;
     async function checkFirstVisit() {
       try {
-        const { data } = await apiClient.get<{ mode: "mercury" | "legacy" | "none" }>(
-          "/auth/status",
-        );
+        const {data} = await apiClient.get<{
+          mode: "mercury" | "legacy" | "none";
+        }>("/auth/status");
         if (active && data.mode !== "mercury") setOpen(true);
       } catch {
         if (active) setOpen(true);
@@ -36,8 +36,8 @@ export function UserSetup() {
         <p className="text-5xl mb-4">💩</p>
         <h1 className="text-xl font-black text-amber-900 mb-1">Poo Diary</h1>
         <p className="mb-6 text-xs leading-relaxed text-amber-500">
-          Mercury Lab 통합계정으로 기록을 안전하게 보관하고 여러 기기에서
-          이어서 사용할 수 있어요.
+          Mercury Lab 통합계정으로 기록을 안전하게 보관하고 여러 기기에서 이어서
+          사용할 수 있어요.
         </p>
         <button
           type="button"

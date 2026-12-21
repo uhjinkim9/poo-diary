@@ -1,7 +1,7 @@
 "use client";
 
-import { apiClient } from "@/lib/apiClient";
-import { useEffect } from "react";
+import {apiClient} from "@/lib/apiClient";
+import {useEffect} from "react";
 
 export const AUTH_LOGOUT_EVENT = "poo-diary:logout";
 const PRESENCE_INTERVAL_MS = 3 * 60 * 1000;
@@ -22,16 +22,21 @@ export function AuthBootstrap() {
     }
 
     async function heartbeat() {
-      if (!presenceEnabled || document.visibilityState !== "visible" || pending) return;
+      if (!presenceEnabled || document.visibilityState !== "visible" || pending)
+        return;
 
       const request = new AbortController();
       pending = request;
       try {
         const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        await apiClient.post("/auth/presence", { timeZone }, {
-          signal: request.signal,
-          timeout: 12_000,
-        });
+        await apiClient.post(
+          "/auth/presence",
+          {timeZone},
+          {
+            signal: request.signal,
+            timeout: 12_000,
+          },
+        );
       } catch {
         // Presence does not block app use.
       } finally {
@@ -63,17 +68,20 @@ export function AuthBootstrap() {
     window.addEventListener(AUTH_LOGOUT_EVENT, stopPresence);
     document.addEventListener("visibilitychange", onVisibilityChange);
 
-    void apiClient.get<{ authenticated: boolean; shouldAttemptSso: boolean }>("/auth/status").then(({ data }) => {
-      if (!active) return;
-      // 실제 앱 진입 시에만 접속 이벤트를 기록한다. refresh·일반 API 요청은 기록하지 않는다.
-      if (data.authenticated) {
-        void apiClient.post("/auth/access").catch(() => undefined);
-        // The OIDC completion page immediately loads the actual app page.
-        presenceEnabled = window.location.pathname !== "/auth/oidc/complete";
-        resumePresence();
-      }
-      else if (data.shouldAttemptSso) window.location.assign("/api/auth/login?silent=1&returnTo=/");
-    }).catch(() => undefined);
+    void apiClient
+      .get<{authenticated: boolean; shouldAttemptSso: boolean}>("/auth/status")
+      .then(({data}) => {
+        if (!active) return;
+        // 실제 앱 진입 시에만 접속 이벤트를 기록한다. refresh·일반 API 요청은 기록하지 않는다.
+        if (data.authenticated) {
+          void apiClient.post("/auth/access").catch(() => undefined);
+          // The OIDC completion page immediately loads the actual app page.
+          presenceEnabled = window.location.pathname !== "/auth/oidc/complete";
+          resumePresence();
+        } else if (data.shouldAttemptSso)
+          window.location.assign("/api/auth/login?silent=1&returnTo=/");
+      })
+      .catch(() => undefined);
     return () => {
       stopPresence();
       window.removeEventListener("focus", resumePresence);

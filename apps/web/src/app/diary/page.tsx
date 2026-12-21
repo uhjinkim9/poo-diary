@@ -16,7 +16,7 @@ import {useMemo, useState} from "react";
 import {useWorkouts} from "@/hooks/useWorkout";
 import {useFoodEntries} from "@/hooks/useFood";
 import {useInBody} from "@/hooks/useInBody";
-import {InBodySummary} from "@/components/InBodySummary";
+import {InBodySummary} from "@/components/inbody/InBodySummary";
 
 const COLOR_SWATCHES: Record<StoolColor, string> = {
   brown: "#8B4513",

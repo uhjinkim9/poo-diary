@@ -3,10 +3,10 @@
 import { useDailyBowelStatuses, useDiaryList } from "@/hooks/useDiary";
 import { useWorkouts } from "@/hooks/useWorkout";
 import { useFoodEntries } from "@/hooks/useFood";
-import { DailyBowelMealLink } from "@/components/DailyBowelMealLink";
-import { DietReport } from "@/components/DietReport";
-import { InBodyStats } from "@/components/InBodyStats";
-import { FoodGoalSummary } from "@/components/FoodGoalSummary";
+import { DailyBowelMealLink } from "@/components/analysis/DailyBowelMealLink";
+import { DietReport } from "@/components/analysis/DietReport";
+import { InBodyStats } from "@/components/inbody/InBodyStats";
+import { FoodGoalSummary } from "@/components/analysis/FoodGoalSummary";
 import { useProfile } from "@/hooks/useProfile";
 import { calcFoodCorrelations, FOOD_EFFECT_WINDOW } from "@/lib/foodCorrelation";
 import { DEFAULT_GOAL_MODE, FOOD_TAG_META, cardioSeconds, formatCardioDuration } from "@poo-diary/shared";

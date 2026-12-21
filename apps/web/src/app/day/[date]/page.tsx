@@ -10,11 +10,11 @@ import {
   useWorkoutDay,
   useWorkouts,
 } from "@/hooks/useWorkout";
-import { WorkoutEditor } from "@/components/WorkoutEditor";
+import { WorkoutEditor } from "@/components/workout/WorkoutEditor";
 import { gymNameSuggestions } from "@poo-diary/shared";
-import { Toast } from "@/components/Toast";
+import { Toast } from "@/components/ui/Toast";
 import { extractApiErrorMessage } from "@/lib/apiError";
-import { InBodySummary } from "@/components/InBodySummary";
+import { InBodySummary } from "@/components/inbody/InBodySummary";
 import { useInBody } from "@/hooks/useInBody";
 
 const koreaDate = (value: string) =>

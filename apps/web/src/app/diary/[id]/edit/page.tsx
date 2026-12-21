@@ -1,6 +1,6 @@
 "use client";
 
-import { DiaryForm } from "@/components/DiaryForm";
+import { DiaryForm } from "@/components/diary/DiaryForm";
 import {
   useDeleteDiary,
   useDiaryDetail,

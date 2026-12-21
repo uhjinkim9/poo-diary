@@ -1,4 +1,4 @@
-import { InBodyEditor } from "@/components/InBodyEditor";
+import { InBodyEditor } from "@/components/inbody/InBodyEditor";
 
 export default async function NewInBodyPage({
   searchParams,

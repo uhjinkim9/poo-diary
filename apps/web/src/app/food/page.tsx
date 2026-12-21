@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { useCreateFood, useFoodEntries, useFoodSuggestions } from "@/hooks/useFood";
 import { useSuggestionHides } from "@/hooks/useSuggestions";
-import { SuggestionList, SuggestionUndo } from "@/components/SuggestionList";
+import { SuggestionList, SuggestionUndo } from "@/components/ui/SuggestionList";
 import { FOOD_TAG_META, filterHiddenSuggestions, type FoodTag } from "@poo-diary/shared";
 
 const localDateTime = (date?: string) => {

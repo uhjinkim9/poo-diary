@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import {useEffect, useRef} from "react";
 
 /** 화면 아래에 잠깐 떠서 저장 실패·입력 오류를 알려 주는 토스트. */
 export function Toast({
