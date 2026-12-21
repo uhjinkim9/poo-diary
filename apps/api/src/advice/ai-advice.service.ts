@@ -9,14 +9,11 @@ import {
 } from "@nestjs/common";
 import {ConfigService} from "@nestjs/config";
 import {setTimeout as delay} from "node:timers/promises";
-import {DataSource, type EntityManager} from "typeorm";
+import {DataSource} from "typeorm";
 import type {DailyAdvice, TodayAdviceResponse} from "@poo-diary/shared";
 import {getDailyAdvicePeriod} from "@poo-diary/shared";
 import {MercuryUserEntity} from "../auth/auth.entities";
-import {
-  adviceWindow,
-  collectAdviceContext,
-} from "./advice-context";
+import {adviceWindow, collectAdviceContext} from "./advice-context";
 import {ADVICE_SCHEMA, parseAdvice} from "./advice-model";
 import {DailyAdviceEntity} from "./daily-advice.entity";
 
@@ -74,31 +71,6 @@ export class AiAdviceService implements OnModuleInit {
     return {available: !!this.apiKey, advice};
   }
 
-  async resetToday(userId: string, id: string): Promise<void> {
-    const {adviceDate} = getDailyAdvicePeriod();
-    await this.source.transaction(async (manager) => {
-      await this.lockAdvicePeriod(manager, userId, adviceDate);
-      const result = await manager.getRepository(DailyAdviceEntity).delete({
-        id,
-        userId,
-        adviceDate,
-      });
-      if (!result.affected) {
-        throw new NotFoundException("현재 발행일의 팁을 찾지 못했어요. 다시 확인해 주세요.");
-      }
-    });
-  }
-
-  private async lockAdvicePeriod(manager: EntityManager, userId: string, adviceDate: string) {
-    const [lock] = await manager.query<{acquired: boolean}[]>(
-      "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired",
-      [`daily-advice:${adviceDate}:${userId}`],
-    );
-    if (!lock.acquired) {
-      throw new ConflictException("오늘의 팁을 처리하고 있어요. 잠시 후 다시 확인해 주세요.");
-    }
-  }
-
   private generate(userId: string, window: ReturnType<typeof adviceWindow>) {
     const {adviceDate} = getDailyAdvicePeriod(window.now);
     return this.source.transaction(async (manager) => {
@@ -110,7 +82,15 @@ export class AiAdviceService implements OnModuleInit {
 
       const repo = manager.getRepository(DailyAdviceEntity);
       const identity = {userId, adviceDate};
-      await this.lockAdvicePeriod(manager, userId, adviceDate);
+      const [lock] = await manager.query<{acquired: boolean}[]>(
+        "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired",
+        [`daily-advice:${adviceDate}:${userId}`],
+      );
+      if (!lock.acquired) {
+        throw new ConflictException(
+          "오늘의 팁을 생성하고 있어요. 잠시 후 다시 확인해 주세요.",
+        );
+      }
       const existing = await repo.findOneBy(identity);
       if (existing) return this.toDto(existing, profile.cycleEnabled);
       if (!this.apiKey)
@@ -187,16 +167,18 @@ export class AiAdviceService implements OnModuleInit {
         upstreamStatus = response.status;
         failure = `HTTP ${response.status}`;
         const errorPayload: unknown = await response.json().catch(() => null);
-        const reasons = (errorPayload as {error?: {details?: {reason?: string}[]}} | null)
-          ?.error?.details;
+        const reasons = (
+          errorPayload as {error?: {details?: {reason?: string}[]}} | null
+        )?.error?.details;
         if (Array.isArray(reasons)) {
-          const knownReason = reasons.find(({reason}) =>
-            reason === "API_KEY_INVALID" ||
-            reason === "API_KEY_SERVICE_BLOCKED" ||
-            reason === "API_KEY_HTTP_REFERRER_BLOCKED" ||
-            reason === "API_KEY_IP_ADDRESS_BLOCKED" ||
-            reason === "SERVICE_DISABLED" ||
-            reason === "BILLING_DISABLED",
+          const knownReason = reasons.find(
+            ({reason}) =>
+              reason === "API_KEY_INVALID" ||
+              reason === "API_KEY_SERVICE_BLOCKED" ||
+              reason === "API_KEY_HTTP_REFERRER_BLOCKED" ||
+              reason === "API_KEY_IP_ADDRESS_BLOCKED" ||
+              reason === "SERVICE_DISABLED" ||
+              reason === "BILLING_DISABLED",
           )?.reason;
           if (knownReason) failure += ` (${knownReason})`;
         }
@@ -230,8 +212,11 @@ export class AiAdviceService implements OnModuleInit {
         content: parseAdvice(answer, context.cycle !== undefined),
       };
     } catch (error) {
-      if (failure === "request failed before the response" &&
-          error instanceof Error && error.name === "TimeoutError") {
+      if (
+        failure === "request failed before the response" &&
+        error instanceof Error &&
+        error.name === "TimeoutError"
+      ) {
         failure = "request timed out";
       }
       this.logger.warn(`Daily advice Gemini failed: ${failure}.`);

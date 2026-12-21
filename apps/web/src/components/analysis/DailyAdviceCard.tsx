@@ -137,18 +137,6 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
       }
     },
   });
-  const reset = useMutation({
-    mutationFn: async ({id}: {id: string; adviceDate: string}) => {
-      await apiClient.delete(`/advice/today/${id}`);
-    },
-    onMutate: () => client.cancelQueries({queryKey: adviceKey}),
-    onSuccess: async (_, deleted) => {
-      client.setQueryData<TodayAdviceResponse>([...adviceKey, deleted.adviceDate], (current) =>
-        current?.advice?.id === deleted.id ? {...current, advice: null} : current,
-      );
-      await client.invalidateQueries({queryKey: adviceKey});
-    },
-  });
   if (!profile.isSuccess) {
     if (!standalone) return null;
     return (
@@ -178,27 +166,6 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
           advice={advice}
           cycleEnabled={profile.data.cycleEnabled}
         />
-        {standalone && (
-          <div className="mt-4 border-t border-amber-100 pt-3">
-            <button
-              type="button"
-              disabled={reset.isPending || generate.isPending}
-              className="rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"
-              onClick={() => {
-                if (window.confirm("현재 AI 팁을 삭제하고 다시 생성할 수 있게 할까요?")) {
-                  reset.mutate({id: advice.id, adviceDate: advice.adviceDate});
-                }
-              }}
-            >
-              {reset.isPending ? "초기화 중…" : "AI 팁 초기화"}
-            </button>
-            {reset.isError && reset.variables?.id === advice.id && (
-              <p role="alert" className="mt-2 text-xs text-red-700">
-                {extractApiErrorMessage(reset.error, "AI 팁을 초기화하지 못했어요.")}
-              </p>
-            )}
-          </div>
-        )}
       </details>
     );
   }
@@ -245,7 +212,7 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
           </p>
           <button
             type="button"
-            disabled={generate.isPending || reset.isPending}
+            disabled={generate.isPending}
             className="btn-primary mt-3 px-3 py-2 text-xs disabled:opacity-50"
             onClick={() => generate.mutate(adviceDate)}
           >

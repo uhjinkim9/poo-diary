@@ -1,4 +1,13 @@
-import {Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Req, UnauthorizedException, UseGuards} from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Post,
+  Req,
+  UnauthorizedException,
+  UseGuards,
+} from "@nestjs/common";
 import type {FastifyRequest} from "fastify";
 import {AuthGuard} from "../auth/auth.guard";
 import {AiAdviceService} from "./ai-advice.service";
@@ -21,15 +30,9 @@ export class AdviceController {
     return this.advice.generateToday(this.userId(request));
   }
 
-  @Delete("today/:id")
-  @HttpCode(204)
-  @Header("Cache-Control", "no-store")
-  reset(@Req() request: FastifyRequest, @Param("id", ParseUUIDPipe) id: string) {
-    return this.advice.resetToday(this.userId(request), id);
-  }
-
   private userId(request: FastifyRequest) {
-    if (request.authPrincipal?.kind !== "mercury") throw new UnauthorizedException();
+    if (request.authPrincipal?.kind !== "mercury")
+      throw new UnauthorizedException();
     return request.authPrincipal.mercuryUserId;
   }
 }
