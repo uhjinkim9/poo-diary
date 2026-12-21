@@ -3,7 +3,7 @@ import type { CreateMenstrualCycleDto, FinishMenstrualCycleDto, UpdateMenstrualC
 import { cycleApi } from "@/lib/cycleApi";
 
 export const CYCLE_QUERY_KEY = ["menstrual-cycles"] as const;
-export function useCycles() { return useQuery({ queryKey: CYCLE_QUERY_KEY, queryFn: cycleApi.getAll }); }
+export function useCycles(enabled = true) { return useQuery({ queryKey: CYCLE_QUERY_KEY, queryFn: cycleApi.getAll, enabled }); }
 export function useCreateCycle() {
   const client = useQueryClient();
   return useMutation({ mutationFn: (dto: CreateMenstrualCycleDto) => cycleApi.create(dto), onSuccess: () => client.invalidateQueries({ queryKey: CYCLE_QUERY_KEY }) });

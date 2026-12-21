@@ -11,7 +11,7 @@ const pwaConfig = withPWA({
   buildExcludes: [/app-build-manifest\.json$/],
   runtimeCaching: [
     {
-      urlPattern: ({ url }: { url: URL }) => /\/(?:inbody|users\/me)\/?$/.test(url.pathname),
+      urlPattern: ({ url }: { url: URL }) => /\/(?:inbody|users\/me|advice\/today)\/?$/.test(url.pathname),
       handler: "NetworkOnly",
     },
     ...runtimeCaching,

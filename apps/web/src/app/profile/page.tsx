@@ -4,6 +4,8 @@ import { apiClient } from "@/lib/apiClient";
 import { AUTH_LOGOUT_EVENT } from "@/components/layout/AuthBootstrap";
 import { DiscordReminderSettings } from "@/components/profile/DiscordReminderSettings";
 import { GoalModeCard } from "@/components/profile/GoalModeCard";
+import { CyclePreferenceCard } from "@/components/profile/CyclePreferenceCard";
+import { useProfile } from "@/hooks/useProfile";
 import { useEffect, useState } from "react";
 
 const TIPS = [
@@ -72,6 +74,7 @@ export default function ProfilePage() {
   }
 
   const loggedIn = auth?.mode === "mercury";
+  const {data: profile} = useProfile(loggedIn);
   const tip = TIPS[new Date().getDate() % TIPS.length];
   return (
     <main className="min-h-[100dvh] w-full min-w-0 max-w-md mx-auto overflow-x-hidden p-5 pb-28">
@@ -147,7 +150,8 @@ export default function ProfilePage() {
         )}
       </section>
       {loggedIn && <GoalModeCard />}
-      {loggedIn && <DiscordReminderSettings />}
+      {loggedIn && <CyclePreferenceCard />}
+      {(loggedIn || process.env.NODE_ENV === "development") && profile?.cycleEnabled !== false && <DiscordReminderSettings />}
       <section className="card mt-4 p-5">
         <p className="text-xs font-bold tracking-widest text-amber-500">HELP</p>
         <h2 className="mt-1 text-lg font-black text-amber-900">도움말</h2>

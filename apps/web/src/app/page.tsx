@@ -1,6 +1,7 @@
 "use client";
 
 import {useDiaryList} from "@/hooks/useDiary";
+import {DailyAdviceCard} from "@/components/analysis/DailyAdviceCard";
 import {useFoodEntries} from "@/hooks/useFood";
 import {useWorkouts} from "@/hooks/useWorkout";
 import {buildHomeCalendarEvents, kstToday} from "@/lib/calendarEvents";
@@ -257,6 +258,8 @@ export default function HomePage() {
           </Link>
         </div>
       </header>
+
+      <DailyAdviceCard />
 
       {/* 식단 추천 규칙을 고도화할 때까지 홈 노출을 잠시 중단한다.
       {recommendation && (

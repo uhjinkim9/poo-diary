@@ -531,7 +531,7 @@ function ConditionComparison({
   );
 }
 
-function ConditionAnalysis({ entries }: { entries: DiaryEntry[] }) {
+function ConditionAnalysis({ entries, cycleEnabled }: { entries: DiaryEntry[]; cycleEnabled: boolean }) {
   const menstrualGroups = Array.from({ length: 7 }, (_, index) => {
     const day = index + 1;
     return {
@@ -555,72 +555,76 @@ function ConditionAnalysis({ entries }: { entries: DiaryEntry[] }) {
         </p>
       </div>
 
-      <ConditionComparison
-        emoji="🩸"
-        title="생리 중과 비생리 중"
-        left={{
-          label: "생리 중",
-          entries: entries.filter((entry) => entry.menstrualDay != null),
-        }}
-        right={{
-          label: "비생리 중",
-          entries: entries.filter((entry) => entry.menstrualDay == null),
-        }}
-      />
+      {cycleEnabled && (
+        <>
+          <ConditionComparison
+            emoji="🩸"
+            title="생리 중과 비생리 중"
+            left={{
+              label: "생리 중",
+              entries: entries.filter((entry) => entry.menstrualDay != null),
+            }}
+            right={{
+              label: "비생리 중",
+              entries: entries.filter((entry) => entry.menstrualDay == null),
+            }}
+          />
 
-      <div className="card p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-lg">📅</span>
-          <h4 className="font-bold text-sm text-amber-900">
-            생리 일차별 배변 상태
-          </h4>
-        </div>
-        {qualifiedMenstrualGroups.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            {qualifiedMenstrualGroups.map((group) => {
-              const stats = conditionStats(group.entries);
-              return (
-                <div
-                  key={group.day}
-                  className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-2xl bg-rose-50 px-3 py-2.5"
-                >
-                  <div>
-                    <p className="text-xs font-bold text-rose-800">
-                      {group.day === 7 ? "7일 이상" : `${group.day}일차`}
-                    </p>
-                    <p className="text-[10px] text-gray-400">
-                      {stats.count}건 기준
-                    </p>
-                  </div>
-                  <p className="text-xs text-gray-600">
-                    평균 <strong className="text-amber-900">{stats.avgBristol}형</strong>
+          <div className="card p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-lg">📅</span>
+              <h4 className="font-bold text-sm text-amber-900">
+                생리 일차별 배변 상태
+              </h4>
+            </div>
+            {qualifiedMenstrualGroups.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                {qualifiedMenstrualGroups.map((group) => {
+                  const stats = conditionStats(group.entries);
+                  return (
+                    <div
+                      key={group.day}
+                      className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-2xl bg-rose-50 px-3 py-2.5"
+                    >
+                      <div>
+                        <p className="text-xs font-bold text-rose-800">
+                          {group.day === 7 ? "7일 이상" : `${group.day}일차`}
+                        </p>
+                        <p className="text-[10px] text-gray-400">
+                          {stats.count}건 기준
+                        </p>
+                      </div>
+                      <p className="text-xs text-gray-600">
+                        평균 <strong className="text-amber-900">{stats.avgBristol}형</strong>
+                      </p>
+                      <p className="text-xs text-gray-600">
+                        통증 <strong className="text-red-500">{stats.painRate}%</strong>
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-gray-50 px-3 py-3">
+                <p className="text-xs text-gray-600">
+                  같은 생리 일차의 기록이 {MIN_CONDITION_SAMPLE}건 이상이면 분석해드려요.
+                </p>
+                {menstrualGroups.some((group) => group.entries.length > 0) && (
+                  <p className="mt-1 text-[10px] text-gray-400">
+                    {menstrualGroups
+                      .filter((group) => group.entries.length > 0)
+                      .map(
+                        (group) =>
+                          `${group.day === 7 ? "7일 이상" : `${group.day}일차`} ${group.entries.length}/${MIN_CONDITION_SAMPLE}`,
+                      )
+                      .join(" · ")}
                   </p>
-                  <p className="text-xs text-gray-600">
-                    통증 <strong className="text-red-500">{stats.painRate}%</strong>
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-2xl bg-gray-50 px-3 py-3">
-            <p className="text-xs text-gray-600">
-              같은 생리 일차의 기록이 {MIN_CONDITION_SAMPLE}건 이상이면 분석해드려요.
-            </p>
-            {menstrualGroups.some((group) => group.entries.length > 0) && (
-              <p className="mt-1 text-[10px] text-gray-400">
-                {menstrualGroups
-                  .filter((group) => group.entries.length > 0)
-                  .map(
-                    (group) =>
-                      `${group.day === 7 ? "7일 이상" : `${group.day}일차`} ${group.entries.length}/${MIN_CONDITION_SAMPLE}`,
-                  )
-                  .join(" · ")}
-              </p>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       <ConditionComparison
         emoji="😴"
@@ -778,7 +782,7 @@ function buildAdvices(entries: DiaryEntry[], foods: FoodEntry[]): Advice[] {
   return advices;
 }
 
-function AnalysisView({ entries, foods }: { entries: DiaryEntry[]; foods: FoodEntry[] }) {
+function AnalysisView({ entries, foods, cycleEnabled }: { entries: DiaryEntry[]; foods: FoodEntry[]; cycleEnabled: boolean }) {
   const { avgBristol } = calcStats(entries);
   const advices = buildAdvices(entries, foods);
   const scoreColor = bristolColor(avgBristol);
@@ -862,7 +866,7 @@ function AnalysisView({ entries, foods }: { entries: DiaryEntry[]; foods: FoodEn
         </div>
       ))}
 
-      <ConditionAnalysis entries={entries} />
+      <ConditionAnalysis entries={entries} cycleEnabled={cycleEnabled} />
     </div>
   );
 }
@@ -950,7 +954,7 @@ export default function StatsPage() {
   const { data: allFoods = [] } = useFoodEntries();
   const [category, setCategory] = useState<StatsCategory>("bowel");
   const showFoodGoal = category === "food";
-  const { data: profile } = useProfile(showFoodGoal);
+  const { data: profile } = useProfile();
   const goalMode = profile?.goalMode ?? DEFAULT_GOAL_MODE;
   const [periodType, setPeriodType] = useState<PeriodType>("week");
   const [cursor, setCursor] = useState(() => new Date());
@@ -1199,7 +1203,7 @@ export default function StatsPage() {
               전체 기록 분석
             </h2>
           </div>
-          <AnalysisView entries={allEntries} foods={allFoods} />
+          <AnalysisView entries={allEntries} foods={allFoods} cycleEnabled={profile?.cycleEnabled ?? true} />
         </section>
       )}
 

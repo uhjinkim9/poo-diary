@@ -38,9 +38,12 @@ const EXPERIENCE_OPTIONS = [
   {key: "spentLongInToilet", label: "화장실에 오래 있었어요", emoji: "⌛"},
 ] as const;
 
+const EMPTY_CYCLES: MenstrualCycle[] = [];
+
 type DiaryFormProps = {
   initialValue?: CreateDiaryDto;
   menstrualCycles?: MenstrualCycle[];
+  cycleEnabled?: boolean;
   enableMenstrualDayAuto?: boolean;
   isPending?: boolean;
   allowRecordedAtEdit?: boolean;
@@ -59,7 +62,8 @@ function toLocalDateTimeValue(iso?: string): string {
 
 export function DiaryForm({
   initialValue,
-  menstrualCycles = [],
+  menstrualCycles = EMPTY_CYCLES,
+  cycleEnabled = true,
   enableMenstrualDayAuto = !initialValue,
   isPending = false,
   allowRecordedAtEdit = false,
@@ -80,7 +84,7 @@ export function DiaryForm({
   );
 
   useEffect(() => {
-    if (!menstrualDayAuto || !form.recordedAt) return;
+    if (!cycleEnabled || !menstrualDayAuto || !form.recordedAt) return;
     const recordDate = new Date(form.recordedAt).toLocaleDateString("en-CA", {
       timeZone: "Asia/Seoul",
     });
@@ -104,11 +108,11 @@ export function DiaryForm({
     setForm((current) =>
       current.menstrualDay === day ? current : {...current, menstrualDay: day},
     );
-  }, [form.recordedAt, menstrualCycles, menstrualDayAuto]);
+  }, [cycleEnabled, form.recordedAt, menstrualCycles, menstrualDayAuto]);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit(form);
+    onSubmit(cycleEnabled ? form : {...form, menstrualDay: undefined});
   };
 
   return (
@@ -215,48 +219,50 @@ export function DiaryForm({
           배변 상태에 영향을 줄 수 있는 생활 정보를 기록해보세요
         </p>
 
-        <div className="mb-5">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold text-amber-800">생리 일차</p>
-            <span className="text-[10px] text-gray-400">
-              {menstrualDayAuto && form.menstrualDay
-                ? "주기 기록에서 자동 선택됨"
-                : "선택하지 않으면 해당 없음"}
-            </span>
+        {cycleEnabled && (
+          <div className="mb-5">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-amber-800">생리 일차</p>
+              <span className="text-[10px] text-gray-400">
+                {menstrualDayAuto && form.menstrualDay
+                  ? "주기 기록에서 자동 선택됨"
+                  : "선택하지 않으면 해당 없음"}
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="생리 일차"
+              className="grid grid-cols-7 gap-1.5"
+            >
+              {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+                const selected = form.menstrualDay === day;
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={day === 7 ? "생리 7일 이상" : `생리 ${day}일차`}
+                    onClick={() => {
+                      setMenstrualDayAuto(false);
+                      setForm((value) => ({
+                        ...value,
+                        menstrualDay: selected ? null : day,
+                      }));
+                    }}
+                    className={`min-w-0 rounded-xl border-2 py-2 text-xs font-bold transition-all ${
+                      selected
+                        ? "border-rose-400 bg-rose-50 text-rose-600 shadow-sm"
+                        : "border-gray-200 bg-gray-50 text-gray-400"
+                    }`}
+                  >
+                    {day === 7 ? "7↑" : day}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div
-            role="radiogroup"
-            aria-label="생리 일차"
-            className="grid grid-cols-7 gap-1.5"
-          >
-            {[1, 2, 3, 4, 5, 6, 7].map((day) => {
-              const selected = form.menstrualDay === day;
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={day === 7 ? "생리 7일 이상" : `생리 ${day}일차`}
-                  onClick={() => {
-                    setMenstrualDayAuto(false);
-                    setForm((value) => ({
-                      ...value,
-                      menstrualDay: selected ? null : day,
-                    }));
-                  }}
-                  className={`min-w-0 rounded-xl border-2 py-2 text-xs font-bold transition-all ${
-                    selected
-                      ? "border-rose-400 bg-rose-50 text-rose-600 shadow-sm"
-                      : "border-gray-200 bg-gray-50 text-gray-400"
-                  }`}
-                >
-                  {day === 7 ? "7↑" : day}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <label className="flex cursor-pointer items-center gap-2 rounded-2xl border border-gray-200 bg-gray-50 px-3 py-3 text-xs font-semibold text-gray-500">

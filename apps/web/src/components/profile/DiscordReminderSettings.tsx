@@ -9,6 +9,9 @@ type ReminderConfig = {
   menstrualEnabled: boolean;
 };
 
+const isDevelopment = process.env.NODE_ENV === "development";
+const mockSettingKey = "poo-diary:dev:menstrual-reminder-enabled";
+
 export function DiscordReminderSettings() {
   const [config, setConfig] = useState<ReminderConfig | null>(null);
   const [webhookUrl, setWebhookUrl] = useState("");
@@ -16,6 +19,17 @@ export function DiscordReminderSettings() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isDevelopment) {
+      let menstrualEnabled = false;
+      try {
+        menstrualEnabled = window.localStorage.getItem(mockSettingKey) === "true";
+      } catch {
+        // Settings can still be previewed if local storage is unavailable.
+      }
+      setConfig({enabled: true, webhookConfigured: false, menstrualEnabled});
+      return;
+    }
+
     apiClient
       .get<ReminderConfig>("/reminders/config")
       .then(({data}) => setConfig(data))
@@ -31,6 +45,14 @@ export function DiscordReminderSettings() {
     setSaving(true);
     setMessage(null);
     try {
+      if (isDevelopment) {
+        if (next.menstrualEnabled === undefined) return;
+        window.localStorage.setItem(mockSettingKey, String(next.menstrualEnabled));
+        setConfig({...config, menstrualEnabled: next.menstrualEnabled});
+        setMessage(success);
+        return;
+      }
+
       const {data} = await apiClient.put<ReminderConfig>(
         "/reminders/config",
         next,
@@ -40,7 +62,9 @@ export function DiscordReminderSettings() {
       setMessage(success);
     } catch {
       setMessage(
-        "설정을 저장하지 못했어요. Discord Incoming Webhook URL을 다시 확인해 주세요.",
+        isDevelopment
+          ? "이 브라우저에 알림 설정을 저장하지 못했어요."
+          : "설정을 저장하지 못했어요. Discord Incoming Webhook URL을 다시 확인해 주세요.",
       );
     } finally {
       setSaving(false);
@@ -72,48 +96,54 @@ export function DiscordReminderSettings() {
         Discord로 받아보기
       </h2>
       <p className="mt-2 text-xs leading-relaxed text-gray-500">
-        Webhook URL은 암호화해 보관하며, 화면에 다시 표시하지 않아요.
+        {isDevelopment
+          ? "개발용 설정은 이 브라우저에만 저장돼요."
+          : "Webhook URL은 암호화해 보관하며, 화면에 다시 표시하지 않아요."}
       </p>
-      <label className="mt-4 block text-xs font-bold text-amber-900">
-        Discord Incoming Webhook URL
-      </label>
-      <input
-        type="url"
-        value={webhookUrl}
-        onChange={(event) => setWebhookUrl(event.target.value)}
-        placeholder={
-          config.webhookConfigured
-            ? "저장됨 · 새 URL로 교체하려면 입력"
-            : "https://discord.com/api/webhooks/..."
-        }
-        className="mt-2 w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 outline-none focus:ring-2 focus:ring-amber-400"
-      />
-      <button
-        type="button"
-        disabled={saving || !webhookUrl.trim()}
-        onClick={() =>
-          void save(
-            {webhookUrl: webhookUrl.trim()},
-            "Webhook URL을 안전하게 저장했어요.",
-          )
-        }
-        className="mt-2 w-full rounded-xl border border-amber-200 bg-white py-2 text-xs font-bold text-amber-800 disabled:opacity-50"
-      >
-        {config.webhookConfigured ? "Webhook URL 교체" : "Webhook URL 저장"}
-      </button>
+      {!isDevelopment && (
+        <>
+          <label className="mt-4 block text-xs font-bold text-amber-900">
+            Discord Incoming Webhook URL
+          </label>
+          <input
+            type="url"
+            value={webhookUrl}
+            onChange={(event) => setWebhookUrl(event.target.value)}
+            placeholder={
+              config.webhookConfigured
+                ? "저장됨 · 새 URL로 교체하려면 입력"
+                : "https://discord.com/api/webhooks/..."
+            }
+            className="mt-2 w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 outline-none focus:ring-2 focus:ring-amber-400"
+          />
+          <button
+            type="button"
+            disabled={saving || !webhookUrl.trim()}
+            onClick={() =>
+              void save(
+                {webhookUrl: webhookUrl.trim()},
+                "Webhook URL을 안전하게 저장했어요.",
+              )
+            }
+            className="mt-2 w-full rounded-xl border border-amber-200 bg-white py-2 text-xs font-bold text-amber-800 disabled:opacity-50"
+          >
+            {config.webhookConfigured ? "Webhook URL 교체" : "Webhook URL 저장"}
+          </button>
+        </>
+      )}
       <label className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-rose-50 p-3">
         <span>
           <span className="block text-sm font-bold text-rose-950">
             🌷 생리 예정 알림
           </span>
           <span className="block text-[11px] text-gray-500">
-            예정 7일 전 · 3일 전 · 예정 당일 오전 8시
+            예정 7일 전 · 3일 전 · 당일 오전 8시 · 가임기 · 배란일
           </span>
         </span>
         <input
           type="checkbox"
           checked={config.menstrualEnabled}
-          disabled={saving || !config.webhookConfigured}
+          disabled={saving || (!isDevelopment && !config.webhookConfigured)}
           onChange={(event) =>
             void save(
               {menstrualEnabled: event.target.checked},
@@ -123,7 +153,7 @@ export function DiscordReminderSettings() {
           className="h-5 w-5 accent-rose-600 disabled:opacity-50"
         />
       </label>
-      {config.webhookConfigured && (
+      {!isDevelopment && config.webhookConfigured && (
         <button
           type="button"
           disabled={saving}

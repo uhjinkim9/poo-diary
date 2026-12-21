@@ -1,6 +1,7 @@
 "use client";
 
 import { DiaryForm } from "@/components/diary/DiaryForm";
+import { useProfile } from "@/hooks/useProfile";
 import {
   useDeleteDiary,
   useDiaryDetail,
@@ -10,6 +11,7 @@ import type { CreateDiaryDto } from "@poo-diary/shared";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 export default function EditDiaryPage() {
+  const {data: profile} = useProfile();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { id } = useParams<{ id: string }>();
@@ -94,6 +96,7 @@ export default function EditDiaryPage() {
 
       <DiaryForm
         initialValue={initialValue}
+        cycleEnabled={profile?.cycleEnabled ?? true}
         isPending={isPending || isDeleting}
         allowRecordedAtEdit
         submitLabel="✏️ 수정 완료"

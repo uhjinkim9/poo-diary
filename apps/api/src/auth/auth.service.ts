@@ -10,7 +10,7 @@ import {
 import {ConfigService} from "@nestjs/config";
 import {InjectRepository} from "@nestjs/typeorm";
 import type {FastifyRequest} from "fastify";
-import type {GoalMode} from "@poo-diary/shared";
+import type {ProfilePreferences} from "@poo-diary/shared";
 import {
   createCipheriv,
   createDecipheriv,
@@ -1101,21 +1101,27 @@ export class AuthService {
       name: user.displayName,
       roles: user.roles,
       goalMode: user.goalMode,
+      cycleEnabled: user.cycleEnabled,
     };
   }
 
-  async updateGoalMode(request: FastifyRequest, goalMode: GoalMode) {
+  async updateProfile(request: FastifyRequest, preferences: Partial<ProfilePreferences>) {
     const principal = await this.resolvePrincipal(request);
     if (principal?.kind !== "mercury") {
       throw new UnauthorizedException("Mercury Lab 로그인이 필요합니다.");
     }
-    const result = await this.mercuryUsers.update(
-      {id: principal.mercuryUserId, accountStatus: "ACTIVE"},
-      {goalMode},
-    );
-    if (!result.affected)
-      throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
-    return {goalMode};
+    if (preferences.goalMode === undefined && preferences.cycleEnabled === undefined) {
+      throw new BadRequestException("변경할 프로필 설정을 보내 주세요.");
+    }
+    const {raw} = await this.mercuryUsers.createQueryBuilder()
+      .update()
+      .set(preferences)
+      .where({id: principal.mercuryUserId, accountStatus: "ACTIVE"})
+      .returning(["goalMode", "cycleEnabled"])
+      .execute();
+    const updated = (raw as ProfilePreferences[])[0];
+    if (!updated) throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
+    return updated;
   }
 
   async logout(

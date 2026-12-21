@@ -9,6 +9,7 @@ import {InjectRepository} from "@nestjs/typeorm";
 import {createCipheriv, createDecipheriv, randomBytes} from "crypto";
 import {IsNull, Repository} from "typeorm";
 import type {AuthPrincipal} from "../auth/auth.types";
+import {MercuryUserEntity} from "../auth/auth.entities";
 import {MenstrualCycleEntity} from "../cycle/menstrual-cycle.entity";
 import {UpdateDiscordReminderDto} from "./dto/update-discord-reminder.dto";
 import {
@@ -50,6 +51,14 @@ export class ReminderService {
     return principal.kind === "mercury"
       ? {mercuryUserId: principal.mercuryUserId}
       : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
+  }
+
+  private cycleEnabled(principal: AuthPrincipal): Promise<boolean> {
+    if (principal.kind !== "mercury") return Promise.resolve(true);
+    return this.settings.manager.existsBy(MercuryUserEntity, {
+      id: principal.mercuryUserId,
+      cycleEnabled: true,
+    });
   }
   private toConfig(setting?: DiscordReminderSettingEntity | null): Config {
     return {
@@ -159,7 +168,7 @@ export class ReminderService {
     startedAt: string,
   ): Promise<void> {
     const setting = await this.settings.findOne({where: this.where(principal)});
-    if (!setting?.menstrualEnabled) return;
+    if (!setting?.menstrualEnabled || !(await this.cycleEnabled(principal))) return;
     try {
       await this.send(
         principal,
@@ -183,7 +192,7 @@ export class ReminderService {
     endedAt: string,
   ): Promise<void> {
     const setting = await this.settings.findOne({where: this.where(principal)});
-    if (!setting?.menstrualEnabled) return;
+    if (!setting?.menstrualEnabled || !(await this.cycleEnabled(principal))) return;
     const days = this.diff(startedAt, endedAt) + 1;
     try {
       await this.send(
@@ -291,6 +300,7 @@ export class ReminderService {
       const principal: AuthPrincipal = setting.mercuryUserId
         ? {kind: "mercury", mercuryUserId: setting.mercuryUserId}
         : {kind: "legacy", legacyDeviceUserId: setting.userId!};
+      if (!(await this.cycleEnabled(principal))) continue;
       const cycles = await this.cycles.find({
         where: this.where(principal),
         order: {startedAt: "ASC"},

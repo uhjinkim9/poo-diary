@@ -1,7 +1,7 @@
 "use client";
 
 import {GOAL_MODES, GOAL_MODE_LABELS, type GoalMode} from "@poo-diary/shared";
-import {useProfile, useUpdateGoalMode} from "@/hooks/useProfile";
+import {useProfile, useUpdateProfile} from "@/hooks/useProfile";
 
 const DESCRIPTIONS: Record<GoalMode, string> = {
   loss: "체지방 감소 · 근육 유지",
@@ -11,7 +11,7 @@ const DESCRIPTIONS: Record<GoalMode, string> = {
 
 export function GoalModeCard() {
   const profile = useProfile();
-  const update = useUpdateGoalMode();
+  const update = useUpdateProfile();
 
   return (
     <section
@@ -41,7 +41,7 @@ export function GoalModeCard() {
               aria-pressed={selected}
               disabled={!profile.data || update.isPending}
               onClick={() => {
-                if (!selected) update.mutate(mode);
+                if (!selected) update.mutate({goalMode: mode});
               }}
               className={`rounded-xl border px-1.5 py-2.5 text-center disabled:opacity-60 ${selected ? "border-amber-700 bg-amber-100 text-amber-950" : "border-amber-100 bg-amber-50/50 text-amber-900"}`}
             >

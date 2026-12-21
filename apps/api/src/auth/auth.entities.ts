@@ -54,6 +54,9 @@ export class MercuryUserEntity {
   @Column({type: "varchar", length: 8, default: DEFAULT_GOAL_MODE})
   goalMode!: GoalMode;
 
+  @Column({type: "boolean", default: true})
+  cycleEnabled!: boolean;
+
   @CreateDateColumn({type: "timestamptz"})
   createdAt!: Date;
 

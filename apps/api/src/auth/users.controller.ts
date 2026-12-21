@@ -16,6 +16,6 @@ export class UsersController {
   @Patch("me")
   @Header("Cache-Control", "no-store")
   updateProfile(@Req() request: FastifyRequest, @Body() dto: UpdateProfileDto) {
-    return this.authService.updateGoalMode(request, dto.goalMode);
+    return this.authService.updateProfile(request, dto);
   }
 }

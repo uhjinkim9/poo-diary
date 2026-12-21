@@ -12,6 +12,7 @@ import type {
   FoodTag,
 } from "@poo-diary/shared";
 import type {AuthPrincipal} from "../auth/auth.types";
+import {MercuryUserEntity} from "../auth/auth.entities";
 import {CreateDiaryDto} from "./dto/create-diary.dto";
 import {UpdateDiaryDto} from "./dto/update-diary.dto";
 import {DiaryEntryEntity} from "./diary.entity";
@@ -75,6 +76,10 @@ export class DiaryService {
     principal: AuthPrincipal,
     recordedAt: Date,
   ): Promise<number | null> {
+    if (principal.kind === "mercury" && !(await this.repo.manager.existsBy(MercuryUserEntity, {
+      id: principal.mercuryUserId,
+      cycleEnabled: true,
+    }))) return null;
     const recordDate = this.dateInKorea(recordedAt);
     const owner =
       principal.kind === "mercury"

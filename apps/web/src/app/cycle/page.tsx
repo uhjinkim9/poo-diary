@@ -5,6 +5,7 @@ import Link from "next/link";
 import { KoreanCalendar, type CalendarTheme, type DayCellContext } from "calendar-mercury-lab";
 import type { MenstrualCycle } from "@poo-diary/shared";
 import { useCreateCycle, useCycles, useDeleteCycle, useFinishCycle, useUpdateCycle } from "@/hooks/useCycle";
+import { useProfile } from "@/hooks/useProfile";
 
 const DAY = 86_400_000;
 const todayKey = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
@@ -53,6 +54,21 @@ function bowelPhase(cycles: MenstrualCycle[], today: string) {
 }
 
 export default function CyclePage() {
+  const {data: profile, isPending} = useProfile();
+  if (isPending) return <main className="mx-auto max-w-md p-5 text-sm text-gray-600">주기 설정을 불러오는 중이에요.</main>;
+  if (profile?.cycleEnabled === false) {
+    return (
+      <main className="mx-auto max-w-md p-5">
+        <p className="card p-5 text-sm text-gray-600">
+          생리 주기 관리가 꺼져 있어요. <Link href="/profile" className="font-bold text-amber-800 underline">프로필 설정</Link>
+        </p>
+      </main>
+    );
+  }
+  return <CycleContent />;
+}
+
+function CycleContent() {
   const today = todayKey();
   const [calendarDate, setCalendarDate] = useState(today);
   const [selected, setSelected] = useState(today);

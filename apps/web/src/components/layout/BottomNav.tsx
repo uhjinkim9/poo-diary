@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {useEffect, useRef, useState} from "react";
+import {useProfile} from "@/hooks/useProfile";
 
 const NAV_ITEMS = [
   {href: "/", label: "홈", icon: "🏠"},
@@ -14,6 +15,7 @@ const NAV_ITEMS = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const {data: profile} = useProfile();
   const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false);
   const quickMenuRef = useRef<HTMLDivElement>(null);
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -55,6 +57,7 @@ export function BottomNav() {
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-t border-amber-100 pb-safe">
       <div className="max-w-md mx-auto flex items-end justify-around px-2 h-16">
         {NAV_ITEMS.map((item) => {
+          if (item.href === "/cycle" && profile?.cycleEnabled === false) return null;
           const isRecord = item.href === "#record";
           const isActive = pathname === item.href;
 

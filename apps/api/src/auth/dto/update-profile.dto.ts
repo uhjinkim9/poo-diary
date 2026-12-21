@@ -1,7 +1,12 @@
 import { GOAL_MODES, type GoalMode } from "@poo-diary/shared";
-import { IsIn } from "class-validator";
+import { IsBoolean, IsIn, ValidateIf } from "class-validator";
 
 export class UpdateProfileDto {
+  @ValidateIf((_, value) => value !== undefined)
   @IsIn(GOAL_MODES)
-  goalMode!: GoalMode;
+  goalMode?: GoalMode;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  cycleEnabled?: boolean;
 }

@@ -1,5 +1,7 @@
 import {Module} from "@nestjs/common";
 import {ConfigModule, ConfigService} from "@nestjs/config";
+import {ScheduleModule} from "@nestjs/schedule";
+import {AdviceModule} from "./advice/advice.module";
 import {TypeOrmModule} from "@nestjs/typeorm";
 import {AppController} from "./app.controller";
 import {AppService} from "./app.service";
@@ -38,10 +40,12 @@ import {AddCardioRecords1791590400000} from "./migrations/1791590400000-add-card
 import {AddInBodyRecords1791676800000} from "./migrations/1791676800000-add-inbody-records";
 import {AddUserGoalMode1791763200000} from "./migrations/1791763200000-add-user-goal-mode";
 import {AddClimbingGymName1791676800000} from "./migrations/1791676800000-add-climbing-gym-name";
+import {AddCyclePreferenceAndDailyAdvice1791849600000} from "./migrations/1791849600000-add-cycle-preference-and-daily-advice";
 
 @Module({
   imports: [
     ConfigModule.forRoot({isGlobal: true}),
+    ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -76,6 +80,7 @@ import {AddClimbingGymName1791676800000} from "./migrations/1791676800000-add-cl
           AddInBodyRecords1791676800000,
           AddUserGoalMode1791763200000,
           AddClimbingGymName1791676800000,
+          AddCyclePreferenceAndDailyAdvice1791849600000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
@@ -89,6 +94,7 @@ import {AddClimbingGymName1791676800000} from "./migrations/1791676800000-add-cl
       }),
     }),
     AuthModule,
+    AdviceModule,
     DiaryModule,
     CycleModule,
     ReminderModule,

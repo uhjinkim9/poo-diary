@@ -8,4 +8,6 @@ export * from "./suggestions";
 export * from "./number-input";
 export * from "./inbody";
 export * from "./goal-mode";
+export * from "./profile";
+export * from "./daily-advice";
 export * from "./report/goal-interpretation";

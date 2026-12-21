@@ -3,6 +3,7 @@
 import { DiaryForm } from "@/components/diary/DiaryForm";
 import { useCreateDiary } from "@/hooks/useDiary";
 import { useCycles } from "@/hooks/useCycle";
+import { useProfile } from "@/hooks/useProfile";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
@@ -30,7 +31,9 @@ function NewDiaryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { mutate: createDiary, isPending } = useCreateDiary();
-  const { data: menstrualCycles = [] } = useCycles();
+  const profile = useProfile();
+  const cycleEnabled = profile.data?.cycleEnabled ?? true;
+  const { data: menstrualCycles } = useCycles(profile.isSuccess && cycleEnabled);
   const selectedDate = searchParams.get("date");
 
   return (
@@ -52,6 +55,7 @@ function NewDiaryContent() {
       <DiaryForm
         initialValue={selectedDate ? { bristolType: 4, color: "brown", hasPain: false, foods: [], recordedAt: dateAtCurrentTime(selectedDate) } : undefined}
         menstrualCycles={menstrualCycles}
+        cycleEnabled={cycleEnabled}
         enableMenstrualDayAuto
         allowRecordedAtEdit
         isPending={isPending}
