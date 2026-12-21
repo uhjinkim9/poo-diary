@@ -22,7 +22,8 @@ export function DiscordReminderSettings() {
     if (isDevelopment) {
       let menstrualEnabled = false;
       try {
-        menstrualEnabled = window.localStorage.getItem(mockSettingKey) === "true";
+        menstrualEnabled =
+          window.localStorage.getItem(mockSettingKey) === "true";
       } catch {
         // Settings can still be previewed if local storage is unavailable.
       }
@@ -47,7 +48,10 @@ export function DiscordReminderSettings() {
     try {
       if (isDevelopment) {
         if (next.menstrualEnabled === undefined) return;
-        window.localStorage.setItem(mockSettingKey, String(next.menstrualEnabled));
+        window.localStorage.setItem(
+          mockSettingKey,
+          String(next.menstrualEnabled),
+        );
         setConfig({...config, menstrualEnabled: next.menstrualEnabled});
         setMessage(success);
         return;
@@ -137,7 +141,7 @@ export function DiscordReminderSettings() {
             🌷 생리 예정 알림
           </span>
           <span className="block text-[11px] text-gray-500">
-            예정 7일 전 · 3일 전 · 당일 오전 8시 · 가임기 · 배란일
+            예정 7일 전 · 3일 전 · 당일 · 가임기 · 배란일
           </span>
         </span>
         <input

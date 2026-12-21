@@ -17,13 +17,34 @@ export interface DailyAdviceContent {
   };
 }
 
+export interface DailyAdviceRecordBasis {
+  bowelEntries: number;
+  noBowelDays: number;
+  meals: number;
+  taggedMeals: number;
+  workouts: number;
+  inBodyDate: string | null;
+}
+
 export interface DailyAdvice extends DailyAdviceContent {
   id: string;
   adviceDate: string;
   createdAt: string;
+  recordBasis?: DailyAdviceRecordBasis | null;
 }
 
 export interface TodayAdviceResponse {
   available: boolean;
   advice: DailyAdvice | null;
+}
+
+export function getDailyAdvicePeriod(now = new Date()) {
+  const hourMs = 3_600_000;
+  const dayMs = 24 * hourMs;
+  // KST is UTC+9. Moving the day boundary to 08:00 KST adds one hour to UTC.
+  const periodIndex = Math.floor((now.getTime() + hourMs) / dayMs);
+  return {
+    adviceDate: new Date(periodIndex * dayMs).toISOString().slice(0, 10),
+    resetsAt: (periodIndex + 1) * dayMs - hourMs,
+  };
 }

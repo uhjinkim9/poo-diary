@@ -1,5 +1,5 @@
 import {Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn} from "typeorm";
-import type {DailyAdviceContent} from "@poo-diary/shared";
+import type {DailyAdviceContent, DailyAdviceRecordBasis} from "@poo-diary/shared";
 import {MercuryUserEntity} from "../auth/auth.entities";
 
 @Entity("daily_advice")
@@ -32,6 +32,9 @@ export class DailyAdviceEntity implements DailyAdviceContent {
 
   @Column({type: "varchar", length: 100})
   rawModel!: string;
+
+  @Column({type: "jsonb", nullable: true})
+  recordBasis!: DailyAdviceRecordBasis | null;
 
   @CreateDateColumn({type: "timestamptz"})
   createdAt!: Date;

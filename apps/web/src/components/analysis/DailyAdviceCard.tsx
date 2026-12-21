@@ -2,10 +2,11 @@
 
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import type {DailyAdvice, TodayAdviceResponse} from "@poo-diary/shared";
+import {getDailyAdvicePeriod} from "@poo-diary/shared";
+import {useEffect, useState} from "react";
 import {useProfile} from "@/hooks/useProfile";
 import {apiClient} from "@/lib/apiClient";
 import {extractApiErrorMessage} from "@/lib/apiError";
-import {kstToday} from "@/lib/calendarEvents";
 import Link from "next/link";
 
 const adviceKey = ["advice", "today"] as const;
@@ -22,8 +23,18 @@ function AdviceDetails({
     workoutAndRest: workout,
     gutAndCycleNote: notes,
   } = advice;
+  const basis = advice.recordBasis;
   return (
     <div className="mt-4 space-y-3">
+      {basis && (
+        <p className="text-xs leading-relaxed text-gray-600">
+          <b className="text-amber-900">팁에 사용한 기록</b>{" "}
+          최근 14일 배변 {basis.bowelEntries}건
+          {basis.noBowelDays > 0 && `(배변 없음 ${basis.noBowelDays}일)`}
+          {" · "}식단 {basis.meals}끼(태그 {basis.taggedMeals}끼) · 운동 {basis.workouts}회
+          {basis.inBodyDate && ` · 인바디 ${basis.inBodyDate} 측정`}
+        </p>
+      )}
       <section className="rounded-2xl bg-amber-50 p-3">
         <h3 className="font-bold text-amber-900">식사 방향</h3>
         <dl className="mt-2 space-y-1.5 text-xs leading-relaxed text-amber-950">
@@ -86,20 +97,57 @@ function AdviceDetails({
 export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
   const profile = useProfile();
   const client = useQueryClient();
+  const [adviceDate, setAdviceDate] = useState(() => getDailyAdvicePeriod().adviceDate);
+
+  useEffect(() => {
+    let timer: number;
+    function refreshPeriod() {
+      window.clearTimeout(timer);
+      const now = new Date();
+      const period = getDailyAdvicePeriod(now);
+      setAdviceDate(period.adviceDate);
+      timer = window.setTimeout(refreshPeriod, period.resetsAt - now.getTime());
+    }
+    refreshPeriod();
+    window.addEventListener("focus", refreshPeriod);
+    document.addEventListener("visibilitychange", refreshPeriod);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", refreshPeriod);
+      document.removeEventListener("visibilitychange", refreshPeriod);
+    };
+  }, []);
+
   const today = useQuery({
-    queryKey: adviceKey,
+    queryKey: [...adviceKey, adviceDate],
     enabled: profile.isSuccess,
-    queryFn: async () =>
-      (await apiClient.get<TodayAdviceResponse>("/advice/today")).data,
+    queryFn: async ({signal}) =>
+      (await apiClient.get<TodayAdviceResponse>("/advice/today", {signal})).data,
     retry: false,
     refetchInterval: 5 * 60_000,
   });
   const generate = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (_requestedDate: string) =>
       (await apiClient.post<TodayAdviceResponse>("/advice/today/generate"))
         .data,
     onMutate: () => client.cancelQueries({queryKey: adviceKey}),
-    onSuccess: (response) => client.setQueryData(adviceKey, response),
+    onSuccess: (response) => {
+      if (response.advice) {
+        client.setQueryData([...adviceKey, response.advice.adviceDate], response);
+      }
+    },
+  });
+  const reset = useMutation({
+    mutationFn: async ({id}: {id: string; adviceDate: string}) => {
+      await apiClient.delete(`/advice/today/${id}`);
+    },
+    onMutate: () => client.cancelQueries({queryKey: adviceKey}),
+    onSuccess: async (_, deleted) => {
+      client.setQueryData<TodayAdviceResponse>([...adviceKey, deleted.adviceDate], (current) =>
+        current?.advice?.id === deleted.id ? {...current, advice: null} : current,
+      );
+      await client.invalidateQueries({queryKey: adviceKey});
+    },
   });
   if (!profile.isSuccess) {
     if (!standalone) return null;
@@ -113,12 +161,12 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
   }
 
   const advice =
-    today.data?.advice?.adviceDate === kstToday() ? today.data.advice : null;
+    today.data?.advice?.adviceDate === adviceDate ? today.data.advice : null;
   if (advice) {
     return (
       <details
         className="card mb-5 p-4"
-        open={standalone || generate.isSuccess || undefined}
+        open={standalone || generate.data?.advice?.id === advice.id || undefined}
       >
         <summary className="cursor-pointer text-sm font-black text-amber-900">
           {standalone ? "오늘의 요약" : "오늘의 AI 팁"}
@@ -130,6 +178,27 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
           advice={advice}
           cycleEnabled={profile.data.cycleEnabled}
         />
+        {standalone && (
+          <div className="mt-4 border-t border-amber-100 pt-3">
+            <button
+              type="button"
+              disabled={reset.isPending || generate.isPending}
+              className="rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"
+              onClick={() => {
+                if (window.confirm("현재 AI 팁을 삭제하고 다시 생성할 수 있게 할까요?")) {
+                  reset.mutate({id: advice.id, adviceDate: advice.adviceDate});
+                }
+              }}
+            >
+              {reset.isPending ? "초기화 중…" : "AI 팁 초기화"}
+            </button>
+            {reset.isError && reset.variables?.id === advice.id && (
+              <p role="alert" className="mt-2 text-xs text-red-700">
+                {extractApiErrorMessage(reset.error, "AI 팁을 초기화하지 못했어요.")}
+              </p>
+            )}
+          </div>
+        )}
       </details>
     );
   }
@@ -169,21 +238,20 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
       ) : today.data?.available ? (
         <>
           <p className="mt-2 text-xs leading-relaxed text-gray-600">
-            오늘 팁이 아직 없어요. 테스트 버튼으로 오전 8시를 기다리지 않고 바로
-            받아볼 수 있어요.
+            한국시간 오전 8시에 새 발행일로 넘어가요. 버튼을 누르면 이번 팁을 만들 수 있어요.
           </p>
           <p className="mt-1 text-xs leading-relaxed text-gray-600">
             팁을 만들 때 최근 기록의 요약을 Google Gemini에 보내요.
           </p>
           <button
             type="button"
-            disabled={generate.isPending}
+            disabled={generate.isPending || reset.isPending}
             className="btn-primary mt-3 px-3 py-2 text-xs disabled:opacity-50"
-            onClick={() => generate.mutate()}
+            onClick={() => generate.mutate(adviceDate)}
           >
-            {generate.isPending ? "생성 중…" : "지금 팁 생성 테스트"}
+            {generate.isPending ? "생성 중…" : "AI 팁 생성"}
           </button>
-          {generate.isError && (
+          {generate.isError && generate.variables === adviceDate && (
             <p
               role="alert"
               className="mt-2 text-xs text-red-700"

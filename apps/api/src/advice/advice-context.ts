@@ -1,10 +1,10 @@
 import {FOOD_TAG_META, type GoalMode} from "@poo-diary/shared";
 import type {EntityManager} from "typeorm";
 
-export const SEOUL_ZONE = "Asia/Seoul";
+const SEOUL_ZONE = "Asia/Seoul";
 const DAY = 86_400_000;
 const dayFormatter = new Intl.DateTimeFormat("en-CA", {timeZone: SEOUL_ZONE});
-export const seoulDay = (date: Date) => dayFormatter.format(date);
+const seoulDay = (date: Date) => dayFormatter.format(date);
 
 function dayOffset(date: string, offset: number): string {
   return new Date(Date.parse(date + "T00:00:00Z") + offset * DAY).toISOString().slice(0, 10);
@@ -71,21 +71,21 @@ export async function collectAdviceContext(
     SELECT count(*)::int AS days FROM "daily_bowel_status"
     WHERE "mercuryUserId" = $1 AND "statusDate" BETWEEN $2 AND $3 AND "noBowelMovement"
   `, [userId, window.firstDay, window.today]);
-  const foods = await manager.query<{mealAt: string; tags: unknown}[]>(`
-    SELECT date_trunc('minute', "recordedAt")::text AS "mealAt", tags
+  const foods = await manager.query<{mealKey: string; tags: unknown}[]>(`
+    SELECT coalesce("mealGroupId"::text, date_trunc('minute', "recordedAt")::text) AS "mealKey", tags
       FROM "food_entry" WHERE "mercuryUserId" = $1 AND "recordedAt" BETWEEN $2 AND $3
       AND btrim(menu) <> '' AND menu <> '기존 식단 태그'
   `, params);
   const foodTags: Record<string, number> = {};
   const meals = new Map<string, Set<string>>();
-  for (const {mealAt, tags} of foods) {
-    const mealTags = meals.get(mealAt) ?? new Set<string>();
+  for (const {mealKey, tags} of foods) {
+    const mealTags = meals.get(mealKey) ?? new Set<string>();
     if (Array.isArray(tags)) {
       for (const tag of tags) {
         if (typeof tag === "string" && Object.prototype.hasOwnProperty.call(FOOD_TAG_META, tag)) mealTags.add(tag);
       }
     }
-    meals.set(mealAt, mealTags);
+    meals.set(mealKey, mealTags);
   }
   for (const tags of meals.values()) {
     for (const tag of tags) foodTags[tag] = (foodTags[tag] ?? 0) + 1;
@@ -100,11 +100,19 @@ export async function collectAdviceContext(
      WHERE w."mercuryUserId" = $1 AND w."workoutDate" BETWEEN $2 AND $3
      ORDER BY w."workoutDate" DESC
   `, [userId, window.firstDay, window.today]);
-  const inBody = (await manager.query(`
-    SELECT "weightKg", "skeletalMuscleKg", "bodyFatKg", "bodyFatPercent"
-      FROM "inbody_record" WHERE "userId" = $1 AND "measuredAt" BETWEEN $2 AND $3
+  const [inBody] = await manager.query<{
+    measuredDate: string;
+    weightKg: number | null;
+    skeletalMuscleKg: number | null;
+    bodyFatKg: number | null;
+    bodyFatPercent: number | null;
+  }[]>(`
+    SELECT to_char("measuredAt" AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD') AS "measuredDate",
+           "weightKg", "skeletalMuscleKg", "bodyFatKg", "bodyFatPercent"
+      FROM "inbody_record" WHERE "userId" = $1 AND "measuredAt" <= $2
+      AND ("weightKg" IS NOT NULL OR "skeletalMuscleKg" IS NOT NULL OR "bodyFatKg" IS NOT NULL OR "bodyFatPercent" IS NOT NULL)
       ORDER BY "measuredAt" DESC LIMIT 1
-  `, params))[0];
+  `, [userId, window.now]);
   const cycle = profile.cycleEnabled
     ? cycleContext(await manager.query<{startedAt: string; endedAt: string | null}[]>(`
         SELECT "startedAt"::text, "endedAt"::text FROM "menstrual_cycle"
@@ -114,10 +122,11 @@ export async function collectAdviceContext(
 
   return {
     date: window.today,
+    recentRecordsFrom: window.firstDay,
     goalMode: profile.goalMode,
     inBody,
     gut: {...gut, noBowelDays: noBowel.days},
-    meals: {count: meals.size, foodTags},
+    meals: {count: meals.size, taggedMeals: [...meals.values()].filter((tags) => tags.size > 0).length, foodTags},
     workouts: {
       sessions: workouts.length,
       days: new Set(workouts.map(({day}) => day)).size,
@@ -127,26 +136,4 @@ export async function collectAdviceContext(
     },
     ...(cycle ? {cycle} : {}),
   };
-}
-
-export async function activeAdviceUsers(manager: EntityManager, window: AdviceWindow) {
-  return manager.query<{id: string}[]>(`
-    WITH recent AS (
-      SELECT "mercuryUserId" AS id FROM "diary_entry" WHERE "recordedAt" BETWEEN $1 AND $2
-      UNION SELECT "mercuryUserId" FROM "food_entry" WHERE "recordedAt" BETWEEN $1 AND $2
-      UNION SELECT "userId" FROM "inbody_record" WHERE "measuredAt" BETWEEN $1 AND $2
-      UNION SELECT "mercuryUserId" FROM "workout_session" WHERE "workoutDate" BETWEEN $3 AND $4
-      UNION SELECT "mercuryUserId" FROM "daily_bowel_status" WHERE "statusDate" BETWEEN $3 AND $4
-      UNION SELECT c."mercuryUserId" FROM "menstrual_cycle" c
-             JOIN "mercury_user" u ON u.mercury_user_id = c."mercuryUserId" AND u."cycleEnabled"
-             WHERE c."startedAt" BETWEEN $3 AND $4 OR c."endedAt" BETWEEN $3 AND $4
-    )
-    SELECT u.mercury_user_id AS id FROM "mercury_user" u
-    JOIN recent r ON r.id = u.mercury_user_id
-    WHERE u."accountStatus" = 'ACTIVE'
-    AND NOT EXISTS (
-      SELECT FROM "daily_advice" d WHERE d."userId" = u.mercury_user_id AND d."adviceDate" = $4
-    )
-    ORDER BY u.mercury_user_id
-  `, [window.since, window.now, window.firstDay, window.today]);
 }
