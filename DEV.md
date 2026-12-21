@@ -69,9 +69,10 @@ docker compose down
 ```dotenv
 GEMINI_API_KEY=<활성 Cloud Billing 프로젝트의 Gemini API 키>
 GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODEL=
 ```
 
-`GEMINI_MODEL`은 선택 항목입니다. 한국시간 오전 8시에 새 발행일로 넘어갑니다. 사용자가 **AI 팁 생성**을 누르면 최근 14일 기록으로 해당 발행일의 팁을 생성합니다. 앱은 계정 식별자나 메모 원문을 전송하지 않으며, 주기 설정이 켜진 경우에만 기록에서 추정한 주기 단계·예정일을 입력에 포함합니다. 건강 기록 요약이 외부 API로 전송되므로 운영에 활성화하기 전에 사용자에게 처리 방식을 고지하고, 민감 정보를 무료 할당량으로 처리하지 마세요. [Gemini API 데이터 처리 약관](https://ai.google.dev/gemini-api/terms)
+`GEMINI_MODEL`은 선택 항목입니다. 한국시간 오전 8시에 새 발행일로 넘어갑니다. 사용자가 **AI 팁 생성**을 누르면 최근 14일 기록과 최근 3일 메뉴 이름 최대 8개로 해당 발행일의 팁을 생성합니다. 앱은 계정 식별자나 메모 원문을 전송하지 않으며, 주기 설정이 켜진 경우에만 기록에서 추정한 주기 단계·예정일을 입력에 포함합니다. 건강 기록 요약이 외부 API로 전송되므로 운영에 활성화하기 전에 사용자에게 처리 방식을 고지하고, 민감 정보를 무료 할당량으로 처리하지 마세요. [Gemini API 데이터 처리 약관](https://ai.google.dev/gemini-api/terms)
 
 운영에서는 API Deployment와 같은 네임스페이스에 `poo-diary-gemini` Secret을 만들고 `GEMINI_API_KEY` 키를 설정합니다. Helm 차트의 `charts/poo-diary/values.yaml`에서 기존 배열 항목과 함께 추가합니다.
 
@@ -83,4 +84,4 @@ api:
     - secretName: poo-diary-gemini
 ```
 
-기본 모델을 바꾸려면 `api.env.GEMINI_MODEL`에 모델 이름을 지정합니다. 실제 API 키는 Git이나 웹 환경 변수에 넣지 않습니다. Secret 값을 교체한 뒤에는 API Pod를 재시작해 새 값을 읽도록 합니다.
+기본 모델과 선택 대체 모델은 `api.env.GEMINI_MODEL`과 `api.env.GEMINI_FALLBACK_MODEL`로 설정합니다. 기본 모델이 429 또는 503을 반환하면 한 번 재시도하고, 최종 상태가 429·503·404일 때 대체 모델이 설정되어 있으면 한 번 호출합니다. 실제 API 키는 Git이나 웹 환경 변수에 넣지 않습니다. Secret 값을 교체한 뒤에는 API Pod를 재시작해 새 값을 읽도록 합니다.

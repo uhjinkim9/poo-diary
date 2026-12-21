@@ -28,10 +28,19 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 function line(value: unknown, maxLength = 500): string {
-  if (typeof value !== "string" || !value.trim() || value.length > maxLength) {
+  if (typeof value !== "string" || !value.trim()) {
     throw new Error("Invalid advice text");
   }
-  return value.trim();
+  const trimmed = value.trim();
+  if (trimmed.length <= maxLength) return trimmed;
+
+  const prefix = trimmed.slice(0, maxLength);
+  const sentence = /[\s\S]*[.!?。！？](?=\s|$)/u.exec(prefix)?.[0];
+  if (sentence && sentence.length >= maxLength * 0.6) return sentence;
+
+  const clipped = trimmed.slice(0, maxLength - 1).replace(/[\uD800-\uDBFF]$/u, "");
+  const word = /[\s\S]*(?=\s)/u.exec(clipped)?.[0];
+  return (word && word.length >= maxLength * 0.6 ? word : clipped).trimEnd() + "…";
 }
 
 export function parseAdvice(text: string, includeCycle: boolean): DailyAdviceContent {

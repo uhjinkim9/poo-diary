@@ -17,20 +17,20 @@ export function adviceWindow(now: Date) {
 }
 
 type AdviceWindow = ReturnType<typeof adviceWindow>;
-const cycleGap = (from: string, to: string) =>
+const daysBetween = (from: string, to: string) =>
   (Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / DAY;
 
 function cycleContext(cycles: {startedAt: string; endedAt: string | null}[], today: string) {
   const [latest] = cycles;
   if (!latest) return undefined;
-  const intervals = cycles.slice(1).map((cycle, index) => cycleGap(cycle.startedAt, cycles[index].startedAt))
+  const intervals = cycles.slice(1).map((cycle, index) => daysBetween(cycle.startedAt, cycles[index].startedAt))
     .filter((days) => days > 0 && days <= 90);
   const average = intervals.length ? Math.round(intervals.reduce((sum, days) => sum + days, 0) / intervals.length) : null;
-  const daysSinceStart = cycleGap(latest.startedAt, today);
+  const daysSinceStart = daysBetween(latest.startedAt, today);
   const expectedStart = average && daysSinceStart <= average + 7 ? dayOffset(latest.startedAt, average) : null;
   const phase = !latest.endedAt || latest.endedAt >= today
     ? "생리 중"
-    : expectedStart && cycleGap(today, expectedStart) <= 7
+    : expectedStart && daysBetween(today, expectedStart) <= 7
       ? "월경 전후 추정"
       : "생리 종료 후";
   return {phase, expectedStart};
@@ -71,14 +71,22 @@ export async function collectAdviceContext(
     SELECT count(*)::int AS days FROM "daily_bowel_status"
     WHERE "mercuryUserId" = $1 AND "statusDate" BETWEEN $2 AND $3 AND "noBowelMovement"
   `, [userId, window.firstDay, window.today]);
-  const foods = await manager.query<{mealKey: string; tags: unknown}[]>(`
-    SELECT coalesce("mealGroupId"::text, date_trunc('minute', "recordedAt")::text) AS "mealKey", tags
+  const foods = await manager.query<{mealKey: string; tags: unknown; recentMenu: string | null}[]>(`
+    SELECT coalesce("mealGroupId"::text, date_trunc('minute', "recordedAt")::text) AS "mealKey", tags,
+           CASE WHEN "recordedAt" >= $4 THEN menu END AS "recentMenu"
       FROM "food_entry" WHERE "mercuryUserId" = $1 AND "recordedAt" BETWEEN $2 AND $3
       AND btrim(menu) <> '' AND menu <> '기존 식단 태그'
-  `, params);
+      ORDER BY "recordedAt" DESC, id DESC
+  `, [...params, new Date(window.now.getTime() - 3 * DAY)]);
   const foodTags: Record<string, number> = {};
   const meals = new Map<string, Set<string>>();
-  for (const {mealKey, tags} of foods) {
+  const recentMenus = new Map<string, string>();
+  for (const {mealKey, tags, recentMenu} of foods) {
+    if (recentMenu && recentMenus.size < 8) {
+      const menu = Array.from(recentMenu.trim().replace(/\s+/g, " ")).slice(0, 40).join("").trimEnd();
+      const key = menu.toLowerCase();
+      if (menu && !recentMenus.has(key)) recentMenus.set(key, menu);
+    }
     const mealTags = meals.get(mealKey) ?? new Set<string>();
     if (Array.isArray(tags)) {
       for (const tag of tags) {
@@ -100,7 +108,7 @@ export async function collectAdviceContext(
      WHERE w."mercuryUserId" = $1 AND w."workoutDate" BETWEEN $2 AND $3
      ORDER BY w."workoutDate" DESC
   `, [userId, window.firstDay, window.today]);
-  const [inBody] = await manager.query<{
+  const [inBody, previousInBody] = await manager.query<{
     measuredDate: string;
     weightKg: number | null;
     skeletalMuscleKg: number | null;
@@ -111,8 +119,17 @@ export async function collectAdviceContext(
            "weightKg", "skeletalMuscleKg", "bodyFatKg", "bodyFatPercent"
       FROM "inbody_record" WHERE "userId" = $1 AND "measuredAt" <= $2
       AND ("weightKg" IS NOT NULL OR "skeletalMuscleKg" IS NOT NULL OR "bodyFatKg" IS NOT NULL OR "bodyFatPercent" IS NOT NULL)
-      ORDER BY "measuredAt" DESC LIMIT 1
+      ORDER BY "measuredAt" DESC LIMIT 2
   `, [userId, window.now]);
+  const delta = (latest: number | null, previous: number | null) =>
+    latest === null || previous === null ? null : Number((latest - previous).toFixed(2));
+  const inBodyChange = inBody && previousInBody ? {
+    previousMeasuredDate: previousInBody.measuredDate,
+    weightKg: delta(inBody.weightKg, previousInBody.weightKg),
+    skeletalMuscleKg: delta(inBody.skeletalMuscleKg, previousInBody.skeletalMuscleKg),
+    bodyFatKg: delta(inBody.bodyFatKg, previousInBody.bodyFatKg),
+    bodyFatPercentagePoints: delta(inBody.bodyFatPercent, previousInBody.bodyFatPercent),
+  } : undefined;
   const cycle = profile.cycleEnabled
     ? cycleContext(await manager.query<{startedAt: string; endedAt: string | null}[]>(`
         SELECT "startedAt"::text, "endedAt"::text FROM "menstrual_cycle"
@@ -125,12 +142,19 @@ export async function collectAdviceContext(
     recentRecordsFrom: window.firstDay,
     goalMode: profile.goalMode,
     inBody,
+    inBodyChange,
     gut: {...gut, noBowelDays: noBowel.days},
-    meals: {count: meals.size, taggedMeals: [...meals.values()].filter((tags) => tags.size > 0).length, foodTags},
+    meals: {
+      count: meals.size,
+      taggedMeals: [...meals.values()].filter((tags) => tags.size > 0).length,
+      foodTags,
+      recentMenus: [...recentMenus.values()],
+    },
     workouts: {
       sessions: workouts.length,
       days: new Set(workouts.map(({day}) => day)).size,
       lastWorkoutDay: workouts[0]?.day,
+      daysSinceLastWorkout: workouts[0] ? daysBetween(workouts[0].day, window.today) : undefined,
       lastWorkoutStreak: streak(workouts.map(({day}) => day)),
       recent: workouts.slice(0, 14),
     },

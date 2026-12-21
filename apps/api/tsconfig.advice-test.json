@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.metrics-test.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist-test/advice"
+  },
+  "files": ["src/advice/ai-advice.service.ts"]
+}
