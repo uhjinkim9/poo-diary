@@ -2,20 +2,20 @@ import {
   buildDietReport,
   foodGoalComment,
   GOAL_MODE_LABELS,
+  type DietReport,
   type FoodEntry,
   type GoalMode,
 } from "@poo-diary/shared";
 
 export function FoodGoalSummary({
-  foods,
+  current,
   previousFoods,
   goalMode,
 }: {
-  foods: FoodEntry[];
+  current: Pick<DietReport, "totalMeals" | "balance">;
   previousFoods: FoodEntry[];
   goalMode: GoalMode;
 }) {
-  const current = buildDietReport({foods, workouts: []});
   if (current.totalMeals === 0) return null;
 
   const previous = buildDietReport({foods: previousFoods, workouts: []});

@@ -19,6 +19,7 @@ import {
 import {InBodySummary} from "./InBodySummary";
 
 const TREND_METRICS = INBODY_PRIMARY_METRICS.slice(0, 3);
+const HISTORY_PAGE_SIZE = 5;
 
 function TrendChart({
   records,
@@ -74,7 +75,7 @@ function TrendChart({
 export function InBodyStats({goalMode}: {goalMode: GoalMode}) {
   const {data: records = [], isPending, isError} = useInBody();
   const remove = useDeleteInBody();
-  const [visibleCount, setVisibleCount] = useState(15);
+  const [visibleCount, setVisibleCount] = useState(HISTORY_PAGE_SIZE);
   const [deleteError, setDeleteError] = useState(false);
   const [latest, previous] = records;
   const deltaFor = (key: (typeof INBODY_PRIMARY_METRICS)[number]["key"]) => {
@@ -243,7 +244,7 @@ export function InBodyStats({goalMode}: {goalMode: GoalMode}) {
               <button
                 type="button"
                 className="text-sm font-bold text-inbody-800"
-                onClick={() => setVisibleCount((count) => count + 15)}
+                onClick={() => setVisibleCount((count) => count + HISTORY_PAGE_SIZE)}
               >
                 이전 측정 더 보기
               </button>

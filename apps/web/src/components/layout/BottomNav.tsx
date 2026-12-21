@@ -106,19 +106,6 @@ export function BottomNav() {
                         식단
                       </span>
                     </Link>
-                    <Link
-                      href={`/inbody/new?date=${recordDate}`}
-                      onClick={() => setIsQuickMenuOpen(false)}
-                      aria-label="인바디 기록"
-                      className="group flex flex-col items-center gap-1"
-                    >
-                      <span className="rounded-full bg-white px-3 py-2 text-2xl shadow-lg ring-1 ring-inbody-100 transition-transform group-active:scale-90">
-                        ⚖️
-                      </span>
-                      <span className="rounded-full bg-inbody-700 px-2 py-1 text-[10px] font-bold text-white shadow">
-                        인바디
-                      </span>
-                    </Link>
                   </div>
                 )}
                 <button

@@ -8,6 +8,7 @@ import {
 } from "@poo-diary/shared";
 import type {InBodyMeasurement, InBodyMetric} from "@poo-diary/shared";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {useSaveInBody} from "@/hooks/useInBody";
@@ -25,6 +26,7 @@ const LABEL_STYLE = "text-xs font-semibold text-amber-800";
 const metricKeys = Object.keys(INBODY_CSV_HEADERS) as InBodyMetric[];
 
 export function InBodyEditor({date}: {date?: string}) {
+  const router = useRouter();
   const [mode, setMode] = useState<"manual" | "csv">("manual");
   const [preview, setPreview] = useState<ReturnType<
     typeof parseInBodyCsv
@@ -83,9 +85,8 @@ export function InBodyEditor({date}: {date?: string}) {
   async function saveRecords(input: InBodyMeasurement | InBodyMeasurement[]) {
     setFeedback(undefined);
     try {
-      const {saved} = await save.mutateAsync(input);
-      setFeedback({message: `${saved}건을 저장했어요.`});
-      if (Array.isArray(input)) setPreview(null);
+      await save.mutateAsync(input);
+      router.replace("/stats/inbody");
     } catch {
       setFeedback({
         message:
@@ -129,7 +130,7 @@ export function InBodyEditor({date}: {date?: string}) {
     <main className="mx-auto min-h-[100dvh] max-w-md px-5 pb-28">
       <header className="pt-10 pb-5">
         <Link
-          href="/stats?category=inbody"
+          href="/stats/inbody"
           className="text-sm font-semibold text-inbody-700"
         >
           ← 인바디 분석

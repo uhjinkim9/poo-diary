@@ -1,12 +1,12 @@
-import type { Metadata, Viewport } from "next";
+import type {Metadata, Viewport} from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import "calendar-mercury-lab/styles";
-import { QueryProvider } from "@/providers/QueryProvider";
-import { BottomNav } from "@/components/layout/BottomNav";
-import { UserSetup } from "@/components/layout/UserSetup";
-import { AuthBootstrap } from "@/components/layout/AuthBootstrap";
-import { AnnouncementPopup } from "@/components/layout/AnnouncementPopup";
+import {QueryProvider} from "@/providers/QueryProvider";
+import {BottomNav} from "@/components/layout/BottomNav";
+import {UserSetup} from "@/components/layout/UserSetup";
+import {AuthBootstrap} from "@/components/layout/AuthBootstrap";
+import {AnnouncementPopup} from "@/components/layout/AnnouncementPopup";
 
 const pretendard = localFont({
   src: "../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2",
@@ -33,11 +33,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
     <html lang="ko">
       <body className={`${pretendard.variable} font-pretendard pb-20`}>

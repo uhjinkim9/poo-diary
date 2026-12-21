@@ -23,12 +23,12 @@ cp apps/api/.env.example apps/api/.env
 `apps/api/.env`를 열어 DB 정보 확인 (기본값으로도 동작):
 
 ```env
-PORT=3001
+PORT=3002
 WEB_URL=http://localhost:3000
 NODE_ENV=development
 
 DB_HOST=localhost
-DB_PORT=5432
+DB_PORT=5433
 DB_USER=postgres
 DB_PASSWORD=postgres
 DB_NAME=poo_diary
@@ -52,8 +52,9 @@ pnpm dev
 | 서비스             | URL                            |
 | ------------------ | ------------------------------ |
 | 웹 (Next.js)       | http://localhost:3000          |
-| API (NestJS)       | http://localhost:3001          |
-| API 문서 (Swagger) | http://localhost:3001/api/docs |
+| API (NestJS)       | http://localhost:3002          |
+| API 문서 (Swagger) | http://localhost:3002/api/docs |
+| PostgreSQL         | 127.0.0.1:5433                 |
 
 ## 종료
 
