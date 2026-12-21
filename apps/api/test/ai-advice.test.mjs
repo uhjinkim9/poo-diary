@@ -3,9 +3,31 @@ import {createRequire} from "node:module";
 import test from "node:test";
 import {AiAdviceService} from "../dist-test/advice/advice/ai-advice.service.js";
 import {parseAdvice} from "../dist-test/advice/advice/advice-model.js";
+import {SYSTEM_PROMPT} from "../dist-test/advice/advice/advice-prompts.js";
 
 const require = createRequire(import.meta.url);
 const timers = require("node:timers/promises");
+const {getDailyAdvicePeriod} = require("@poo-diary/shared");
+
+test("reset deletes only the specified tip for the account and current issue date", async () => {
+  const filters = [];
+  const source = {
+    getRepository: () => ({
+      delete: async (filter) => {
+        filters.push(filter);
+        return {affected: filter.id === "own-tip" ? 1 : 0};
+      },
+    }),
+  };
+  const service = createService(source);
+  await service.resetToday("user", "own-tip");
+  assert.deepEqual(filters[0], {
+    id: "own-tip",
+    userId: "user",
+    adviceDate: getDailyAdvicePeriod().adviceDate,
+  });
+  await assert.rejects(service.resetToday("user", "other-tip"), {status: 404});
+});
 
 const advice = {
   summary: "기록한 식사를 참고하세요.",
@@ -193,9 +215,9 @@ test("same-account requests share Gemini work outside the write transaction and 
   };
   const requests = t.mock.method(globalThis, "fetch", async (_, options) => {
     assert.equal(transactionOpen, false);
-    const context = JSON.parse(
-      JSON.parse(options.body).contents[0].parts[0].text,
-    );
+    const request = JSON.parse(options.body);
+    assert.equal(request.systemInstruction.parts[0].text, SYSTEM_PROMPT);
+    const context = JSON.parse(request.contents[0].parts[0].text);
     assert.equal(context.meals.recentMenus[0], "두부 덮밥");
     assert.equal(context.meals.recentMenus.length, 8);
     assert.ok(context.meals.recentMenus.every((menu) => menu.length <= 40));

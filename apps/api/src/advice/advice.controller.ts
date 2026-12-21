@@ -1,8 +1,11 @@
 import {
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
+  Param,
+  ParseUUIDPipe,
   Post,
   Req,
   UnauthorizedException,
@@ -28,6 +31,13 @@ export class AdviceController {
   @Header("Cache-Control", "no-store")
   generate(@Req() request: FastifyRequest) {
     return this.advice.generateToday(this.userId(request));
+  }
+
+  @Delete("today/:id")
+  @HttpCode(204)
+  @Header("Cache-Control", "no-store")
+  reset(@Req() request: FastifyRequest, @Param("id", ParseUUIDPipe) id: string) {
+    return this.advice.resetToday(this.userId(request), id);
   }
 
   private userId(request: FastifyRequest) {
