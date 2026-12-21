@@ -2,21 +2,26 @@
 
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import {useProfile} from "@/hooks/useProfile";
+import {MoreNav} from "./MoreNav";
 
 const NAV_ITEMS = [
   {href: "/", label: "홈", icon: "🏠"},
   {href: "/diary", label: "기록", icon: "📋"},
   {href: "#record", label: "", icon: "+"},
   {href: "/stats", label: "분석", icon: "📊"},
-  {href: "/cycle", label: "주기", icon: "🌙"},
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
   const {data: profile} = useProfile();
   const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false);
+  const [moreMenuPath, setMoreMenuPath] = useState<string | null>(null);
+  const setMoreMenuOpen = useCallback((open: boolean) => {
+    setMoreMenuPath(open ? pathname : null);
+    if (open) setIsQuickMenuOpen(false);
+  }, [pathname]);
   const quickMenuRef = useRef<HTMLDivElement>(null);
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
@@ -27,6 +32,7 @@ export function BottomNav() {
     const openQuickRecord = (event: Event) => {
       const date = (event as CustomEvent<{date?: string}>).detail?.date;
       setRecordDate(date || today);
+      setMoreMenuPath(null);
       setIsQuickMenuOpen(true);
     };
     window.addEventListener("poo-diary:open-quick-record", openQuickRecord);
@@ -57,7 +63,6 @@ export function BottomNav() {
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-t border-amber-100 pb-safe">
       <div className="max-w-md mx-auto flex items-end justify-around px-2 h-16">
         {NAV_ITEMS.map((item) => {
-          if (item.href === "/cycle" && profile?.cycleEnabled === false) return null;
           const isRecord = item.href === "#record";
           const isActive = pathname === item.href;
 
@@ -115,6 +120,7 @@ export function BottomNav() {
                   type="button"
                   onClick={() => {
                     setRecordDate(today);
+                    setMoreMenuPath(null);
                     setIsQuickMenuOpen((open) => !open);
                   }}
                   aria-label={
@@ -161,6 +167,12 @@ export function BottomNav() {
             </Link>
           );
         })}
+        <MoreNav
+          open={moreMenuPath === pathname}
+          onOpenChange={setMoreMenuOpen}
+          pathname={pathname}
+          cycleEnabled={profile?.cycleEnabled ?? true}
+        />
       </div>
     </nav>
   );

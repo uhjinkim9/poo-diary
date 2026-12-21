@@ -1,27 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { useDiaryList } from "@/hooks/useDiary";
+import {useParams, useRouter, useSearchParams} from "next/navigation";
+import {useState} from "react";
+import {useDiaryList} from "@/hooks/useDiary";
 import {
   useSaveWorkoutDay,
   useDeleteWorkoutDay,
   useWorkoutDay,
   useWorkouts,
 } from "@/hooks/useWorkout";
-import { WorkoutEditor } from "@/components/workout/WorkoutEditor";
-import { gymNameSuggestions } from "@poo-diary/shared";
-import { Toast } from "@/components/ui/Toast";
-import { extractApiErrorMessage } from "@/lib/apiError";
-import { InBodySummary } from "@/components/inbody/InBodySummary";
-import { useInBody } from "@/hooks/useInBody";
+import {WorkoutEditor} from "@/components/workout/WorkoutEditor";
+import {gymNameSuggestions} from "@poo-diary/shared";
+import {Toast} from "@/components/ui/Toast";
+import {extractApiErrorMessage} from "@/lib/apiError";
+import {InBodySummary} from "@/components/inbody/InBodySummary";
+import {useInBody} from "@/hooks/useInBody";
 
 const koreaDate = (value: string) =>
-  new Date(value).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+  new Date(value).toLocaleDateString("en-CA", {timeZone: "Asia/Seoul"});
 
 export default function DayPage() {
-  const { date } = useParams<{ date: string }>();
+  const {date} = useParams<{date: string}>();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isWorkoutOnly = searchParams.get("focus") === "workout";
@@ -31,23 +31,22 @@ export default function DayPage() {
       : "/"
     : "/diary";
   const returnLabel = returnHref === "/diary" ? "기록" : "홈";
-  const { data: entries = [] } = useDiaryList();
-  const { data: inBody = [], isError: isInBodyError } = useInBody(!isWorkoutOnly);
-  const { data: workouts = [], isLoading: isWorkoutsLoading } =
+  const {data: entries = []} = useDiaryList();
+  const {data: inBody = [], isError: isInBodyError} = useInBody(!isWorkoutOnly);
+  const {data: workouts = [], isLoading: isWorkoutsLoading} =
     useWorkoutDay(date);
-  const { data: allWorkouts = [] } = useWorkouts();
+  const {data: allWorkouts = []} = useWorkouts();
   const save = useSaveWorkoutDay(date);
   const remove = useDeleteWorkoutDay();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const daily = entries.filter((entry) => koreaDate(entry.recordedAt) === date);
-  const measurements = inBody.filter((record) => koreaDate(record.measuredAt) === date);
+  const measurements = inBody.filter(
+    (record) => koreaDate(record.measuredAt) === date,
+  );
 
   return (
     <main className="min-h-[100dvh] max-w-md mx-auto p-5 pb-28">
       <header className="pt-10 pb-6">
-        <Link href={returnHref} className="text-sm text-amber-600">
-          ← {returnLabel}
-        </Link>
         <p className="mt-4 text-xs font-bold tracking-widest text-amber-500">
           {isWorkoutOnly ? "WORKOUT LOG" : "DAILY LOG"}
         </p>
@@ -108,11 +107,21 @@ export default function DayPage() {
         </section>
       )}
       {!isWorkoutOnly && measurements.length > 0 && (
-        <section aria-label="인바디 측정" className="mb-4">
+        <section
+          aria-label="인바디 측정"
+          className="mb-4"
+        >
           <InBodySummary records={measurements} />
         </section>
       )}
-      {!isWorkoutOnly && isInBodyError && <p role="alert" className="mb-4 text-sm text-red-700">인바디 기록을 불러오지 못했어요.</p>}
+      {!isWorkoutOnly && isInBodyError && (
+        <p
+          role="alert"
+          className="mb-4 text-sm text-red-700"
+        >
+          인바디 기록을 불러오지 못했어요.
+        </p>
+      )}
       {isWorkoutsLoading ? (
         <section className="card p-5 text-center text-sm text-sky-700">
           운동 기록을 불러오는 중...
@@ -132,7 +141,11 @@ export default function DayPage() {
           saving={save.isPending}
           deleting={remove.isPending}
           onDelete={() => {
-            if (window.confirm("이 날짜의 운동 기록을 모두 삭제할까요? 삭제한 기록은 복구할 수 없어요.")) {
+            if (
+              window.confirm(
+                "이 날짜의 운동 기록을 모두 삭제할까요? 삭제한 기록은 복구할 수 없어요.",
+              )
+            ) {
               setErrorMessage(null);
               remove.mutate(date, {
                 onSuccess: () => router.push("/diary"),
@@ -155,7 +168,10 @@ export default function DayPage() {
           }}
         />
       )}
-      <Toast message={errorMessage} onClose={() => setErrorMessage(null)} />
+      <Toast
+        message={errorMessage}
+        onClose={() => setErrorMessage(null)}
+      />
     </main>
   );
 }

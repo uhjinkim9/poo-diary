@@ -1,23 +1,19 @@
 "use client";
 
-import { DiaryForm } from "@/components/diary/DiaryForm";
-import { useProfile } from "@/hooks/useProfile";
-import {
-  useDeleteDiary,
-  useDiaryDetail,
-  useUpdateDiary,
-} from "@/hooks/useDiary";
-import type { CreateDiaryDto } from "@poo-diary/shared";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import {DiaryForm} from "@/components/diary/DiaryForm";
+import {useProfile} from "@/hooks/useProfile";
+import {useDeleteDiary, useDiaryDetail, useUpdateDiary} from "@/hooks/useDiary";
+import type {CreateDiaryDto} from "@poo-diary/shared";
+import {useParams, useRouter, useSearchParams} from "next/navigation";
 
 export default function EditDiaryPage() {
   const {data: profile} = useProfile();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { id } = useParams<{ id: string }>();
+  const {id} = useParams<{id: string}>();
   const returnPath = searchParams.get("from") === "diary" ? "/diary" : "/";
-  const { data: entry, isLoading, isError } = useDiaryDetail(id);
-  const { mutate: updateDiary, isPending } = useUpdateDiary(id);
+  const {data: entry, isLoading, isError} = useDiaryDetail(id);
+  const {mutate: updateDiary, isPending} = useUpdateDiary(id);
   const {
     mutate: deleteDiary,
     isPending: isDeleting,
@@ -28,7 +24,7 @@ export default function EditDiaryPage() {
     if (!confirm("이 기록을 삭제할까요? 삭제한 기록은 되돌릴 수 없어요.")) {
       return;
     }
-    deleteDiary(id, { onSuccess: () => router.replace("/diary") });
+    deleteDiary(id, {onSuccess: () => router.replace("/diary")});
   }
 
   if (isLoading) {
@@ -101,7 +97,7 @@ export default function EditDiaryPage() {
         allowRecordedAtEdit
         submitLabel="✏️ 수정 완료"
         onSubmit={(value) =>
-          updateDiary(value, { onSuccess: () => router.push("/diary") })
+          updateDiary(value, {onSuccess: () => router.push("/diary")})
         }
       />
 

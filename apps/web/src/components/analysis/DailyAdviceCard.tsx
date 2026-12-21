@@ -6,6 +6,7 @@ import {useProfile} from "@/hooks/useProfile";
 import {apiClient} from "@/lib/apiClient";
 import {extractApiErrorMessage} from "@/lib/apiError";
 import {kstToday} from "@/lib/calendarEvents";
+import Link from "next/link";
 
 const adviceKey = ["advice", "today"] as const;
 
@@ -82,7 +83,7 @@ function AdviceDetails({
   );
 }
 
-export function DailyAdviceCard() {
+export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
   const profile = useProfile();
   const client = useQueryClient();
   const today = useQuery({
@@ -100,7 +101,16 @@ export function DailyAdviceCard() {
     onMutate: () => client.cancelQueries({queryKey: adviceKey}),
     onSuccess: (response) => client.setQueryData(adviceKey, response),
   });
-  if (!profile.isSuccess) return null;
+  if (!profile.isSuccess) {
+    if (!standalone) return null;
+    return (
+      <p className="card mb-5 p-4 text-sm text-gray-600" role="status">
+        {profile.isPending ? "오늘의 팁을 확인하고 있어요." : (
+          <>오늘의 팁을 보려면 <Link href="/profile" className="font-semibold text-amber-800 underline">Mercury 계정으로 로그인</Link>해 주세요.</>
+        )}
+      </p>
+    );
+  }
 
   const advice =
     today.data?.advice?.adviceDate === kstToday() ? today.data.advice : null;
@@ -108,13 +118,13 @@ export function DailyAdviceCard() {
     return (
       <details
         className="card mb-5 p-4"
-        open={generate.isSuccess || undefined}
+        open={standalone || generate.isSuccess || undefined}
       >
         <summary className="cursor-pointer text-sm font-black text-amber-900">
-          오늘의 AI 팁
-          <p className="mt-2 text-sm font-medium leading-relaxed text-amber-950">
+          {standalone ? "오늘의 요약" : "오늘의 AI 팁"}
+          <span className="mt-2 block text-sm font-medium leading-relaxed text-amber-950">
             {advice.summary}
-          </p>
+          </span>
         </summary>
         <AdviceDetails
           advice={advice}
@@ -133,7 +143,7 @@ export function DailyAdviceCard() {
         id="daily-advice-title"
         className="text-sm font-black text-amber-900"
       >
-        오늘의 AI 팁
+        {standalone ? "오늘의 발행 상태" : "오늘의 AI 팁"}
       </h2>
       {today.isPending ? (
         <p

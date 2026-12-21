@@ -1,12 +1,12 @@
 "use client";
 
-import { apiClient } from "@/lib/apiClient";
-import { AUTH_LOGOUT_EVENT } from "@/components/layout/AuthBootstrap";
-import { DiscordReminderSettings } from "@/components/profile/DiscordReminderSettings";
-import { GoalModeCard } from "@/components/profile/GoalModeCard";
-import { CyclePreferenceCard } from "@/components/profile/CyclePreferenceCard";
-import { useProfile } from "@/hooks/useProfile";
-import { useEffect, useState } from "react";
+import {apiClient} from "@/lib/apiClient";
+import {AUTH_LOGOUT_EVENT} from "@/components/layout/AuthBootstrap";
+import {DiscordReminderSettings} from "@/components/profile/DiscordReminderSettings";
+import {GoalModeCard} from "@/components/profile/GoalModeCard";
+import {CyclePreferenceCard} from "@/components/profile/CyclePreferenceCard";
+import {useProfile} from "@/hooks/useProfile";
+import {useEffect, useState} from "react";
 
 const TIPS = [
   "4형이 가장 이상적인 형태예요 💩",
@@ -33,7 +33,7 @@ export default function ProfilePage() {
     );
     void apiClient
       .get<AuthStatus>("/auth/status")
-      .then(({ data }) => setAuth(data))
+      .then(({data}) => setAuth(data))
       .catch(() => setAuth(null));
   }, []);
 
@@ -61,7 +61,7 @@ export default function ProfilePage() {
     setIsSendingFeedback(true);
     setFeedbackMessage(null);
     try {
-      await apiClient.post("/feedback", { message });
+      await apiClient.post("/feedback", {message});
       setFeedback("");
       setFeedbackMessage("요청을 전송했어요. 소중한 의견 고마워요!");
     } catch {
@@ -151,7 +151,8 @@ export default function ProfilePage() {
       </section>
       {loggedIn && <GoalModeCard />}
       {loggedIn && <CyclePreferenceCard />}
-      {(loggedIn || process.env.NODE_ENV === "development") && profile?.cycleEnabled !== false && <DiscordReminderSettings />}
+      {(loggedIn || process.env.NODE_ENV === "development") &&
+        profile?.cycleEnabled !== false && <DiscordReminderSettings />}
       <section className="card mt-4 p-5">
         <p className="text-xs font-bold tracking-widest text-amber-500">HELP</p>
         <h2 className="mt-1 text-lg font-black text-amber-900">도움말</h2>
@@ -163,7 +164,10 @@ export default function ProfilePage() {
           <p className="text-xs font-bold text-amber-700">💩 브리스톨 체크</p>
           <div className="mt-3 grid grid-cols-7 gap-1">
             {["🪨", "🟤", "💪", "✨", "💧", "🌊", "🚿"].map((emoji, index) => (
-              <div key={emoji} className="flex flex-col items-center">
+              <div
+                key={emoji}
+                className="flex flex-col items-center"
+              >
                 <span className="text-lg">{emoji}</span>
                 <span className="text-[10px] font-bold text-amber-600">
                   {index + 1}
