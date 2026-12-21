@@ -79,10 +79,11 @@ export function buildHomeCalendarEvents(
   }
   for (const workout of workouts) {
     const meta = WORKOUT_LABEL[workout.kind] ?? { label: "운동", icon: "💪" };
+    const gymName = workout.kind === "climbing" ? workout.gymName?.trim() : "";
     events.push({
       id: `workout:${workout.id}`,
       calendarId: "workout",
-      title: `${meta.icon} ${meta.label}`,
+      title: gymName ? `${meta.icon} ${gymName}` : `${meta.icon} ${meta.label}`,
       start: workout.workoutDate,
       end: workout.workoutDate,
       allDay: true,

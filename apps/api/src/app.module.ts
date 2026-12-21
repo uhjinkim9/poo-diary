@@ -62,6 +62,7 @@ import { AddSuggestionHides1791504000000 } from "./migrations/1791504000000-add-
 import { AddCardioRecords1791590400000 } from "./migrations/1791590400000-add-cardio-records";
 import { AddInBodyRecords1791676800000 } from "./migrations/1791676800000-add-inbody-records";
 import { AddUserGoalMode1791763200000 } from "./migrations/1791763200000-add-user-goal-mode";
+import { AddClimbingGymName1791676800000 } from "./migrations/1791676800000-add-climbing-gym-name";
 
 @Module({
   imports: [
@@ -119,6 +120,7 @@ import { AddUserGoalMode1791763200000 } from "./migrations/1791763200000-add-use
           AddCardioRecords1791590400000,
           AddInBodyRecords1791676800000,
           AddUserGoalMode1791763200000,
+          AddClimbingGymName1791676800000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",

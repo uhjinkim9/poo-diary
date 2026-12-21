@@ -9,7 +9,7 @@ import {
 import { suggestionApi } from "@/lib/suggestionApi";
 
 export const SUGGESTION_KEY = ["suggestions"] as const;
-const EMPTY: HiddenSuggestions = { food: [], exercise: [] };
+const EMPTY: HiddenSuggestions = { food: [], exercise: [], gym: [] };
 
 export function useHiddenSuggestions() {
   return useQuery({

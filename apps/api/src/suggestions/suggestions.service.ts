@@ -46,6 +46,7 @@ export class SuggestionsService {
       exercise: rows
         .filter((row) => row.scope === "exercise")
         .map((row) => row.label),
+      gym: rows.filter((row) => row.scope === "gym").map((row) => row.label),
     };
   }
 

@@ -271,6 +271,8 @@ export interface WorkoutSession {
   kind: WorkoutKind;
   bodyParts: BodyPart[];
   note?: string;
+  /** 클라이밍 암장 이름 (선택) */
+  gymName?: string | null;
   strengthSets: StrengthSet[];
   climbingResults: ClimbingResult[];
   running?: RunningRecord;
@@ -283,6 +285,8 @@ export interface SaveWorkoutDayDto {
     kind: WorkoutKind;
     bodyParts?: BodyPart[];
     note?: string;
+    /** 클라이밍 암장 이름 (선택) */
+    gymName?: string | null;
     strengthSets?: StrengthSet[];
     climbingResults?: ClimbingResult[];
     running?: RunningRecord;
