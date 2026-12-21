@@ -138,7 +138,7 @@ export function DiscordReminderSettings() {
       <label className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-rose-50 p-3">
         <span>
           <span className="block text-sm font-bold text-rose-950">
-            🌷 생리 예정 알림
+            🌷 월경 예정 알림
           </span>
           <span className="block text-[11px] text-gray-500">
             예정 7일 전 · 3일 전 · 당일 · 가임기 · 배란일
@@ -151,7 +151,7 @@ export function DiscordReminderSettings() {
           onChange={(event) =>
             void save(
               {menstrualEnabled: event.target.checked},
-              "생리 예정 알림을 저장했어요.",
+              "월경 예정 알림을 저장했어요.",
             )
           }
           className="h-5 w-5 accent-rose-600 disabled:opacity-50"

@@ -222,7 +222,7 @@ export function DiaryForm({
         {cycleEnabled && (
           <div className="mb-5">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-semibold text-amber-800">생리 일차</p>
+              <p className="text-xs font-semibold text-amber-800">월경 일차</p>
               <span className="text-[10px] text-gray-400">
                 {menstrualDayAuto && form.menstrualDay
                   ? "주기 기록에서 자동 선택됨"
@@ -231,7 +231,7 @@ export function DiaryForm({
             </div>
             <div
               role="radiogroup"
-              aria-label="생리 일차"
+              aria-label="월경 일차"
               className="grid grid-cols-7 gap-1.5"
             >
               {[1, 2, 3, 4, 5, 6, 7].map((day) => {
@@ -242,7 +242,7 @@ export function DiaryForm({
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    aria-label={day === 7 ? "생리 7일 이상" : `생리 ${day}일차`}
+                    aria-label={day === 7 ? "월경 7일 이상" : `월경 ${day}일차`}
                     onClick={() => {
                       setMenstrualDayAuto(false);
                       setForm((value) => ({

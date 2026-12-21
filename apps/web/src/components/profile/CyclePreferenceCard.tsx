@@ -11,7 +11,7 @@ export function CyclePreferenceCard() {
       <label className="flex items-center justify-between gap-3">
         <span>
           <span className="block font-black text-amber-900">
-            생리 주기 관리 사용
+            월경 주기 관리 사용
           </span>
           <span className="mt-1 block text-xs text-gray-600">
             끄면 주기 메뉴와 주기 분석이 숨겨지고, AI 팁의 주기 참고 정보도

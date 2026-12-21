@@ -162,19 +162,20 @@ export class ReminderService {
     );
   }
 
-  /** 기록 저장 흐름을 방해하지 않는 생리 시작 이벤트 알림이다. */
+  /** 기록 저장 흐름을 방해하지 않는 월경 시작 이벤트 알림이다. */
   async notifyMenstrualStarted(
     principal: AuthPrincipal,
     startedAt: string,
   ): Promise<void> {
     const setting = await this.settings.findOne({where: this.where(principal)});
-    if (!setting?.menstrualEnabled || !(await this.cycleEnabled(principal))) return;
+    if (!setting?.menstrualEnabled || !(await this.cycleEnabled(principal)))
+      return;
     try {
       await this.send(
         principal,
         "menstrual-start",
-        "🌷 생리 시작 기록",
-        `${startedAt.replace(/-/g, ".")}에 생리 시작을 기록했어요. 오늘은 몸을 조금 더 다정하게 살펴봐요.`,
+        "🌷 월경 시작 기록",
+        `${startedAt.replace(/-/g, ".")}에 월경 시작을 기록했어요. 오늘은 몸을 조금 더 다정하게 살펴봐요.`,
         `menstrual-start:${setting.id}:${startedAt}`,
       );
     } catch (error) {
@@ -184,7 +185,7 @@ export class ReminderService {
     }
   }
 
-  /** 진행 중이던 생리 기록이 종료될 때만 보내는 이벤트 알림이다. */
+  /** 진행 중이던 월경 기록이 종료될 때만 보내는 이벤트 알림이다. */
   async notifyMenstrualEnded(
     principal: AuthPrincipal,
     cycleId: string,
@@ -192,14 +193,15 @@ export class ReminderService {
     endedAt: string,
   ): Promise<void> {
     const setting = await this.settings.findOne({where: this.where(principal)});
-    if (!setting?.menstrualEnabled || !(await this.cycleEnabled(principal))) return;
+    if (!setting?.menstrualEnabled || !(await this.cycleEnabled(principal)))
+      return;
     const days = this.diff(startedAt, endedAt) + 1;
     try {
       await this.send(
         principal,
         "menstrual-end",
-        "🌼 생리 종료 기록",
-        `${endedAt.replace(/-/g, ".")}에 생리 종료를 기록했어요. 이번 주기는 ${days}일간 기록되었어요. 수고했어요!`,
+        "🌼 월경 종료 기록",
+        `${endedAt.replace(/-/g, ".")}에 월경 종료를 기록했어요. 이번 주기는 ${days}일간 기록되었어요. 수고했어요!`,
         `menstrual-end:${setting.id}:${cycleId}:${endedAt}`,
       );
     } catch (error) {
@@ -326,14 +328,14 @@ export class ReminderService {
         const sent = await this.send(
           principal,
           "menstrual",
-          "🌷 생리 예정 알림",
-          `평균 주기 기준 다음 생리 예정일이 ${label}이에요. (${expected.replace(/-/g, ".")})`,
+          "🌷 월경 예정 알림",
+          `평균 주기 기준 다음 월경 예정일이 ${label}이에요. (${expected.replace(/-/g, ".")})`,
           `menstrual:${setting.id}:${expected}:${remaining}`,
         );
         menstrual += Number(sent.sent);
       }
 
-      // 배란일은 다음 생리 예상일 14일 전, 가임기는 배란일 포함 직전 5일로 계산한다.
+      // 배란일은 다음 월경 예상일 14일 전, 가임기는 배란일 포함 직전 5일로 계산한다.
       const ovulation = this.add(expected, -14);
       const fertileStart = this.add(ovulation, -5);
       if (today === fertileStart) {

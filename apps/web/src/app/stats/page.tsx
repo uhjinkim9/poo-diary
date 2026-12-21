@@ -615,13 +615,13 @@ function ConditionAnalysis({
         <>
           <ConditionComparison
             emoji="🩸"
-            title="생리 중과 비생리 중"
+            title="월경 중과 비월경 중"
             left={{
-              label: "생리 중",
+              label: "월경 중",
               entries: entries.filter((entry) => entry.menstrualDay != null),
             }}
             right={{
-              label: "비생리 중",
+              label: "비월경 중",
               entries: entries.filter((entry) => entry.menstrualDay == null),
             }}
           />
@@ -630,7 +630,7 @@ function ConditionAnalysis({
             <div className="flex items-center gap-2 mb-3">
               <span className="text-lg">📅</span>
               <h4 className="font-bold text-sm text-amber-900">
-                생리 일차별 배변 상태
+                월경 일차별 배변 상태
               </h4>
             </div>
             {qualifiedMenstrualGroups.length > 0 ? (
@@ -669,7 +669,7 @@ function ConditionAnalysis({
             ) : (
               <div className="rounded-2xl bg-gray-50 px-3 py-3">
                 <p className="text-xs text-gray-600">
-                  같은 생리 일차의 기록이 {MIN_CONDITION_SAMPLE}건 이상이면
+                  같은 월경 일차의 기록이 {MIN_CONDITION_SAMPLE}건 이상이면
                   분석해드려요.
                 </p>
                 {menstrualGroups.some((group) => group.entries.length > 0) && (

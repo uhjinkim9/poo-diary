@@ -10,12 +10,12 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import type { BristolType, FoodTag, StoolColor } from "@poo-diary/shared";
-import { FOOD_TAGS } from "../../food/food-tags";
+import {ApiProperty, ApiPropertyOptional} from "@nestjs/swagger";
+import type {BristolType, FoodTag, StoolColor} from "@poo-diary/shared";
+import {FOOD_TAGS} from "../../food/food-tags";
 
 export class CreateDiaryDto {
-  @ApiProperty({ description: "브리스톨 척도 (1~7)", minimum: 1, maximum: 7 })
+  @ApiProperty({description: "브리스톨 척도 (1~7)", minimum: 1, maximum: 7})
   @IsInt()
   @Min(1)
   @Max(7)
@@ -28,7 +28,7 @@ export class CreateDiaryDto {
   @IsEnum(["brown", "tan", "dark-brown", "yellow", "green", "red", "black"])
   color!: StoolColor;
 
-  @ApiProperty({ description: "통증 여부" })
+  @ApiProperty({description: "통증 여부"})
   @IsBoolean()
   hasPain!: boolean;
 
@@ -43,10 +43,10 @@ export class CreateDiaryDto {
   @Max(5)
   painLevel?: number;
 
-  @ApiPropertyOptional({ description: "식품 태그 목록", type: [String] })
+  @ApiPropertyOptional({description: "식품 태그 목록", type: [String]})
   @IsOptional()
   @IsArray()
-  @IsEnum(FOOD_TAGS, { each: true })
+  @IsEnum(FOOD_TAGS, {each: true})
   foods?: FoodTag[];
 
   @ApiPropertyOptional({
@@ -59,7 +59,7 @@ export class CreateDiaryDto {
   mealNote?: string;
 
   @ApiPropertyOptional({
-    description: "생리 일차 (1~7, 7은 7일 이상)",
+    description: "월경 일차 (1~7, 7은 7일 이상)",
     minimum: 1,
     maximum: 7,
     nullable: true,
@@ -70,37 +70,37 @@ export class CreateDiaryDto {
   @Max(7)
   menstrualDay?: number | null;
 
-  @ApiPropertyOptional({ description: "충분한 수면 여부", default: false })
+  @ApiPropertyOptional({description: "충분한 수면 여부", default: false})
   @IsOptional()
   @IsBoolean()
   hadEnoughSleep?: boolean;
 
-  @ApiPropertyOptional({ description: "과식 여부", default: false })
+  @ApiPropertyOptional({description: "과식 여부", default: false})
   @IsOptional()
   @IsBoolean()
   overate?: boolean;
 
-  @ApiPropertyOptional({ description: "급박감 여부", default: false })
+  @ApiPropertyOptional({description: "급박감 여부", default: false})
   @IsOptional()
   @IsBoolean()
   hadUrgency?: boolean;
 
-  @ApiPropertyOptional({ description: "참기 어려움 여부", default: false })
+  @ApiPropertyOptional({description: "참기 어려움 여부", default: false})
   @IsOptional()
   @IsBoolean()
   wasHardToHold?: boolean;
 
-  @ApiPropertyOptional({ description: "힘을 많이 준 여부", default: false })
+  @ApiPropertyOptional({description: "힘을 많이 준 여부", default: false})
   @IsOptional()
   @IsBoolean()
   hadToStrain?: boolean;
 
-  @ApiPropertyOptional({ description: "잔변감 여부", default: false })
+  @ApiPropertyOptional({description: "잔변감 여부", default: false})
   @IsOptional()
   @IsBoolean()
   feltIncomplete?: boolean;
 
-  @ApiPropertyOptional({ description: "개운함 여부", default: false })
+  @ApiPropertyOptional({description: "개운함 여부", default: false})
   @IsOptional()
   @IsBoolean()
   feltRelieved?: boolean;
@@ -113,13 +113,13 @@ export class CreateDiaryDto {
   @IsBoolean()
   spentLongInToilet?: boolean;
 
-  @ApiPropertyOptional({ description: "메모 (최대 300자)" })
+  @ApiPropertyOptional({description: "메모 (최대 300자)"})
   @IsOptional()
   @IsString()
   @MaxLength(300)
   memo?: string;
 
-  @ApiPropertyOptional({ description: "기록 시각 (ISO 8601)" })
+  @ApiPropertyOptional({description: "기록 시각 (ISO 8601)"})
   @IsOptional()
   @IsISO8601()
   recordedAt?: string;

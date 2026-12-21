@@ -63,35 +63,34 @@ export const FOOD_TAGS = [
 
 export type FoodTag = (typeof FOOD_TAGS)[number];
 
-export const FOOD_TAG_META: Record<FoodTag, { label: string; emoji: string }> =
-  {
-    meat: { label: "육류", emoji: "🥩" },
-    eggs: { label: "달걀/난류", emoji: "🥚" },
-    fish: { label: "생선/해산물", emoji: "🐟" },
-    dairy: { label: "유제품", emoji: "🥛" },
-    vegetables: { label: "채소", emoji: "🥗" },
-    fruits: { label: "과일", emoji: "🍎" },
-    rice: { label: "쌀/잡곡", emoji: "🍚" },
-    bread: { label: "밀가루/빵", emoji: "🍞" },
-    noodles: { label: "면류", emoji: "🍜" },
-    legumes: { label: "콩/두부", emoji: "🫘" },
-    nuts: { label: "견과류", emoji: "🥜" },
-    fermented: { label: "발효식품", emoji: "🫙" },
-    fiber: { label: "식이섬유", emoji: "🌾" },
-    soup: { label: "국물/수분", emoji: "🍲" },
-    spicy: { label: "매운 음식", emoji: "🌶️" },
-    fatty: { label: "기름진 음식", emoji: "🍖" },
-    fried: { label: "튀김", emoji: "🍤" },
-    salty: { label: "짠 음식", emoji: "🧂" },
-    sugary: { label: "단 음식", emoji: "🍰" },
-    dessert: { label: "디저트", emoji: "🍮" },
-    carbonated: { label: "탄산", emoji: "🥤" },
-    "sugar-substitute": { label: "대체당", emoji: "🍬" },
-    caffeine: { label: "카페인", emoji: "☕" },
-    alcohol: { label: "알코올", emoji: "🍺" },
-    processed: { label: "가공/패스트푸드", emoji: "🍟" },
-    water: { label: "충분한 수분", emoji: "💧" },
-  };
+export const FOOD_TAG_META: Record<FoodTag, {label: string; emoji: string}> = {
+  meat: {label: "육류", emoji: "🥩"},
+  eggs: {label: "달걀/난류", emoji: "🥚"},
+  fish: {label: "생선/해산물", emoji: "🐟"},
+  dairy: {label: "유제품", emoji: "🥛"},
+  vegetables: {label: "채소", emoji: "🥗"},
+  fruits: {label: "과일", emoji: "🍎"},
+  rice: {label: "쌀/잡곡", emoji: "🍚"},
+  bread: {label: "밀가루/빵", emoji: "🍞"},
+  noodles: {label: "면류", emoji: "🍜"},
+  legumes: {label: "콩/두부", emoji: "🫘"},
+  nuts: {label: "견과류", emoji: "🥜"},
+  fermented: {label: "발효식품", emoji: "🫙"},
+  fiber: {label: "식이섬유", emoji: "🌾"},
+  soup: {label: "국물/수분", emoji: "🍲"},
+  spicy: {label: "매운 음식", emoji: "🌶️"},
+  fatty: {label: "기름진 음식", emoji: "🍖"},
+  fried: {label: "튀김", emoji: "🍤"},
+  salty: {label: "짠 음식", emoji: "🧂"},
+  sugary: {label: "단 음식", emoji: "🍰"},
+  dessert: {label: "디저트", emoji: "🍮"},
+  carbonated: {label: "탄산", emoji: "🥤"},
+  "sugar-substitute": {label: "대체당", emoji: "🍬"},
+  caffeine: {label: "카페인", emoji: "☕"},
+  alcohol: {label: "알코올", emoji: "🍺"},
+  processed: {label: "가공/패스트푸드", emoji: "🍟"},
+  water: {label: "충분한 수분", emoji: "💧"},
+};
 
 /** 배변 일지 항목 */
 export interface DiaryEntry {
@@ -147,7 +146,7 @@ export interface DailyBowelStatus {
   noBowelMovement: boolean;
 }
 
-/** 생리 시작일과 종료일. 날짜는 사용자의 로컬(한국) 날짜 기준이다. */
+/** 월경 시작일과 종료일. 날짜는 사용자의 로컬(한국) 날짜 기준이다. */
 export interface MenstrualCycle {
   id: string;
   startedAt: string; // YYYY-MM-DD

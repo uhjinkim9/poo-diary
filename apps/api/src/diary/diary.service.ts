@@ -73,15 +73,19 @@ export class DiaryService {
     };
   }
 
-  /** 주기 기록이 있는 경우에만 새 배변 기록의 생리 일차를 자동 보완한다. */
+  /** 주기 기록이 있는 경우에만 새 배변 기록의 월경 일차를 자동 보완한다. */
   private async menstrualDayFor(
     principal: AuthPrincipal,
     recordedAt: Date,
   ): Promise<number | null> {
-    if (principal.kind === "mercury" && !(await this.repo.manager.existsBy(MercuryUserEntity, {
-      id: principal.mercuryUserId,
-      cycleEnabled: true,
-    }))) return null;
+    if (
+      principal.kind === "mercury" &&
+      !(await this.repo.manager.existsBy(MercuryUserEntity, {
+        id: principal.mercuryUserId,
+        cycleEnabled: true,
+      }))
+    )
+      return null;
     const recordDate = this.dateInKorea(recordedAt);
     const owner =
       principal.kind === "mercury"
@@ -100,7 +104,10 @@ export class DiaryService {
     return Math.min(7, Math.floor((date - start) / 86_400_000) + 1);
   }
 
-  findAll(principal: AuthPrincipal, range: RecordDateRange = {}): Promise<DiaryEntryEntity[]> {
+  findAll(
+    principal: AuthPrincipal,
+    range: RecordDateRange = {},
+  ): Promise<DiaryEntryEntity[]> {
     const recordedAt = recordedAtRange(range);
     return this.repo.find({
       where: {...this.ownerWhere(principal), ...(recordedAt && {recordedAt})},

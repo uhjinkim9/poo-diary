@@ -69,7 +69,7 @@ export class CycleService {
       order: {startedAt: "DESC"},
     });
     if (openCycle) {
-      throw new ConflictException("진행 중인 생리 기록을 먼저 종료해 주세요.");
+      throw new ConflictException("진행 중인 월경 기록을 먼저 종료해 주세요.");
     }
     const existing = await this.repo.findOne({
       where: {...this.ownerWhere(principal), startedAt: dto.startedAt},
@@ -99,7 +99,7 @@ export class CycleService {
     const cycle = await this.repo.findOne({
       where: {id, ...this.ownerWhere(principal)},
     });
-    if (!cycle) throw new NotFoundException("생리 기록을 찾을 수 없습니다.");
+    if (!cycle) throw new NotFoundException("월경 기록을 찾을 수 없습니다.");
     if (dto.endedAt < cycle.startedAt) {
       throw new BadRequestException("종료일은 시작일보다 빠를 수 없습니다.");
     }
@@ -125,7 +125,7 @@ export class CycleService {
     const cycle = await this.repo.findOne({
       where: {id, ...this.ownerWhere(principal)},
     });
-    if (!cycle) throw new NotFoundException("생리 기록을 찾을 수 없습니다.");
+    if (!cycle) throw new NotFoundException("월경 기록을 찾을 수 없습니다.");
     const startedAt = dto.startedAt ?? cycle.startedAt;
     const endedAt = dto.endedAt === undefined ? cycle.endedAt : dto.endedAt;
     this.assertDate(startedAt);
@@ -136,14 +136,14 @@ export class CycleService {
       where: {...this.ownerWhere(principal), startedAt, id: Not(id)},
     });
     if (duplicate)
-      throw new ConflictException("같은 시작일의 생리 기록이 이미 있어요.");
+      throw new ConflictException("같은 시작일의 월경 기록이 이미 있어요.");
     if (endedAt === null) {
       const open = await this.repo.findOne({
         where: {...this.ownerWhere(principal), endedAt: IsNull(), id: Not(id)},
       });
       if (open)
         throw new ConflictException(
-          "진행 중인 생리 기록을 먼저 종료해 주세요.",
+          "진행 중인 월경 기록을 먼저 종료해 주세요.",
         );
     }
     const wasOpen = cycle.endedAt === null;
@@ -165,7 +165,7 @@ export class CycleService {
     const cycle = await this.repo.findOne({
       where: {id, ...this.ownerWhere(principal)},
     });
-    if (!cycle) throw new NotFoundException("생리 기록을 찾을 수 없습니다.");
+    if (!cycle) throw new NotFoundException("월경 기록을 찾을 수 없습니다.");
     await this.repo.remove(cycle);
   }
 }
