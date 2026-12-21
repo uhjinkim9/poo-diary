@@ -68,7 +68,7 @@ docker compose down
 
 ```dotenv
 GEMINI_API_KEY=<활성 Cloud Billing 프로젝트의 Gemini API 키>
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 `GEMINI_MODEL`은 선택 항목입니다. 팁은 한국시간 오전 8시에 최근 14일 기록이 있는 활성 계정에 발행됩니다. 앱은 계정 식별자나 메모 원문을 전송하지 않으며, 주기 설정이 켜진 경우에만 기록에서 추정한 주기 단계·예정일을 입력에 포함합니다. 건강 기록 요약이 외부 API로 전송되므로 운영에 활성화하기 전에 사용자에게 처리 방식을 고지하고, 민감 정보를 무료 할당량으로 처리하지 마세요. [Gemini API 데이터 처리 약관](https://ai.google.dev/gemini-api/terms)

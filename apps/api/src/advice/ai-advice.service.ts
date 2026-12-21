@@ -41,7 +41,7 @@ export class AiAdviceService implements OnModuleInit {
   ) {
     this.apiKey = config.get<string>("GEMINI_API_KEY")?.trim() ?? "";
     this.model =
-      config.get<string>("GEMINI_MODEL")?.trim() || "gemini-2.5-flash";
+      config.get<string>("GEMINI_MODEL")?.trim() || "gemini-3.5-flash-lite";
   }
 
   onModuleInit(): void {
@@ -146,6 +146,8 @@ export class AiAdviceService implements OnModuleInit {
   private async requestAdvice(
     context: Awaited<ReturnType<typeof collectAdviceContext>>,
   ) {
+    let failure = "request failed before the response";
+    let upstreamStatus: number | undefined;
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
       const response = await fetch(url, {
@@ -166,12 +168,25 @@ export class AiAdviceService implements OnModuleInit {
         }),
       });
       if (!response.ok) {
-        await response.body?.cancel();
-        this.logger.warn(
-          `Daily advice Gemini request failed with HTTP ${response.status}.`,
-        );
+        upstreamStatus = response.status;
+        failure = `HTTP ${response.status}`;
+        const errorPayload: unknown = await response.json().catch(() => null);
+        const reasons = (errorPayload as {error?: {details?: {reason?: string}[]}} | null)
+          ?.error?.details;
+        if (Array.isArray(reasons)) {
+          const knownReason = reasons.find(({reason}) =>
+            reason === "API_KEY_INVALID" ||
+            reason === "API_KEY_SERVICE_BLOCKED" ||
+            reason === "API_KEY_HTTP_REFERRER_BLOCKED" ||
+            reason === "API_KEY_IP_ADDRESS_BLOCKED" ||
+            reason === "SERVICE_DISABLED" ||
+            reason === "BILLING_DISABLED",
+          )?.reason;
+          if (knownReason) failure += ` (${knownReason})`;
+        }
         throw new Error("Gemini request rejected");
       }
+      failure = "unreadable response";
       const payload = (await response.json()) as {
         modelVersion?: string;
         candidates?: {
@@ -184,15 +199,30 @@ export class AiAdviceService implements OnModuleInit {
         ?.filter(({thought}) => !thought)
         .map(({text}) => text ?? "")
         .join("");
-      if (candidate?.finishReason !== "STOP" || !answer)
+      if (candidate?.finishReason !== "STOP" || !answer) {
+        failure =
+          candidate?.finishReason === "MAX_TOKENS"
+            ? "response reached the token limit"
+            : candidate?.finishReason === "SAFETY"
+              ? "response blocked by a safety filter"
+              : "no complete candidate returned";
         throw new Error("Incomplete Gemini response");
+      }
+      failure = "invalid structured advice";
       return {
         model: (payload.modelVersion ?? this.model).slice(0, 100),
         content: parseAdvice(answer, context.cycle !== undefined),
       };
-    } catch {
+    } catch (error) {
+      if (failure === "request failed before the response" &&
+          error instanceof Error && error.name === "TimeoutError") {
+        failure = "request timed out";
+      }
+      this.logger.warn(`Daily advice Gemini failed: ${failure}.`);
       throw new BadGatewayException(
-        "AI 팁을 생성하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        upstreamStatus === 404
+          ? "설정된 Gemini 모델로 AI 팁을 생성할 수 없어요. 서버의 모델 설정을 확인해 주세요."
+          : "AI 팁을 생성하지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
     }
   }
