@@ -28,10 +28,11 @@ function AdviceDetails({
     <div className="mt-4 space-y-3">
       {basis && (
         <p className="text-xs leading-relaxed text-gray-600">
-          <b className="text-amber-900">팁에 사용한 기록</b>{" "}
-          최근 14일 배변 {basis.bowelEntries}건
+          <b className="text-amber-900">팁에 사용한 기록</b> 최근 14일 배변{" "}
+          {basis.bowelEntries}건
           {basis.noBowelDays > 0 && `(배변 없음 ${basis.noBowelDays}일)`}
-          {" · "}식단 {basis.meals}끼(태그 {basis.taggedMeals}끼) · 운동 {basis.workouts}회
+          {" · "}식단 {basis.meals}끼(태그 {basis.taggedMeals}끼) · 운동{" "}
+          {basis.workouts}회
           {basis.inBodyDate && ` · 인바디 ${basis.inBodyDate} 측정`}
         </p>
       )}
@@ -97,7 +98,9 @@ function AdviceDetails({
 export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
   const profile = useProfile();
   const client = useQueryClient();
-  const [adviceDate, setAdviceDate] = useState(() => getDailyAdvicePeriod().adviceDate);
+  const [adviceDate, setAdviceDate] = useState(
+    () => getDailyAdvicePeriod().adviceDate,
+  );
 
   useEffect(() => {
     let timer: number;
@@ -122,7 +125,8 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
     queryKey: [...adviceKey, adviceDate],
     enabled: profile.isSuccess,
     queryFn: async ({signal}) =>
-      (await apiClient.get<TodayAdviceResponse>("/advice/today", {signal})).data,
+      (await apiClient.get<TodayAdviceResponse>("/advice/today", {signal}))
+        .data,
     retry: false,
     refetchInterval: 5 * 60_000,
   });
@@ -133,28 +137,33 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
     onMutate: () => client.cancelQueries({queryKey: adviceKey}),
     onSuccess: (response) => {
       if (response.advice) {
-        client.setQueryData([...adviceKey, response.advice.adviceDate], response);
+        client.setQueryData(
+          [...adviceKey, response.advice.adviceDate],
+          response,
+        );
       }
-    },
-  });
-  const reset = useMutation({
-    mutationFn: async ({id}: {id: string; adviceDate: string}) => {
-      await apiClient.delete(`/advice/today/${id}`);
-    },
-    onMutate: () => client.cancelQueries({queryKey: adviceKey}),
-    onSuccess: async (_, deleted) => {
-      client.setQueryData<TodayAdviceResponse>([...adviceKey, deleted.adviceDate], (current) =>
-        current?.advice?.id === deleted.id ? {...current, advice: null} : current,
-      );
-      await client.invalidateQueries({queryKey: adviceKey});
     },
   });
   if (!profile.isSuccess) {
     if (!standalone) return null;
     return (
-      <p className="card mb-5 p-4 text-sm text-gray-600" role="status">
-        {profile.isPending ? "오늘의 팁을 확인하고 있어요." : (
-          <>오늘의 팁을 보려면 <Link href="/profile" className="font-semibold text-amber-800 underline">Mercury 계정으로 로그인</Link>해 주세요.</>
+      <p
+        className="card mb-5 p-4 text-sm text-gray-600"
+        role="status"
+      >
+        {profile.isPending ? (
+          "오늘의 팁을 확인하고 있어요."
+        ) : (
+          <>
+            오늘의 팁을 보려면{" "}
+            <Link
+              href="/profile"
+              className="font-semibold text-amber-800 underline"
+            >
+              Mercury 계정으로 로그인
+            </Link>
+            해 주세요.
+          </>
         )}
       </p>
     );
@@ -166,7 +175,9 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
     return (
       <details
         className="card mb-5 p-4"
-        open={standalone || generate.data?.advice?.id === advice.id || undefined}
+        open={
+          standalone || generate.data?.advice?.id === advice.id || undefined
+        }
       >
         <summary className="cursor-pointer text-sm font-black text-amber-900">
           {standalone ? "오늘의 요약" : "오늘의 AI 팁"}
@@ -178,27 +189,6 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
           advice={advice}
           cycleEnabled={profile.data.cycleEnabled}
         />
-        {standalone && (
-          <div className="mt-4 border-t border-amber-100 pt-3">
-            <button
-              type="button"
-              disabled={reset.isPending || generate.isPending}
-              className="rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"
-              onClick={() => {
-                if (window.confirm("현재 AI 팁을 삭제하고 다시 생성할 수 있게 할까요?")) {
-                  reset.mutate({id: advice.id, adviceDate: advice.adviceDate});
-                }
-              }}
-            >
-              {reset.isPending ? "초기화 중…" : "AI 팁 초기화 (테스트)"}
-            </button>
-            {reset.isError && reset.variables?.id === advice.id && (
-              <p role="alert" className="mt-2 text-xs text-red-700">
-                {extractApiErrorMessage(reset.error, "AI 팁을 초기화하지 못했어요.")}
-              </p>
-            )}
-          </div>
-        )}
       </details>
     );
   }
@@ -238,14 +228,15 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
       ) : today.data?.available ? (
         <>
           <p className="mt-2 text-xs leading-relaxed text-gray-600">
-            한국시간 오전 8시에 새 발행일로 넘어가요. 버튼을 누르면 이번 팁을 만들 수 있어요.
+            한국시간 오전 8시에 새 발행일로 넘어가요. 버튼을 누르면 이번 팁을
+            만들 수 있어요.
           </p>
           <p className="mt-1 text-xs leading-relaxed text-gray-600">
             팁을 만들 때 최근 기록의 요약을 Google Gemini에 보내요.
           </p>
           <button
             type="button"
-            disabled={generate.isPending || reset.isPending}
+            disabled={generate.isPending}
             className="btn-primary mt-3 px-3 py-2 text-xs disabled:opacity-50"
             onClick={() => generate.mutate(adviceDate)}
           >

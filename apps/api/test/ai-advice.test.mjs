@@ -7,28 +7,6 @@ import {SYSTEM_PROMPT} from "../dist-test/advice/advice/advice-prompts.js";
 
 const require = createRequire(import.meta.url);
 const timers = require("node:timers/promises");
-const {getDailyAdvicePeriod} = require("@poo-diary/shared");
-
-test("reset deletes only the specified tip for the account and current issue date", async () => {
-  const filters = [];
-  const source = {
-    getRepository: () => ({
-      delete: async (filter) => {
-        filters.push(filter);
-        return {affected: filter.id === "own-tip" ? 1 : 0};
-      },
-    }),
-  };
-  const service = createService(source);
-  await service.resetToday("user", "own-tip");
-  assert.deepEqual(filters[0], {
-    id: "own-tip",
-    userId: "user",
-    adviceDate: getDailyAdvicePeriod().adviceDate,
-  });
-  await assert.rejects(service.resetToday("user", "other-tip"), {status: 404});
-});
-
 const advice = {
   summary: "기록한 식사를 참고하세요.",
   nutritionAndMeals: {

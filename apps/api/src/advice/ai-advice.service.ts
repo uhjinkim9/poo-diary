@@ -1,6 +1,5 @@
 import {
   BadGatewayException,
-  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -85,25 +84,6 @@ export class AiAdviceService implements OnModuleInit {
       this.inFlight.set(key, pending);
     }
     return {available: !!this.apiKey, advice: await pending};
-  }
-
-  async resetToday(userId: string, id: string): Promise<void> {
-    const {adviceDate} = getDailyAdvicePeriod();
-    if (this.inFlight.has(`${adviceDate}:${userId}`)) {
-      throw new ConflictException(
-        "오늘의 팁을 처리하고 있어요. 잠시 후 다시 시도해 주세요.",
-      );
-    }
-    const result = await this.source.getRepository(DailyAdviceEntity).delete({
-      id,
-      userId,
-      adviceDate,
-    });
-    if (!result.affected) {
-      throw new NotFoundException(
-        "현재 발행일의 팁을 찾지 못했어요. 다시 확인해 주세요.",
-      );
-    }
   }
 
   private async generate(
