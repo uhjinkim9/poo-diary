@@ -4,7 +4,7 @@ import type {MouseEvent} from "react";
 
 /**
  * 자동완성 후보 목록.
- * 행을 누르면 입력창에 채워지고, 오른쪽 × 를 누르면 그 후보만 목록에서 숨긴다.
+ * 행을 누르면 입력창에 채워지고, 숨김을 지원하면 오른쪽에 × 를 표시한다.
  * × 를 눌러도 입력창 포커스가 빠지지 않도록 mousedown 기본 동작을 막는다.
  */
 export function SuggestionList({
@@ -16,7 +16,7 @@ export function SuggestionList({
 }: {
   items: string[];
   onSelect: (item: string) => void;
-  onHide: (item: string) => void;
+  onHide?: (item: string) => void;
   className?: string;
   itemClassName?: string;
 }) {
@@ -41,20 +41,22 @@ export function SuggestionList({
           >
             {item}
           </button>
-          <button
-            type="button"
-            aria-label={`${item} 자동완성에서 숨기기`}
-            title="자동완성에서 숨기기"
-            onMouseDown={keepFocus}
-            onClick={(event) => {
-              // 행 선택(입력창 채우기)으로 번지지 않게 막는다.
-              event.stopPropagation();
-              onHide(item);
-            }}
-            className="grid w-11 shrink-0 place-items-center border-l border-amber-50 text-lg leading-none text-rose-400 active:bg-rose-50"
-          >
-            ×
-          </button>
+          {onHide && (
+            <button
+              type="button"
+              aria-label={`${item} 자동완성에서 숨기기`}
+              title="자동완성에서 숨기기"
+              onMouseDown={keepFocus}
+              onClick={(event) => {
+                // 행 선택(입력창 채우기)으로 번지지 않게 막는다.
+                event.stopPropagation();
+                onHide(item);
+              }}
+              className="grid w-11 shrink-0 place-items-center border-l border-amber-50 text-lg leading-none text-rose-400 active:bg-rose-50"
+            >
+              ×
+            </button>
+          )}
         </li>
       ))}
     </ul>

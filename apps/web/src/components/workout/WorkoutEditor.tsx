@@ -22,6 +22,13 @@ import {SuggestionList, SuggestionUndo} from "@/components/ui/SuggestionList";
 import {Toast} from "@/components/ui/Toast";
 
 const PARTS: BodyPart[] = ["가슴", "어깨", "등", "엉덩이", "허벅지"];
+const VOLLEYBALL_POSITIONS = [
+  "세터",
+  "아웃사이드 히터",
+  "아포짓 스파이커",
+  "미들 블로커",
+  "리베로",
+];
 const WORKOUT_OPTIONS: Array<{kind: WorkoutKind; label: string}> = [
   {kind: "strength", label: "🏋️ 웨이트"},
   {kind: "climbing", label: "🧗 클라이밍"},
@@ -33,6 +40,7 @@ const WORKOUT_OPTIONS: Array<{kind: WorkoutKind; label: string}> = [
   {kind: "yoga", label: "🧘 요가"},
   {kind: "pilates", label: "🤸 필라테스"},
   {kind: "ball-sports", label: "🏸 구기 운동"},
+  {kind: "volleyball", label: "🏐 배구"},
   {kind: "other", label: "📝 기타"},
 ];
 const CARDIO_MACHINES: CardioMachine[] = [
@@ -228,6 +236,15 @@ export function WorkoutEditor({
   const strength = initial.find((item) => item.kind === "strength");
   const climbing = initial.find((item) => item.kind === "climbing");
   const running = initial.find((item) => item.kind === "running");
+  const volleyball = initial.find((item) => item.kind === "volleyball")?.volleyball;
+  const [volleyballMinutes, setVolleyballMinutes] = useState(
+    volleyball?.durationMinutes?.toString() ?? "",
+  );
+  const [volleyballScore, setVolleyballScore] = useState(volleyball?.score ?? "");
+  const [volleyballPosition, setVolleyballPosition] = useState(volleyball?.position ?? "");
+  const volleyballPositions = volleyballPosition.trim()
+    ? matchSuggestions(VOLLEYBALL_POSITIONS, volleyballPosition, new Set())
+    : VOLLEYBALL_POSITIONS;
   const cardio = initial.find((item) => item.kind === "cardio");
   const [selectedKinds, setSelectedKinds] = useState<WorkoutKind[]>(
     initial.map((item) => item.kind),
@@ -394,6 +411,16 @@ export function WorkoutEditor({
       setToastMessage("운동 세트 횟수는 1회 이상 입력해 주세요.");
       return;
     }
+    if (
+      hasKind("volleyball") &&
+      volleyballMinutes !== "" &&
+      (!/^\d+$/.test(volleyballMinutes) ||
+        Number(volleyballMinutes) < 1 ||
+        Number(volleyballMinutes) > 1440)
+    ) {
+      setToastMessage("배구 시간은 1~1440분 사이의 정수로 입력해 주세요.");
+      return;
+    }
     setToastMessage(null);
     const sessions: SaveWorkoutDayDto["sessions"] = [];
     const strengthSets = exercises.flatMap((exercise) =>
@@ -425,6 +452,15 @@ export function WorkoutEditor({
           distanceKm: runningDistanceKm,
           pace: runningPace || null,
           cadence: runningCadence,
+        },
+      });
+    if (hasKind("volleyball"))
+      sessions.push({
+        kind: "volleyball",
+        volleyball: {
+          durationMinutes: volleyballMinutes === "" ? null : Number(volleyballMinutes),
+          score: volleyballScore.trim() || null,
+          position: volleyballPosition.trim() || null,
         },
       });
     if (hasKind("cardio")) {
@@ -696,6 +732,58 @@ export function WorkoutEditor({
                 />
               </label>
             ))}
+          </div>
+        </div>
+      )}
+      {hasKind("volleyball") && (
+        <div className="mt-5 border-t border-amber-100 pt-5">
+          <p className="text-xs font-bold text-amber-800">🏐 배구</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <label className="block text-xs text-amber-900">
+              운동 시간 (분)
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={1440}
+                step={1}
+                value={volleyballMinutes}
+                onChange={(event) => setVolleyballMinutes(event.target.value)}
+                placeholder="예: 60"
+                className="mt-1 w-full min-w-0 rounded-lg border border-amber-100 bg-white p-2 text-sm"
+              />
+            </label>
+            <label className="block text-xs text-amber-900">
+              스코어
+              <input
+                type="text"
+                maxLength={100}
+                value={volleyballScore}
+                onChange={(event) => setVolleyballScore(event.target.value)}
+                placeholder="예: 2:1 또는 25:20"
+                className="mt-1 w-full min-w-0 rounded-lg border border-amber-100 bg-white p-2 text-sm"
+              />
+            </label>
+          </div>
+          <div className="group relative mt-3">
+            <label htmlFor="volleyball-position" className="block text-xs text-amber-900">
+              포지션
+            </label>
+            <input
+              id="volleyball-position"
+              type="text"
+              autoComplete="off"
+              maxLength={50}
+              value={volleyballPosition}
+              onChange={(event) => setVolleyballPosition(event.target.value)}
+              placeholder="예: 세터"
+              className="mt-1 w-full min-w-0 rounded-lg border border-amber-100 bg-white p-2 text-sm"
+            />
+            <SuggestionList
+              items={volleyballPositions}
+              onSelect={setVolleyballPosition}
+              className="hidden rounded-lg group-focus-within:block"
+            />
           </div>
         </div>
       )}

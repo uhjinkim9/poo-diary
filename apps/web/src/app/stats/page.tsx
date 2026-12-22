@@ -1189,6 +1189,7 @@ export default function StatsPage() {
         ["yoga", "🧘 요가"],
         ["pilates", "🤸 필라테스"],
         ["ball-sports", "🏸 구기 운동"],
+        ["volleyball", "🏐 배구"],
         ["other", "📝 기타"],
       ] as const
     )

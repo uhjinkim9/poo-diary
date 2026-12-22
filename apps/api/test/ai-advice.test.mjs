@@ -195,6 +195,9 @@ test("same-account requests share Gemini work outside the write transaction and 
     assert.equal(transactionOpen, false);
     const request = JSON.parse(options.body);
     assert.equal(request.systemInstruction.parts[0].text, SYSTEM_PROMPT);
+    assert.match(SYSTEM_PROMPT, /모든 문자열에는 입력 JSON의 영문 키명, 변수명, 내부 식별자, 영문 상태 코드를 그대로 쓰지 않는다/);
+    assert.match(SYSTEM_PROMPT, /daysSinceLastWorkout.*0이면 ‘오늘 운동 기록이 있으므로’/);
+    assert.match(SYSTEM_PROMPT, /gut\.recorded.*배변 기록의 총 건수.*배변 기록 11건.*‘11일간’/);
     const context = JSON.parse(request.contents[0].parts[0].text);
     assert.equal(context.meals.recentMenus[0], "두부 덮밥");
     assert.equal(context.meals.recentMenus.length, 8);

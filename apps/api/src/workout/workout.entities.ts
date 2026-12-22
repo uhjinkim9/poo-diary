@@ -5,6 +5,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
+import type {WorkoutKind} from "@poo-diary/shared";
 @Entity("workout_session")
 export class WorkoutSessionEntity {
   @PrimaryGeneratedColumn("uuid") id!: string;
@@ -13,18 +14,7 @@ export class WorkoutSessionEntity {
     | string
     | null;
   @Column({type: "date"}) workoutDate!: string;
-  @Column({type: "varchar", length: 20}) kind!:
-    | "strength"
-    | "climbing"
-    | "running"
-    | "cardio"
-    | "walking"
-    | "cycling"
-    | "swimming"
-    | "yoga"
-    | "pilates"
-    | "ball-sports"
-    | "other";
+  @Column({type: "varchar", length: 20}) kind!: WorkoutKind;
   @Column({type: "simple-json", default: "[]"}) bodyParts!: string[];
   @Column({type: "varchar", length: 500, nullable: true}) note!: string | null;
   @Column({type: "varchar", length: 100, nullable: true}) gymName!:
@@ -36,6 +26,9 @@ export class WorkoutSessionEntity {
     | string
     | null;
   @Column({type: "smallint", nullable: true}) runningCadence!: number | null;
+  @Column({type: "smallint", nullable: true}) volleyballDurationMinutes!: number | null;
+  @Column({type: "varchar", length: 100, nullable: true}) volleyballScore!: string | null;
+  @Column({type: "varchar", length: 50, nullable: true}) volleyballPosition!: string | null;
   @CreateDateColumn({type: "timestamptz"}) createdAt!: Date;
   @UpdateDateColumn({type: "timestamptz"}) updatedAt!: Date;
 }

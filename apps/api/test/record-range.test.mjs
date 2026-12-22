@@ -1,8 +1,11 @@
 import "reflect-metadata";
+import {plainToInstance} from "class-transformer";
+import {validateSync} from "class-validator";
 import assert from "node:assert/strict";
 import test from "node:test";
 import range from "../dist-test/record-range/common/record-date-range.js";
 import workout from "../dist-test/record-range/workout/workout.service.js";
+import {SaveWorkoutDayDto} from "../dist-test/record-range/workout/dto/save-workout-day.dto.js";
 
 test("validates optional calendar dates and rejects invalid ranges with HTTP 400", () => {
   assert.deepEqual(range.parseRecordDateRange(undefined, undefined), {
@@ -58,4 +61,36 @@ test("groups workout details in repository order with one IN lookup per detail t
   assert.deepEqual(result.map((item) => item.strengthSets.map((set) => set.weightKg)), [[null], [10.5, 20], []]);
   assert.deepEqual(result.map((item) => item.climbingResults.map((climb) => climb.id)), [["b-climb"], [], []]);
   assert.deepEqual(result.map((item) => item.cardioRecords.map((cardio) => cardio.id)), [[], ["a-cardio"], []]);
+});
+test("validates, saves and reloads optional volleyball details", async () => {
+  const payload = (volleyball) => plainToInstance(SaveWorkoutDayDto, {
+    sessions: [{kind: "volleyball", volleyball}],
+  });
+  const dto = payload({durationMinutes: 60, score: " 2:1 ", position: " 세터 "});
+  assert.deepEqual(validateSync(dto), []);
+  assert.ok(validateSync(payload({durationMinutes: -1})).length);
+  assert.ok(validateSync(payload([])).length);
+  assert.deepEqual(validateSync(payload(undefined)), []);
+
+  const rows = [];
+  const manager = {
+    find: async () => [],
+    create: (_, values) => values,
+    save: async (_, values) => {
+      const row = {...values, id: "volleyball", createdAt: new Date(0), updatedAt: new Date(0)};
+      rows.push(row);
+      return row;
+    },
+  };
+  const sessions = {
+    manager: {transaction: (write) => write(manager)},
+    find: async () => rows,
+  };
+  const empty = {find: async () => []};
+  const service = new workout.WorkoutService(sessions, empty, empty, empty);
+  const [saved] = await service.saveDay(
+    {kind: "mercury", mercuryUserId: "owner"}, "2026-06-01", dto,
+  );
+  assert.equal(saved.kind, "volleyball");
+  assert.deepEqual(saved.volleyball, {durationMinutes: 60, score: "2:1", position: "세터"});
 });

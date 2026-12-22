@@ -95,6 +95,14 @@ export class WorkoutService {
               cadence: row.runningCadence,
             }
           : undefined,
+      volleyball:
+        row.kind === "volleyball"
+          ? {
+              durationMinutes: row.volleyballDurationMinutes,
+              score: row.volleyballScore,
+              position: row.volleyballPosition,
+            }
+          : undefined,
       cardioRecords: (cardiosBySession.get(row.id) ?? [])
         .map((cardio) => ({
           id: cardio.id,
@@ -186,6 +194,7 @@ export class WorkoutService {
         await manager.remove(WorkoutSessionEntity, old);
       }
       for (const draft of dto.sessions) {
+        const volleyball = draft.kind === "volleyball" ? draft.volleyball : undefined;
         const session = await manager.save(
           WorkoutSessionEntity,
           manager.create(WorkoutSessionEntity, {
@@ -203,6 +212,9 @@ export class WorkoutService {
                 : String(draft.running.distanceKm),
             runningPace: draft.running?.pace?.trim() || null,
             runningCadence: draft.running?.cadence ?? null,
+            volleyballDurationMinutes: volleyball?.durationMinutes ?? null,
+            volleyballScore: volleyball?.score?.trim() || null,
+            volleyballPosition: volleyball?.position?.trim() || null,
           }),
         );
         if (draft.kind === "strength")

@@ -91,6 +91,7 @@ function WorkoutSummaryCard({workouts}: {workouts: WorkoutSession[]}) {
   const strength = workouts.find((workout) => workout.kind === "strength");
   const climbing = workouts.find((workout) => workout.kind === "climbing");
   const running = workouts.find((workout) => workout.kind === "running");
+  const volleyball = workouts.find((workout) => workout.kind === "volleyball");
   const cardio = workouts.find((workout) => workout.kind === "cardio");
   const simpleSessions = workouts.filter((workout) =>
     [
@@ -152,6 +153,16 @@ function WorkoutSummaryCard({workouts}: {workouts: WorkoutSession[]}) {
             {running.running?.pace ? ` · ${running.running.pace}/km` : ""}
           </p>
         )}
+        {volleyball && (
+          <p className="mt-1 text-xs text-sky-900">
+            🏐 배구
+            {volleyball.volleyball?.durationMinutes != null
+              ? ` · ${volleyball.volleyball.durationMinutes}분`
+              : ""}
+            {volleyball.volleyball?.score ? ` · ${volleyball.volleyball.score}` : ""}
+            {volleyball.volleyball?.position ? ` · ${volleyball.volleyball.position}` : ""}
+          </p>
+        )}
         {cardio &&
           (cardio.cardioRecords?.length ? (
             cardio.cardioRecords.map((record, index) => (
@@ -179,6 +190,7 @@ function WorkoutSummaryCard({workouts}: {workouts: WorkoutSession[]}) {
             yoga: "🧘 요가",
             pilates: "🤸 필라테스",
             "ball-sports": "🏸 구기 운동",
+            volleyball: "🏐 배구",
             other: "📝 기타",
           };
           return (

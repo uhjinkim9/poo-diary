@@ -27,6 +27,7 @@ export const WORKOUT_LABEL: Record<string, { label: string; icon: string }> = {
   yoga: { label: "요가", icon: "🧘" },
   pilates: { label: "필라테스", icon: "🤸" },
   "ball-sports": { label: "구기 운동", icon: "🏸" },
+  volleyball: { label: "배구", icon: "🏐" },
   other: { label: "기타", icon: "📝" },
 };
 

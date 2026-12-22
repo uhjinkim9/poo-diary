@@ -223,6 +223,7 @@ export type WorkoutKind =
   | "yoga"
   | "pilates"
   | "ball-sports"
+  | "volleyball"
   | "other";
 /** 헬스장 유산소 기구 종류. 러닝은 따로 기록하므로 여기에 넣지 않는다. */
 export type CardioMachine = "treadmill" | "cycle" | "elliptical" | "stepper";
@@ -259,6 +260,12 @@ export interface ClimbingResult {
   level: number;
   successCount: number;
 }
+export interface VolleyballRecord {
+  durationMinutes?: number | null;
+  score?: string | null;
+  position?: string | null;
+}
+
 export interface RunningRecord {
   distanceKm?: number | null;
   pace?: string | null;
@@ -275,6 +282,7 @@ export interface WorkoutSession {
   strengthSets: StrengthSet[];
   climbingResults: ClimbingResult[];
   running?: RunningRecord;
+  volleyball?: VolleyballRecord;
   cardioRecords?: CardioRecord[];
   createdAt: string;
   updatedAt: string;
@@ -289,6 +297,7 @@ export interface SaveWorkoutDayDto {
     strengthSets?: StrengthSet[];
     climbingResults?: ClimbingResult[];
     running?: RunningRecord;
+    volleyball?: VolleyballRecord;
     cardioRecords?: CardioRecord[];
   }>;
 }

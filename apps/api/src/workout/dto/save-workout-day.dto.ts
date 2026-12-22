@@ -4,6 +4,7 @@ import {
   IsIn,
   IsInt,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -29,6 +30,11 @@ class RunningRecordDto {
     | null;
   @IsOptional() @IsString() @MaxLength(20) pace?: string | null;
   @IsOptional() @IsInt() @Min(0) @Max(999) cadence?: number | null;
+}
+class VolleyballRecordDto {
+  @IsOptional() @IsInt() @Min(1) @Max(1440) durationMinutes?: number | null;
+  @IsOptional() @IsString() @MaxLength(100) score?: string | null;
+  @IsOptional() @IsString() @MaxLength(50) position?: string | null;
 }
 class CardioRecordDto {
   @IsIn(["treadmill", "cycle", "elliptical", "stepper"]) machine!: string;
@@ -66,6 +72,7 @@ class WorkoutSessionDto {
     "yoga",
     "pilates",
     "ball-sports",
+    "volleyball",
     "other",
   ])
   kind!: string;
@@ -87,6 +94,11 @@ class WorkoutSessionDto {
   @ValidateNested()
   @Type(() => RunningRecordDto)
   running?: RunningRecordDto;
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => VolleyballRecordDto)
+  volleyball?: VolleyballRecordDto;
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })

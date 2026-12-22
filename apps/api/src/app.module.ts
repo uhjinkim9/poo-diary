@@ -41,6 +41,7 @@ import {AddUserGoalMode1791763200000} from "./migrations/1791763200000-add-user-
 import {AddClimbingGymName1791676800000} from "./migrations/1791676800000-add-climbing-gym-name";
 import {AddCyclePreferenceAndDailyAdvice1791849600000} from "./migrations/1791849600000-add-cycle-preference-and-daily-advice";
 import {AddDailyAdviceRecordBasis1791936000000} from "./migrations/1791936000000-add-daily-advice-record-basis";
+import {AddVolleyballRecord1792022400000} from "./migrations/1792022400000-add-volleyball-record";
 
 @Module({
   imports: [
@@ -81,6 +82,7 @@ import {AddDailyAdviceRecordBasis1791936000000} from "./migrations/1791936000000
           AddClimbingGymName1791676800000,
           AddCyclePreferenceAndDailyAdvice1791849600000,
           AddDailyAdviceRecordBasis1791936000000,
+          AddVolleyballRecord1792022400000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
