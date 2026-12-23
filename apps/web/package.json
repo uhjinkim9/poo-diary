@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
-    "test:food-correlation": "tsc -p tsconfig.food-correlation-test.json && node --test test/food-correlation.test.mjs"
+    "test:food-correlation": "tsc -p tsconfig.food-correlation-test.json && node --test test/food-correlation.test.mjs",
+    "test:cycle-prediction": "tsc -p tsconfig.cycle-prediction-test.json && node --test test/cycle-prediction.test.mjs"
   },
   "dependencies": {
     "@poo-diary/shared": "workspace:*",

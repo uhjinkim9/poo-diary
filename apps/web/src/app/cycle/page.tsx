@@ -16,18 +16,15 @@ import {
   useUpdateCycle,
 } from "@/hooks/useCycle";
 import {useProfile} from "@/hooks/useProfile";
+import {
+  between,
+  bowelPhase,
+  getCycleOutlook,
+  summarizeCycles,
+} from "@/lib/cyclePrediction";
 
-const DAY = 86_400_000;
 const todayKey = () =>
   new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Seoul"});
-const utc = (value: string) => new Date(`${value}T00:00:00Z`);
-const between = (from: string, to: string) =>
-  Math.round((utc(to).getTime() - utc(from).getTime()) / DAY);
-const add = (value: string, days: number) => {
-  const date = utc(value);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-};
 const formatDate = (value: string) => value.replaceAll("-", ".");
 
 const CYCLE_CALENDAR_THEME: CalendarTheme = {
@@ -42,81 +39,6 @@ const CYCLE_CALENDAR_THEME: CalendarTheme = {
   "--kc-today-bg": "#fff7eb",
   "--kc-weekend": "#63b5d8",
 };
-
-function summary(cycles: MenstrualCycle[]) {
-  const ordered = [...cycles].sort((a, b) =>
-    a.startedAt.localeCompare(b.startedAt),
-  );
-  const intervals = ordered
-    .slice(1)
-    .map((item, index) => between(ordered[index].startedAt, item.startedAt))
-    .filter((days) => days > 0 && days <= 90)
-    .slice(-6);
-  const average = intervals.length
-    ? Math.round(
-        intervals.reduce((sum, days) => sum + days, 0) / intervals.length,
-      )
-    : null;
-  const periodDays = ordered
-    .filter((item) => item.endedAt)
-    .map((item) => between(item.startedAt, item.endedAt!) + 1)
-    .filter((days) => days > 0 && days <= 14);
-  return {
-    ordered,
-    average,
-    averagePeriod: periodDays.length
-      ? Math.round(
-          periodDays.reduce((sum, days) => sum + days, 0) / periodDays.length,
-        )
-      : 5,
-  };
-}
-
-/** 평균 주기를 기준으로 한 참고용 예측이다. */
-function calculateFertilityPredictions(cycles: MenstrualCycle[]) {
-  const {ordered, average} = summary(cycles);
-  const latest = ordered.at(-1);
-  if (!latest || !average) return [];
-  return Array.from({length: 12}, (_, index) => {
-    const nextPeriod = add(latest.startedAt, average * (index + 1));
-    const ovulation = add(nextPeriod, -14);
-    return {
-      nextPeriod,
-      ovulation,
-      fertileDates: Array.from({length: 6}, (_, day) =>
-        add(ovulation, day - 5),
-      ),
-    };
-  });
-}
-
-function bowelPhase(cycles: MenstrualCycle[], today: string) {
-  const {ordered, average} = summary(cycles);
-  const latest = ordered.at(-1);
-  if (!latest) return null;
-  if (latest.startedAt <= today && (!latest.endedAt || latest.endedAt >= today))
-    return {
-      title: `월경 중 · ${between(latest.startedAt, today) + 1}일차`,
-      text: "일부 사람은 이 시기에 배변 횟수가 늘거나 묽은 변·복부 불편을 경험할 수 있어요. 평소 패턴과 비교해 보세요.",
-    };
-  if (!average || !latest.endedAt || today < latest.endedAt) return null;
-  const day = between(latest.startedAt, today) + 1;
-  if (day > average + 7) return null;
-  if (day >= average - 6)
-    return {
-      title: "월경 전 추정 단계",
-      text: "일부 사람은 호르몬 변화와 함께 변비나 복부 팽만을 느껴요. 수분·식사·배변 경험을 함께 기록해 내 패턴을 살펴보세요.",
-    };
-  if (day >= 12 && day <= 16)
-    return {
-      title: "배란 전후 추정 단계",
-      text: "몸의 변화는 개인차가 커요. 변비·설사 여부를 단정하기보다 이번 주 장 컨디션을 가볍게 관찰해 보세요.",
-    };
-  return {
-    title: "월경 후 추정 단계",
-    text: "주기 추정은 기록이 쌓일수록 더 가까워져요. 월경 시작일과 종료일을 계속 기록해 주세요.",
-  };
-}
 
 export default function CyclePage() {
   const {data: profile, isPending} = useProfile();
@@ -157,15 +79,11 @@ function CycleContent() {
   const finish = useFinishCycle();
   const remove = useDeleteCycle();
   const update = useUpdateCycle();
-  const data = useMemo(() => summary(cycles), [cycles]);
-  const fertilityPredictions = useMemo(
-    () => calculateFertilityPredictions(cycles),
-    [cycles],
-  );
-  const upcomingFertility = fertilityPredictions
-    .filter((prediction) => prediction.fertileDates.at(-1)! >= today)
-    .slice(0, 2);
-  const nextFertility = upcomingFertility[0] ?? null;
+  const data = useMemo(() => summarizeCycles(cycles), [cycles]);
+  const outlook = useMemo(() => getCycleOutlook(cycles, today), [cycles, today]);
+  const fertilityPredictions = outlook.predictions;
+  const upcomingFertility = outlook.upcomingFertility;
+  const nextFertility = outlook.nextFertility;
   const phase = useMemo(() => bowelPhase(cycles, today), [cycles, today]);
   const active = cycles.find((item) => !item.endedAt);
   const predicted = useMemo(
@@ -185,17 +103,7 @@ function CycleContent() {
       new Set(fertilityPredictions.map((prediction) => prediction.ovulation)),
     [fertilityPredictions],
   );
-  const daysUntilNextPeriod = nextFertility
-    ? between(today, nextFertility.nextPeriod)
-    : null;
-  const nextPeriodLabel =
-    daysUntilNextPeriod === null
-      ? "기록 중"
-      : daysUntilNextPeriod === 0
-        ? "오늘 예정"
-        : daysUntilNextPeriod > 0
-          ? `${daysUntilNextPeriod}일 전`
-          : "예정일 지남";
+  const nextPeriodLabel = outlook.nextPeriodLabel;
   const cycleForDate = cycles.find(
     (item) => selected >= item.startedAt && selected <= (item.endedAt ?? today),
   );
@@ -300,8 +208,8 @@ function CycleContent() {
           <span className="text-3xl">🌙</span>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-gray-600">
-          {data.average && nextFertility
-            ? `다음 시작일은 ${formatDate(nextFertility.nextPeriod)} 전후로 예상돼요. 최근 ${Math.min(cycles.length - 1, 6)}개 간격 기준이에요.`
+          {data.average && outlook.nextPeriod
+            ? `다음 시작일은 ${formatDate(outlook.nextPeriod)} 전후로 예상돼요. 최근 ${data.intervalCount}개 간격 기준이에요.`
             : "월경 시작일을 두 번 이상 기록하면 평균 주기와 다음 예상일을 보여드려요."}
         </p>
         {nextFertility && (
