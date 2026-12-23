@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "ES2017",
+    "strict": true,
+    "skipLibCheck": true,
+    "outDir": "./dist-test"
+  },
+  "files": ["src/lib/cyclePrediction.ts"]
+}
