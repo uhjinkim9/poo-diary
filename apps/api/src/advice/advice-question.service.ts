@@ -11,19 +11,12 @@ import type {
 import {MercuryUserEntity} from "../auth/auth.entities";
 import {adviceWindow} from "./advice-context";
 import {AdviceQuestionEntity} from "./advice-question.entity";
-import {personalQuestionAdvice, type QuestionMeasurement, type QuestionSummary} from "./advice-question-personalization";
-import type {QuestionTopic} from "./advice-prompts";
+import type {QuestionMeasurement, QuestionSummary} from "./advice-question-context";
 import {positiveLimit} from "./advice-quota";
 import {AiAdviceService} from "./ai-advice.service";
 
 const COOLDOWN = "질문 사이에 10초를 기다려 주세요. 잠시 후 다시 질문해 주세요.";
 
-function questionTopic(question: string): QuestionTopic {
-  if (/운동|강도|휴식|웨이트|유산소|걷기|배구|러닝|달리기/.test(question)) return "workout";
-  if (/식단|부족|식사|메뉴|먹|단백질|열량|감량|증량|인바디/.test(question)) return "meals";
-  if (/배변|변비|설사|브리스톨|복통|더부룩|화장실|장 상태/.test(question)) return "gut";
-  return "general";
-}
 
 function questionItem(row: AdviceQuestionEntity): AdviceQuestionItem {
   return {id: row.id, question: row.question, answer: row.answer, createdAt: row.createdAt.toISOString()};
@@ -101,14 +94,14 @@ export class AdviceQuestionService {
           ORDER BY "measuredAt" DESC LIMIT 2
         `, [userId, adviceWindow(window.now, 3).since, window.now]),
       ]);
-      const topic = questionTopic(question);
-      const generated = await this.advice.requestQuestion(topic, identity.questionDate);
-      const basis = personalQuestionAdvice(topic, profile.goalMode, summary, measurements);
+      const generated = await this.advice.requestQuestion(
+        question, {goalMode: profile.goalMode, summary, measurements}, identity.questionDate,
+      );
       return this.source.transaction(async (tx) => {
         await this.assertLease(tx, userId, token, true);
         const repo = tx.getRepository(AdviceQuestionEntity);
         const row = await repo.save(repo.create({
-          ...identity, question, answer: `${basis} ${generated.answer}`, model: generated.model,
+          ...identity, question, answer: generated.answer, model: generated.model,
         }));
         return {item: questionItem(row), ...this.counts(used + 1)};
       });

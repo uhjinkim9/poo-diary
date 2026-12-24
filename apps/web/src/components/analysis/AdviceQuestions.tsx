@@ -63,6 +63,9 @@ export function AdviceQuestions() {
         )}
       </div>
       <p className="mt-2 text-xs text-gray-600">최근 7일 기록과 목표를 바탕으로 답해 드려요.</p>
+      <p className="mt-1 text-xs text-gray-600">
+        답변 생성 시 질문과 기록 요약을 Google Gemini에 보냅니다. 이름이나 이메일은 질문에 적지 마세요.
+      </p>
       {!profile.isSuccess ? (
         <p className="mt-2 text-xs text-gray-600">
           {profile.isPending ? "질문권을 확인하고 있어요." : "Mercury 계정으로 로그인해 주세요."}

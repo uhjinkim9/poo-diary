@@ -79,7 +79,8 @@ function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0} = {}) {
   const manager = {query, getRepository: () => repo, findOne: async () => ({goalMode: "gain"})};
   const source = {query, manager, getRepository: () => repo, transaction: (work) => work(manager)};
   const config = {get: (key) => ({
-    NODE_ENV: "production", GEMINI_API_KEY: "fake-key", GEMINI_MODEL: "fake-model", ...env,
+    NODE_ENV: "production", GEMINI_API_KEY: "fake-key", GEMINI_MODEL: "fake-model",
+    ...env,
   })[key]};
   const ai = new AiAdviceService(config, source, new AdviceQuota(source, config));
   return {service: new AdviceQuestionService(source, config, ai), rows, date};
@@ -118,27 +119,39 @@ test("429, network errors, malformed responses and leaked identifiers do not deb
   assert.equal((await service.today(user)).remaining, 5);
 });
 
-test("only sends a fixed topic, personalizes locally, and enforces a new cooldown after saving", async (t) => {
+test("sends the actual question and only the permitted aggregates, then saves the model answer unchanged", async (t) => {
   const {service} = fixture({}, {used: 3});
+  const question = "다음 주 냉동치료 일정 때문에 오늘 클라이밍을 가도 될까요?";
   const fetch = t.mock.method(globalThis, "fetch", async (_, request) => {
     const payload = JSON.parse(request.body);
-    assert.deepEqual(payload.contents, [{
-      role: "user", parts: [{text: "오늘의 운동 강도와 휴식을 정할 때 무엇을 확인하면 좋을까요?"}],
-    }]);
+    const [questionPart, contextPart] = payload.contents[0].parts;
+    assert.equal(questionPart.text, `[사용자 질문]\n${question}`);
+    assert.deepEqual(JSON.parse(contextPart.text.split("\n")[1]), {
+      goalMode: "gain",
+      summary: {bowel: 11, loose: 2, hard: 0, pain: 1, meals: 15, workouts: 3, workedOutToday: true},
+      measurements: [{skeletalMuscleKg: 29.4}, {skeletalMuscleKg: 29.1}],
+    });
     assert.equal(payload.generationConfig.maxOutputTokens, 450);
-    for (const forbidden of [user, "person@example.com", "홍길동", "goalMode", "29.4", "29.1"]) {
+    for (const forbidden of [user, "userId", "email", "displayName"]) {
       assert.ok(!request.body.includes(forbidden), forbidden);
     }
     return successfulAnswer();
   });
-  const result = await service.ask(user, "  홍길동 person@example.com 운동?  ");
+  const result = await service.ask(user, `  ${question}  `);
   assert.equal(result.used, 4);
   assert.equal(result.remaining, 1);
-  assert.equal(result.item.question, "홍길동 person@example.com 운동?");
-  assert.match(result.item.answer, /증량 목표.*운동 3회.*오늘 운동은 마무리/);
-  assert.match(result.item.answer, /골격근량\(29\.1→29\.4kg\)/);
+  assert.equal(result.item.question, question);
+  assert.equal(result.item.answer, "운동 뒤 몸이 무거우면 잠깐 쉬어 보세요.");
   await assert.rejects(service.ask(user, "다시 운동?"), {status: 429});
   assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("a missing Gemini key returns 503 without debiting a question", async (t) => {
+  const {service} = fixture({GEMINI_API_KEY: undefined});
+  const fetch = t.mock.method(globalThis, "fetch");
+  await assert.rejects(service.ask(user, "오늘은 어떻게 움직일까요?"), {status: 503});
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal((await service.today(user)).remaining, 5);
 });
 
 test("reset checks all authorization modes and removes only this account's current date", async () => {

@@ -17,10 +17,9 @@ import {adviceWindow, collectAdviceContext} from "./advice-context";
 import {ADVICE_SCHEMA, parseAdvice} from "./advice-model";
 import {
   QUESTION_SYSTEM_PROMPT,
-  QUESTION_TOPICS,
   SYSTEM_PROMPT,
-  type QuestionTopic,
 } from "./advice-prompts";
+import type {QuestionContext} from "./advice-question-context";
 import {AdviceQuota, AI_BUSY} from "./advice-quota";
 import {DailyAdviceEntity} from "./daily-advice.entity";
 
@@ -270,10 +269,18 @@ export class AiAdviceService implements OnModuleInit {
     }
   }
 
-  async requestQuestion(topic: QuestionTopic, questionDate: string) {
+  async requestQuestion(question: string, context: QuestionContext, questionDate: string) {
     if (!this.apiKey) {
       throw new ServiceUnavailableException("AI 질문을 이용할 수 없어요.");
     }
+    const {bowel, loose, hard, pain, meals, workouts, workedOutToday} = context.summary;
+    const input: QuestionContext = {
+      goalMode: context.goalMode,
+      summary: {bowel, loose, hard, pain, meals, workouts, workedOutToday},
+      measurements: context.measurements.map(({weightKg, skeletalMuscleKg, bodyFatKg}) => ({
+        weightKg, skeletalMuscleKg, bodyFatKg,
+      })),
+    };
     const signal = AbortSignal.timeout(20_000);
     const request = {
       method: "POST",
@@ -285,7 +292,13 @@ export class AiAdviceService implements OnModuleInit {
       },
       body: JSON.stringify({
         systemInstruction: {parts: [{text: QUESTION_SYSTEM_PROMPT}]},
-        contents: [{role: "user", parts: [{text: QUESTION_TOPICS[topic]}]}],
+        contents: [{
+          role: "user",
+          parts: [
+            {text: `[사용자 질문]\n${question}`},
+            {text: `[최근 7일 요약 기록(비식별)]\n${JSON.stringify(input)}`},
+          ],
+        }],
         generationConfig: {
           responseMimeType: "application/json",
           responseJsonSchema: {
