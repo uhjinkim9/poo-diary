@@ -48,3 +48,29 @@ export function getDailyAdvicePeriod(now = new Date()) {
     resetsAt: (periodIndex + 1) * dayMs - hourMs,
   };
 }
+export interface AdviceQuestionItem {
+  id: string;
+  question: string;
+  answer: string;
+  createdAt: string;
+}
+
+export interface AdviceQuestionsTodayResponse {
+  questionDate: string;
+  dailyLimit: number;
+  used: number;
+  remaining: number;
+  canReset: boolean;
+  items: AdviceQuestionItem[];
+}
+
+export interface AskAdviceQuestionRequest {
+  question: string;
+}
+
+export interface AskAdviceQuestionResponse {
+  item: AdviceQuestionItem;
+  dailyLimit: number;
+  used: number;
+  remaining: number;
+}

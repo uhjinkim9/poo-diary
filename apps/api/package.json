@@ -11,7 +11,7 @@
     "test:auth": "node --test test/auth-utils.test.mjs",
     "test:metrics": "tsc -p tsconfig.metrics-test.json && node --test test/api-metrics.test.mjs",
     "test:suggestions": "tsc -p tsconfig.suggestions-test.json && node --test test/suggestions.test.mjs",
-    "test:advice": "tsc -p tsconfig.advice-test.json && node --test test/ai-advice.test.mjs",
+    "test:advice": "tsc -p tsconfig.advice-test.json && node --test test/ai-advice.test.mjs test/advice-question.test.mjs",
     "test:record-range": "tsc -p tsconfig.record-range-test.json && node --test test/record-range.test.mjs"
   },
   "dependencies": {

@@ -74,6 +74,18 @@ GEMINI_FALLBACK_MODEL=
 
 `GEMINI_MODEL`은 선택 항목입니다. 한국시간 오전 8시에 새 발행일로 넘어갑니다. 사용자가 **AI 팁 생성**을 누르면 최근 14일 기록과 최근 3일 메뉴 이름 최대 8개로 해당 발행일의 팁을 생성합니다. 앱은 계정 식별자나 메모 원문을 전송하지 않으며, 주기 설정이 켜진 경우에만 기록에서 추정한 주기 단계·예정일을 입력에 포함합니다. 건강 기록 요약이 외부 API로 전송되므로 운영에 활성화하기 전에 사용자에게 처리 방식을 고지하고, 민감 정보를 무료 할당량으로 처리하지 마세요. [Gemini API 데이터 처리 약관](https://ai.google.dev/gemini-api/terms)
 
+### AI 질문권
+
+질문권은 한국시간 자정에 갱신됩니다. 사용자 원문과 답변은 푸다이어리에 저장됩니다. Gemini에는 배변·식단·운동 등 서버가 고른 일반 질문만 보냅니다. 푸다이어리 서버에서는 최근 7일 기록, 목표, 최근 3일 인바디를 바탕으로 질문 주제에 맞는 행동을 골라 답변 앞에 붙입니다. 개인 기록, 식별자, 질문 원문, 대화 이력은 질문권의 Gemini 요청에 포함되지 않습니다.
+
+- `AI_QUESTION_DAILY_LIMIT` 기본 5회, 저장된 답변만 차감
+- `AI_QUESTION_GLOBAL_DAILY_LIMIT` 기본 100회, 한국시간 기준 전체 질문 생성 시도 예산
+- `AI_GEMINI_RPM_LIMIT` 기본 5회, 최근 60초 API 요청 예산
+- `AI_GEMINI_RPD_LIMIT` 기본 150회, 미국 태평양시간 자정 기준 API 요청 예산
+- `AI_QUESTION_RESET_ENABLED=true` 또는 `AI_QUESTION_RESET_USER_IDS`에 지정한 계정은 운영에서도 테스트 초기화 가능. 초기화로 사용자 질문 내역만 삭제되며 공유 예산은 복구되지 않습니다.
+
+공유 API 예산은 같은 푸다이어리 DB를 사용하는 모든 API 복제본에서 오늘의 AI 팁과 질문권에 함께 적용되며 재시도·대체 모델 호출도 포함됩니다. 동일 Google 프로젝트의 다른 앱 트래픽을 고려해 [AI Studio의 실제 한도](https://aistudio.google.com/rate-limit?timeRange=last-28-days)에 맞춰 값을 낮추세요. 질문권의 무료 전송 정책은 기존 AI 팁 데이터 처리 방식을 바꾸지 않습니다.
+
 운영에서는 API Deployment와 같은 네임스페이스에 `poo-diary-gemini` Secret을 만들고 `GEMINI_API_KEY` 키를 설정합니다. Helm 차트의 `charts/poo-diary/values.yaml`에서 기존 배열 항목과 함께 추가합니다.
 
 ```yaml

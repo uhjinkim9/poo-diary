@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {AdviceQuestionService} from "../dist-test/advice/advice/advice-question.service.js";
+import {AdviceQuota, AI_BUSY, AI_GLOBAL_LIMIT} from "../dist-test/advice/advice/advice-quota.js";
+import {AiAdviceService} from "../dist-test/advice/advice/ai-advice.service.js";
+import {adviceWindow} from "../dist-test/advice/advice/advice-context.js";
+
+const user = "account-never-sent";
+const successfulAnswer = () => Response.json({
+  candidates: [{
+    finishReason: "STOP",
+    content: {parts: [{text: JSON.stringify({answer: "운동 뒤 몸이 무거우면 잠깐 쉬어 보세요."})}]},
+  }],
+});
+
+function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0} = {}) {
+  const date = adviceWindow(new Date(), 7).today;
+  const rows = Array.from({length: used}, (_, i) => ({
+    id: String(i), userId: user, questionDate: date, question: "질문", answer: "답변", createdAt: new Date(),
+  }));
+  let reserved = globalUsed;
+  let minuteAttempts = 0;
+  const leases = new Map();
+  const cooledDownAccounts = new Set(cooldown ? [user] : []);
+  const repo = {
+    countBy: async (where) => rows.filter((row) => row.userId === where.userId && row.questionDate === where.questionDate).length,
+    find: async ({where}) => rows.filter((row) => row.userId === where.userId && row.questionDate === where.questionDate),
+    create: (item) => item,
+    save: async (item) => {
+      const row = {...item, id: "saved", createdAt: new Date()};
+      rows.push(row);
+      return row;
+    },
+    delete: async ({userId, questionDate}) => {
+      for (let i = rows.length - 1; i >= 0; i--) {
+        if (rows[i].userId === userId && rows[i].questionDate === questionDate) rows.splice(i, 1);
+      }
+    },
+  };
+  const query = async (sql, params = []) => {
+    if (sql.includes('INSERT INTO "advice_question_gate"')) {
+      assert.match(sql, /interval '10 seconds'/);
+      if (leases.has(params[0])) return [];
+      leases.set(params[0], params[1]);
+      return [{coolingDown: cooledDownAccounts.has(params[0])}];
+    }
+    if (sql.includes('SET "token" = NULL')) {
+      if (leases.get(params[0]) === params[1]) leases.delete(params[0]);
+      return [];
+    }
+    if (sql.includes('FROM "advice_question_gate"')) {
+      return leases.get(params[0]) === params[1] ? [{userId: params[0]}] : [];
+    }
+    if (sql.includes('SET "lastSuccess"')) {
+      cooledDownAccounts.add(params[0]);
+      return [];
+    }
+    if (sql.includes('INSERT INTO "advice_quota"')) {
+      if (params[0] === "questions/day") return reserved >= params[2] ? [] : [{used: ++reserved}];
+      assert.equal(params[0], "gemini/day");
+      return [{used: 1}];
+    }
+    if (sql.includes('AS count FROM "advice_gemini_attempt"')) return [{count: minuteAttempts}];
+    if (sql.includes('INSERT INTO "advice_gemini_attempt"')) {
+      minuteAttempts++;
+      return [];
+    }
+    if (sql.includes('DELETE FROM "advice_gemini_attempt"')) return [];
+    if (sql.includes('FROM "diary_entry"')) {
+      assert.equal(params[3], adviceWindow(params[2], 7).firstDay);
+      return [{bowel: 11, loose: 2, hard: 0, pain: 1, meals: 15, workouts: 3, workedOutToday: true}];
+    }
+    if (sql.includes('FROM "inbody_record"')) {
+      assert.equal(params[1].toISOString(), adviceWindow(params[2], 3).since.toISOString());
+      return [{skeletalMuscleKg: 29.4}, {skeletalMuscleKg: 29.1}];
+    }
+    throw new Error("Unexpected SQL");
+  };
+  const manager = {query, getRepository: () => repo, findOne: async () => ({goalMode: "gain"})};
+  const source = {query, manager, getRepository: () => repo, transaction: (work) => work(manager)};
+  const config = {get: (key) => ({
+    NODE_ENV: "production", GEMINI_API_KEY: "fake-key", GEMINI_MODEL: "fake-model", ...env,
+  })[key]};
+  const ai = new AiAdviceService(config, source, new AdviceQuota(source, config));
+  return {service: new AdviceQuestionService(source, config, ai), rows, date};
+}
+
+test("enforces the five-question daily limit, cooldown, and trimmed input validation", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch");
+  await assert.rejects(fixture({}, {used: 5}).service.ask(user, "운동?"), {status: 429});
+  await assert.rejects(fixture({}, {cooldown: true}).service.ask(user, "운동?"), {status: 429});
+  await assert.rejects(fixture().service.ask(user, "   "), {status: 400});
+  await assert.rejects(fixture().service.ask(user, "가".repeat(201)), {status: 400});
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("enforces the global daily question limit before calling Gemini", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch");
+  const {service, rows} = fixture({}, {globalUsed: 100});
+  await assert.rejects(service.ask(user, "운동?"), {status: 503, message: AI_GLOBAL_LIMIT});
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal(rows.length, 0);
+});
+
+test("429, network errors, malformed responses and leaked identifiers do not debit a question", async (t) => {
+  const {service} = fixture();
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, {status: 429}));
+  await assert.rejects(service.ask(user, "운동?"), {status: 503, message: AI_BUSY});
+  fetch.mock.mockImplementation(async () => { throw new Error("network failure"); });
+  await assert.rejects(service.ask(user, "운동?"), {status: 502});
+  fetch.mock.mockImplementation(async () => new Response("not-json"));
+  await assert.rejects(service.ask(user, "운동?"), {status: 502});
+  fetch.mock.mockImplementation(async () => Response.json({
+    candidates: [{finishReason: "STOP", content: {parts: [{text: '{"answer":"loose 4회"}'}]}}],
+  }));
+  await assert.rejects(service.ask(user, "배변?"), {status: 502});
+  assert.equal(fetch.mock.callCount(), 4);
+  assert.equal((await service.today(user)).remaining, 5);
+});
+
+test("only sends a fixed topic, personalizes locally, and enforces a new cooldown after saving", async (t) => {
+  const {service} = fixture({}, {used: 3});
+  const fetch = t.mock.method(globalThis, "fetch", async (_, request) => {
+    const payload = JSON.parse(request.body);
+    assert.deepEqual(payload.contents, [{
+      role: "user", parts: [{text: "오늘의 운동 강도와 휴식을 정할 때 무엇을 확인하면 좋을까요?"}],
+    }]);
+    assert.equal(payload.generationConfig.maxOutputTokens, 450);
+    for (const forbidden of [user, "person@example.com", "홍길동", "goalMode", "29.4", "29.1"]) {
+      assert.ok(!request.body.includes(forbidden), forbidden);
+    }
+    return successfulAnswer();
+  });
+  const result = await service.ask(user, "  홍길동 person@example.com 운동?  ");
+  assert.equal(result.used, 4);
+  assert.equal(result.remaining, 1);
+  assert.equal(result.item.question, "홍길동 person@example.com 운동?");
+  assert.match(result.item.answer, /증량 목표.*운동 3회.*오늘 운동은 마무리/);
+  assert.match(result.item.answer, /골격근량\(29\.1→29\.4kg\)/);
+  await assert.rejects(service.ask(user, "다시 운동?"), {status: 429});
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("reset checks all authorization modes and removes only this account's current date", async () => {
+  const denied = fixture({}, {used: 1});
+  assert.equal((await denied.service.today(user)).canReset, false);
+  await assert.rejects(denied.service.reset(user), {status: 403});
+  for (const env of [
+    {NODE_ENV: "development"}, {AI_QUESTION_RESET_ENABLED: "true"},
+    {AI_QUESTION_RESET_USER_IDS: `other, ${user} , third`},
+  ]) {
+    const {service, rows, date} = fixture(env, {used: 1});
+    rows.push({...rows[0], userId: "other"}, {...rows[0], questionDate: "2000-01-01"});
+    assert.equal((await service.today(user)).canReset, true);
+    assert.deepEqual(await service.reset(user), {
+      questionDate: date, dailyLimit: 5, used: 0, remaining: 5, canReset: true, items: [],
+    });
+    assert.equal(rows.length, 2);
+  }
+});
+
+test("question summaries cover seven Seoul calendar dates across month boundaries", () => {
+  const window = adviceWindow(new Date("2026-12-01T15:00:00Z"), 7);
+  assert.equal(window.today, "2026-12-02");
+  assert.equal(window.firstDay, "2026-11-26");
+  assert.equal(window.since.toISOString(), "2026-11-25T15:00:00.000Z");
+});
+
+test("concurrent requests share the account gate and the project minute budget", {timeout: 3000}, async (t) => {
+  const {service, rows} = fixture({AI_GEMINI_RPM_LIMIT: "1"});
+  let entered;
+  const fetching = new Promise((resolve) => { entered = resolve; });
+  let finish;
+  const answer = new Promise((resolve) => { finish = resolve; });
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    entered();
+    return answer;
+  });
+  const first = service.ask(user, "배변?");
+  await fetching;
+  await assert.rejects(service.ask(user, "운동?"), {status: 429});
+  finish(successfulAnswer());
+  await first;
+  await assert.rejects(service.ask("other", "운동?"), {status: 503, message: AI_BUSY});
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(rows.length, 1);
+});

@@ -17,6 +17,22 @@ export const SYSTEM_PROMPT = [
   "길이 제한: summary는 한 줄 80자 이내, nutritionAndMeals와 workoutAndRest의 각 필드는 한 문장 60자 이내, menuExamples는 이름만 2~3개(각 30자 이내), gutNote와 cycleNote는 각각 1~2문장 90자 이내로 작성한다.",
 ].join("\n");
 
+export const QUESTION_TOPICS = {
+  gut: "최근 배변 기록을 돌아볼 때 어떤 패턴을 확인하면 좋을까요?",
+  meals: "체성분 목표에 맞춰 식사 기록을 살펴볼 때 무엇을 확인하면 좋을까요?",
+  workout: "오늘의 운동 강도와 휴식을 정할 때 무엇을 확인하면 좋을까요?",
+  general: "식사, 활동과 배변 기록을 돌아보며 오늘 해볼 수 있는 가벼운 습관은 무엇인가요?",
+} as const;
+
+export type QuestionTopic = keyof typeof QUESTION_TOPICS;
+
+export const QUESTION_SYSTEM_PROMPT = [
+  "푸다이어리는 잘 먹고, 잘 움직이고, 잘 비우는 일상을 돕는다. 주어진 일반 질문 주제에 대해 존댓말 한국어로 1~2문장 답한다. 서버가 실제 기록과 목표를 바탕으로 행동 제안을 앞에 붙이므로, 그 제안과 충돌할 수 있는 운동 강도나 식사량을 정하지 말고 확인할 기준을 설명한다.",
+  "기록 수치나 사용자 상태가 제공됐다고 가정하지 않는다. 식단·운동·장 컨디션과 관련된 가볍고 실행 가능한 행동을 제안하고, 의학적 진단·처방이나 약물·극단적 제한은 제안하지 않는다.",
+  "답변 문장에 내부 JSON 필드명과 상태값을 그대로 쓰지 않는다. loose는 묽은 변, hard는 단단한 변, pain은 복통 또는 배변 통증, foodTags는 식품 분류, daysSinceLastWorkout은 마지막 운동 이후 지난 날 수처럼 자연스러운 한국어로 풀어 쓴다.",
+  "응답은 answer 문자열을 담은 JSON 객체다.",
+].join("\n");
+
 export const DEEP_REPORT_SYSTEM_PROMPT = [
   "푸다이어리의 ‘잘 먹고, 잘 움직이고, 잘 비우기’ 관점으로 제공된 기간의 기록을 한국어 존댓말로 해석한다. 어떤 날 장이 편했고, 그 전후의 식사와 활동에서 무엇이 반복됐는지 살펴본다.",
   "시작에 분석 기간과 실제로 기록이 있는 날의 범위를 밝힌다. 기록이 비어 있는 날을 증상이나 행동이 없던 날로 계산하지 않는다.",

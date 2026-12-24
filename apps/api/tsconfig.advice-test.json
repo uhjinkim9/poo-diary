@@ -4,5 +4,5 @@
     "rootDir": "./src",
     "outDir": "./dist-test/advice"
   },
-  "files": ["src/advice/ai-advice.service.ts"]
+  "files": ["src/advice/ai-advice.service.ts", "src/advice/advice-question.service.ts"]
 }

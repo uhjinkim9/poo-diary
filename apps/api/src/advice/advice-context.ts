@@ -12,9 +12,9 @@ function dayOffset(date: string, offset: number): string {
     .slice(0, 10);
 }
 
-export function adviceWindow(now: Date) {
+export function adviceWindow(now: Date, days = 14) {
   const today = seoulDay(now);
-  const firstDay = dayOffset(today, -13);
+  const firstDay = dayOffset(today, 1 - days);
   return {today, firstDay, since: new Date(firstDay + "T00:00:00+09:00"), now};
 }
 

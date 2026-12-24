@@ -4,6 +4,7 @@ import {
   Logger,
   NotFoundException,
   OnModuleInit,
+  Optional,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import {ConfigService} from "@nestjs/config";
@@ -14,7 +15,13 @@ import {getDailyAdvicePeriod} from "@poo-diary/shared";
 import {MercuryUserEntity} from "../auth/auth.entities";
 import {adviceWindow, collectAdviceContext} from "./advice-context";
 import {ADVICE_SCHEMA, parseAdvice} from "./advice-model";
-import {SYSTEM_PROMPT} from "./advice-prompts";
+import {
+  QUESTION_SYSTEM_PROMPT,
+  QUESTION_TOPICS,
+  SYSTEM_PROMPT,
+  type QuestionTopic,
+} from "./advice-prompts";
+import {AdviceQuota, AI_BUSY} from "./advice-quota";
 import {DailyAdviceEntity} from "./daily-advice.entity";
 
 function retryDelay(retryAfter: string | null): number {
@@ -39,6 +46,7 @@ export class AiAdviceService implements OnModuleInit {
   constructor(
     config: ConfigService,
     private readonly source: DataSource,
+    @Optional() private readonly quota?: AdviceQuota,
   ) {
     this.apiKey = config.get<string>("GEMINI_API_KEY")?.trim() ?? "";
     this.model =
@@ -175,11 +183,13 @@ export class AiAdviceService implements OnModuleInit {
           },
         }),
       };
-      const fetchModel = (model: string) =>
-        fetch(
+      const fetchModel = async (model: string) => {
+        await this.quota?.geminiAttempt();
+        return fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
           request,
         );
+      };
       let model = this.model;
       let response = await fetchModel(model);
       if (response.status === 429 || response.status === 503) {
@@ -244,6 +254,7 @@ export class AiAdviceService implements OnModuleInit {
         content: parseAdvice(answer, context.cycle !== undefined),
       };
     } catch (error) {
+      if (error instanceof ServiceUnavailableException) throw error;
       if (
         signal.aborted ||
         (error instanceof Error && error.name === "TimeoutError")
@@ -255,6 +266,85 @@ export class AiAdviceService implements OnModuleInit {
         upstreamStatus === 404
           ? "설정된 Gemini 모델로 AI 팁을 생성할 수 없어요. 서버의 모델 설정을 확인해 주세요."
           : "AI 팁을 생성하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
+    }
+  }
+
+  async requestQuestion(topic: QuestionTopic, questionDate: string) {
+    if (!this.apiKey) {
+      throw new ServiceUnavailableException("AI 질문을 이용할 수 없어요.");
+    }
+    const signal = AbortSignal.timeout(20_000);
+    const request = {
+      method: "POST",
+      redirect: "error" as const,
+      signal,
+      headers: {
+        "x-goog-api-key": this.apiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        systemInstruction: {parts: [{text: QUESTION_SYSTEM_PROMPT}]},
+        contents: [{role: "user", parts: [{text: QUESTION_TOPICS[topic]}]}],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: {
+            type: "object",
+            properties: {answer: {type: "string"}},
+            required: ["answer"],
+          },
+          maxOutputTokens: 450,
+        },
+      }),
+    };
+    const call = async (model: string, date?: string) => {
+      await this.quota?.geminiAttempt(date);
+      return fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        request,
+      );
+    };
+    try {
+      let model = this.model;
+      let response = await call(model, questionDate);
+      if (this.fallbackModel && [404, 503].includes(response.status)) {
+        await response.body?.cancel();
+        model = this.fallbackModel;
+        response = await call(model);
+      }
+      if (response.status === 429) {
+        await response.body?.cancel();
+        throw new ServiceUnavailableException(AI_BUSY);
+      }
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error("Gemini rejected the question");
+      }
+      const payload = await response.json();
+      const candidate = payload?.candidates?.[0];
+      if (candidate?.finishReason !== "STOP")
+        throw new Error("Incomplete answer");
+      const text = candidate.content.parts
+        .filter((part: {thought?: boolean}) => !part.thought)
+        .map((part: {text?: string}) => part.text ?? "")
+        .join("");
+      const result: {answer?: unknown} = JSON.parse(text);
+      const answer =
+        typeof result?.answer === "string" ? result.answer.trim() : "";
+      if (
+        !answer ||
+        answer.length > 800 ||
+        /\b(?:loose|hard|pain|foodTags|daysSinceLastWorkout|lastWorkoutStreak|goalMode|noBowelDays|bloatingMentions|discomfortMentions|recentRecordsFrom|inBodyChange)\b/i.test(
+          answer,
+        )
+      ) {
+        throw new Error("Invalid answer");
+      }
+      return {answer, model};
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) throw error;
+      throw new BadGatewayException(
+        "AI 답변을 만들지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
     }
   }

@@ -1,4 +1,5 @@
 import {DailyAdviceCard} from "@/components/analysis/DailyAdviceCard";
+import {AdviceQuestions} from "@/components/analysis/AdviceQuestions";
 
 export default function DailyAdvicePage() {
   return (
@@ -10,6 +11,7 @@ export default function DailyAdvicePage() {
         <h1 className="text-3xl font-black text-amber-900">오늘의 AI 팁</h1>
       </header>
       <DailyAdviceCard standalone />
+      <AdviceQuestions />
     </main>
   );
 }

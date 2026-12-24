@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   Header,
@@ -11,11 +12,16 @@ import {
 import type {FastifyRequest} from "fastify";
 import {AuthGuard} from "../auth/auth.guard";
 import {AiAdviceService} from "./ai-advice.service";
+import {AdviceQuestionService} from "./advice-question.service";
+import type {AskAdviceQuestionRequest} from "@poo-diary/shared";
 
 @Controller("advice")
 @UseGuards(AuthGuard)
 export class AdviceController {
-  constructor(private readonly advice: AiAdviceService) {}
+  constructor(
+    private readonly advice: AiAdviceService,
+    private readonly questions: AdviceQuestionService,
+  ) {}
 
   @Get("today")
   @Header("Cache-Control", "no-store")
@@ -28,6 +34,28 @@ export class AdviceController {
   @Header("Cache-Control", "no-store")
   generate(@Req() request: FastifyRequest) {
     return this.advice.generateToday(this.userId(request));
+  }
+
+  @Get("questions/today")
+  @Header("Cache-Control", "no-store")
+  todayQuestions(@Req() request: FastifyRequest) {
+    return this.questions.today(this.userId(request));
+  }
+
+  @Post("questions")
+  @Header("Cache-Control", "no-store")
+  askQuestion(
+    @Req() request: FastifyRequest,
+    @Body() body?: AskAdviceQuestionRequest,
+  ) {
+    return this.questions.ask(this.userId(request), body?.question);
+  }
+
+  @Post("questions/today/reset")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  resetQuestions(@Req() request: FastifyRequest) {
+    return this.questions.reset(this.userId(request));
   }
 
   private userId(request: FastifyRequest) {
