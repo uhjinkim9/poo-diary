@@ -43,18 +43,8 @@ export function AdviceQuestions() {
     },
     onError: () => client.invalidateQueries({queryKey: questionKey}),
   });
-  const reset = useMutation({
-    mutationFn: async () => (await apiClient.post<AdviceQuestionsTodayResponse>(
-      "/advice/questions/today/reset",
-    )).data,
-    onSuccess: async (response) => {
-      ask.reset();
-      await client.cancelQueries({queryKey: questionKey});
-      client.setQueryData(questionKey, response);
-    },
-  });
   const data = today.data;
-  const busy = ask.isPending || reset.isPending;
+  const busy = ask.isPending;
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!busy && data?.remaining && question.trim()) ask.mutate({question: question.trim()});
@@ -67,23 +57,9 @@ export function AdviceQuestions() {
           AI에게 직접 물어보기
         </h2>
         {profile.isSuccess && data && (
-          <div className="flex items-center gap-2">
-            <span role="status" className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">
-              오늘 {data.remaining}/{data.dailyLimit}회 남음
-            </span>
-            {data.canReset && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm("오늘 질문과 답변을 삭제하고 질문권을 초기화할까요?")) reset.mutate();
-                }}
-                className="text-xs font-semibold text-red-700 underline disabled:opacity-50"
-              >
-                {reset.isPending ? "초기화 중…" : "테스트 초기화"}
-              </button>
-            )}
-          </div>
+          <span role="status" className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">
+            오늘 {data.remaining}/{data.dailyLimit}회 남음
+          </span>
         )}
       </div>
       <p className="mt-2 text-xs text-gray-600">최근 7일 기록과 목표를 바탕으로 답해 드려요.</p>
@@ -123,11 +99,9 @@ export function AdviceQuestions() {
               </button>
             </div>
           </form>
-          {(ask.isError || reset.isError) && (
+          {ask.isError && (
             <p role="alert" className="mt-2 text-xs text-red-700">
-              {reset.isError
-                ? extractApiErrorMessage(reset.error, "질문권을 초기화하지 못했어요.")
-                : extractApiErrorMessage(ask.error, "답변을 받지 못했어요. 다시 시도해 주세요.")}
+              {extractApiErrorMessage(ask.error, "답변을 받지 못했어요. 다시 시도해 주세요.")}
             </p>
           )}
           {data.items.length > 0 && (

@@ -304,8 +304,9 @@ export class AiAdviceService implements OnModuleInit {
         request,
       );
     };
+    let model = this.model;
+    let failure = "request failed before response";
     try {
-      let model = this.model;
       let response = await call(model, questionDate);
       if (this.fallbackModel && [404, 503].includes(response.status)) {
         await response.body?.cancel();
@@ -317,13 +318,20 @@ export class AiAdviceService implements OnModuleInit {
         throw new ServiceUnavailableException(AI_BUSY);
       }
       if (!response.ok) {
+        failure = `HTTP ${response.status}`;
         await response.body?.cancel();
         throw new Error("Gemini rejected the question");
       }
+      failure = "invalid response JSON";
       const payload = await response.json();
       const candidate = payload?.candidates?.[0];
+      failure =
+        candidate?.finishReason === "MAX_TOKENS" ? "response reached token limit"
+          : candidate?.finishReason === "SAFETY" ? "response blocked by safety filter"
+          : "no complete candidate";
       if (candidate?.finishReason !== "STOP")
         throw new Error("Incomplete answer");
+      failure = "invalid structured answer";
       const text = candidate.content.parts
         .filter((part: {thought?: boolean}) => !part.thought)
         .map((part: {text?: string}) => part.text ?? "")
@@ -343,6 +351,8 @@ export class AiAdviceService implements OnModuleInit {
       return {answer, model};
     } catch (error) {
       if (error instanceof ServiceUnavailableException) throw error;
+      if (signal.aborted) failure = "request timed out";
+      this.logger.warn(`Advice question Gemini failed for ${JSON.stringify(model)}: ${failure}.`);
       throw new BadGatewayException(
         "AI 답변을 만들지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
