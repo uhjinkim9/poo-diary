@@ -4,6 +4,7 @@ import {DataSource, type EntityManager} from "typeorm";
 
 const pacificDay = new Intl.DateTimeFormat("en-CA", {timeZone: "America/Los_Angeles"});
 export const AI_BUSY = "AI 요청이 잠시 몰렸어요. 1분 뒤 다시 질문해 주세요.";
+export const AI_CONGESTED = "AI 서버가 잠시 혼잡해요. 잠시 후 다시 질문해 주세요.";
 export const AI_GLOBAL_LIMIT = "오늘 전체 AI 질문 한도가 마감됐어요. 내일 다시 이용해 주세요.";
 
 export function positiveLimit(config: ConfigService, key: string, fallback: number) {

@@ -20,8 +20,10 @@ import {
   SYSTEM_PROMPT,
 } from "./advice-prompts";
 import type {QuestionContext} from "./advice-question-context";
-import {AdviceQuota, AI_BUSY} from "./advice-quota";
+import {AdviceQuota, AI_BUSY, AI_CONGESTED} from "./advice-quota";
 import {DailyAdviceEntity} from "./daily-advice.entity";
+
+const QUESTION_MAX_503_RETRIES = 2;
 
 function retryDelay(retryAfter: string | null): number {
   if (!retryAfter?.trim()) return 1_500;
@@ -281,7 +283,7 @@ export class AiAdviceService implements OnModuleInit {
         weightKg, skeletalMuscleKg, bodyFatKg,
       })),
     };
-    const signal = AbortSignal.timeout(20_000);
+    const signal = AbortSignal.timeout(25_000);
     const request = {
       method: "POST",
       redirect: "error" as const,
@@ -306,7 +308,7 @@ export class AiAdviceService implements OnModuleInit {
             properties: {answer: {type: "string"}},
             required: ["answer"],
           },
-          maxOutputTokens: 450,
+          maxOutputTokens: 1024,
         },
       }),
     };
@@ -321,14 +323,35 @@ export class AiAdviceService implements OnModuleInit {
     let failure = "request failed before response";
     try {
       let response = await call(model, questionDate);
+      // 503은 잠시 뒤 같은 모델로 재시도한다. 첫 호출에서 이미 questions/day를 예약했으므로
+      // 재시도에는 questionDate를 넘기지 않아 일일 질문 한도가 중복 차감되지 않게 한다.
+      for (
+        let attempt = 0;
+        response.status === 503 && attempt < QUESTION_MAX_503_RETRIES;
+        attempt += 1
+      ) {
+        const waitMs = retryDelay(response.headers.get("retry-after"));
+        await response.body?.cancel();
+        failure = "HTTP 503";
+        await delay(waitMs, undefined, {signal});
+        response = await call(model);
+      }
       if (this.fallbackModel && [404, 503].includes(response.status)) {
         await response.body?.cancel();
+        failure = `fallback after HTTP ${response.status}`;
         model = this.fallbackModel;
         response = await call(model);
       }
       if (response.status === 429) {
         await response.body?.cancel();
         throw new ServiceUnavailableException(AI_BUSY);
+      }
+      if (response.status === 503) {
+        await response.body?.cancel();
+        this.logger.warn(
+          `Advice question Gemini failed for ${JSON.stringify(model)}: HTTP 503 after retries.`,
+        );
+        throw new ServiceUnavailableException(AI_CONGESTED);
       }
       if (!response.ok) {
         failure = `HTTP ${response.status}`;

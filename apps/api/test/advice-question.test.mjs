@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import {createRequire} from "node:module";
 import test from "node:test";
 import {AdviceQuestionService} from "../dist-test/advice/advice/advice-question.service.js";
-import {AdviceQuota, AI_BUSY, AI_GLOBAL_LIMIT} from "../dist-test/advice/advice/advice-quota.js";
+import {AdviceQuota, AI_BUSY, AI_CONGESTED, AI_GLOBAL_LIMIT} from "../dist-test/advice/advice/advice-quota.js";
 import {AiAdviceService} from "../dist-test/advice/advice/ai-advice.service.js";
 import {adviceWindow} from "../dist-test/advice/advice/advice-context.js";
+
+const require = createRequire(import.meta.url);
+const timers = require("node:timers/promises");
 
 const user = "account-never-sent";
 const successfulAnswer = () => Response.json({
@@ -19,6 +23,7 @@ function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0} = {}) {
     id: String(i), userId: user, questionDate: date, question: "질문", answer: "답변", createdAt: new Date(),
   }));
   let reserved = globalUsed;
+  let questionReservations = 0;
   let minuteAttempts = 0;
   const leases = new Map();
   const cooledDownAccounts = new Set(cooldown ? [user] : []);
@@ -56,7 +61,11 @@ function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0} = {}) {
       return [];
     }
     if (sql.includes('INSERT INTO "advice_quota"')) {
-      if (params[0] === "questions/day") return reserved >= params[2] ? [] : [{used: ++reserved}];
+      if (params[0] === "questions/day") {
+        if (reserved >= params[2]) return [];
+        questionReservations += 1;
+        return [{used: ++reserved}];
+      }
       assert.equal(params[0], "gemini/day");
       return [{used: 1}];
     }
@@ -83,7 +92,12 @@ function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0} = {}) {
     ...env,
   })[key]};
   const ai = new AiAdviceService(config, source, new AdviceQuota(source, config));
-  return {service: new AdviceQuestionService(source, config, ai), rows, date};
+  return {
+    service: new AdviceQuestionService(source, config, ai),
+    rows,
+    date,
+    stats: () => ({reserved, questionReservations}),
+  };
 }
 
 test("enforces the five-question daily limit, cooldown, and trimmed input validation", async (t) => {
@@ -131,7 +145,7 @@ test("sends the actual question and only the permitted aggregates, then saves th
       summary: {bowel: 11, loose: 2, hard: 0, pain: 1, meals: 15, workouts: 3, workedOutToday: true},
       measurements: [{skeletalMuscleKg: 29.4}, {skeletalMuscleKg: 29.1}],
     });
-    assert.equal(payload.generationConfig.maxOutputTokens, 450);
+    assert.equal(payload.generationConfig.maxOutputTokens, 1024);
     for (const forbidden of [user, "userId", "email", "displayName"]) {
       assert.ok(!request.body.includes(forbidden), forbidden);
     }
@@ -152,6 +166,77 @@ test("a missing Gemini key returns 503 without debiting a question", async (t) =
   await assert.rejects(service.ask(user, "오늘은 어떻게 움직일까요?"), {status: 503});
   assert.equal(fetch.mock.callCount(), 0);
   assert.equal((await service.today(user)).remaining, 5);
+});
+
+test("503 waits per Retry-After and retries the same model without double-debiting the question limit", async (t) => {
+  const waits = t.mock.method(timers, "setTimeout", async () => {});
+  const {service, stats} = fixture();
+  const replies = [
+    new Response(null, {status: 503, headers: {"Retry-After": "1"}}),
+    new Response(null, {status: 503}),
+    successfulAnswer(),
+  ];
+  const fetch = t.mock.method(globalThis, "fetch", async () => replies.shift());
+  const result = await service.ask(user, "오늘 운동 강도는?");
+  assert.equal(result.used, 1);
+  assert.equal(result.remaining, 4);
+  assert.equal(result.item.answer, "운동 뒤 몸이 무거우면 잠깐 쉬어 보세요.");
+  assert.equal(fetch.mock.callCount(), 3);
+  assert.deepEqual(
+    fetch.mock.calls.map(({arguments: args}) => new URL(args[0]).pathname),
+    Array(3).fill("/v1beta/models/fake-model:generateContent"),
+  );
+  assert.deepEqual(waits.mock.calls.map(({arguments: args}) => args[0]), [1000, 1500]);
+  assert.equal(stats().questionReservations, 1);
+});
+
+test("503 after two retries without a fallback returns 503 instead of 502 and saves no question", async (t) => {
+  const waits = t.mock.method(timers, "setTimeout", async () => {});
+  const {service, rows, stats} = fixture();
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, {status: 503}));
+  await assert.rejects(service.ask(user, "운동?"), {status: 503, message: AI_CONGESTED});
+  assert.equal(fetch.mock.callCount(), 3);
+  assert.deepEqual(waits.mock.calls.map(({arguments: args}) => args[0]), [1500, 1500]);
+  assert.equal(stats().questionReservations, 1);
+  assert.equal(rows.length, 0);
+  assert.equal((await service.today(user)).remaining, 5);
+});
+
+test("503 after retries tries the configured fallback, and a 503 there is still returned as 503", async (t) => {
+  const waits = t.mock.method(timers, "setTimeout", async () => {});
+  const {service, stats} = fixture({GEMINI_FALLBACK_MODEL: "fake-fallback"});
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, {status: 503}));
+  await assert.rejects(service.ask(user, "운동?"), {status: 503, message: AI_CONGESTED});
+  assert.deepEqual(
+    fetch.mock.calls.map(({arguments: args}) => new URL(args[0]).pathname),
+    [
+      "/v1beta/models/fake-model:generateContent",
+      "/v1beta/models/fake-model:generateContent",
+      "/v1beta/models/fake-model:generateContent",
+      "/v1beta/models/fake-fallback:generateContent",
+    ],
+  );
+  assert.deepEqual(waits.mock.calls.map(({arguments: args}) => args[0]), [1500, 1500]);
+  assert.equal(stats().questionReservations, 1);
+});
+
+test("404 on the primary model uses the configured fallback immediately and succeeds", async (t) => {
+  const waits = t.mock.method(timers, "setTimeout", async () => {});
+  const {service, rows} = fixture({GEMINI_FALLBACK_MODEL: "fake-fallback"});
+  const replies = [new Response(null, {status: 404}), successfulAnswer()];
+  const fetch = t.mock.method(globalThis, "fetch", async () => replies.shift());
+  const result = await service.ask(user, "운동?");
+  assert.equal(result.remaining, 4);
+  assert.equal(result.item.answer, "운동 뒤 몸이 무거우면 잠깐 쉬어 보세요.");
+  assert.equal(rows[0].model, "fake-fallback");
+  assert.deepEqual(
+    fetch.mock.calls.map(({arguments: args}) => new URL(args[0]).pathname),
+    [
+      "/v1beta/models/fake-model:generateContent",
+      "/v1beta/models/fake-fallback:generateContent",
+    ],
+  );
+  assert.equal(waits.mock.callCount(), 0);
 });
 
 test("reset checks all authorization modes and removes only this account's current date", async () => {
