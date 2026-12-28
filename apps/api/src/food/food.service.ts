@@ -1,6 +1,6 @@
 import {Injectable, NotFoundException} from "@nestjs/common";
 import {InjectRepository} from "@nestjs/typeorm";
-import {IsNull, Repository} from "typeorm";
+import {Repository} from "typeorm";
 import {randomUUID} from "crypto";
 import type {RecordDateRange} from "@poo-diary/shared";
 import type {AuthPrincipal} from "../auth/auth.types";
@@ -19,14 +19,10 @@ export class FoodService {
   ) {}
   private static readonly LEGACY_TAG_MENU = "기존 식단 태그";
   private where(p: AuthPrincipal) {
-    return p.kind === "mercury"
-      ? {mercuryUserId: p.mercuryUserId}
-      : {userId: p.legacyDeviceUserId, mercuryUserId: IsNull()};
+    return {mercuryUserId: p.mercuryUserId};
   }
   private owner(p: AuthPrincipal) {
-    return p.kind === "mercury"
-      ? {userId: null, mercuryUserId: p.mercuryUserId}
-      : {userId: p.legacyDeviceUserId, mercuryUserId: null};
+    return {userId: null, mercuryUserId: p.mercuryUserId};
   }
   private menusFrom(value: string) {
     return [

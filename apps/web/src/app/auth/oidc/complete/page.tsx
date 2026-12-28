@@ -4,7 +4,7 @@ import { apiClient } from "@/lib/apiClient";
 import { useEffect, useState } from "react";
 
 interface CurrentUser {
-  mode: "mercury" | "legacy";
+  mode: "mercury";
   name?: string | null;
 }
 
@@ -30,7 +30,6 @@ export default function OidcCompletePage() {
         const { data: user } = await apiClient.post<CurrentUser>("/auth/refresh");
         if (!active || user.mode !== "mercury") throw new Error("invalid session");
         if (user.name) localStorage.setItem("poo-user-name", user.name);
-        localStorage.removeItem("poo-mercury-link-remind-after");
         const returnUrl = safeReturnUrl(
           new URLSearchParams(window.location.search).get("returnUrl"),
         );

@@ -11,7 +11,7 @@ export function UserSetup() {
     async function checkFirstVisit() {
       try {
         const {data} = await apiClient.get<{
-          mode: "mercury" | "legacy" | "none";
+          mode: "mercury" | "none";
         }>("/auth/status");
         if (active && data.mode !== "mercury") setOpen(true);
       } catch {
@@ -25,7 +25,7 @@ export function UserSetup() {
   }, []);
 
   function startWithMercury() {
-    window.location.assign("/api/auth/oidc/login?fresh=1&returnTo=/");
+    window.location.assign("/api/auth/oidc/login?returnTo=/");
   }
 
   if (!open) return null;

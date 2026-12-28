@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import {InjectRepository} from "@nestjs/typeorm";
-import {FindOptionsWhere, IsNull, Repository} from "typeorm";
+import {FindOptionsWhere, Repository} from "typeorm";
 import type {
   DailyBowelStatus,
   FoodCorrelation,
@@ -14,6 +14,7 @@ import type {
 } from "@poo-diary/shared";
 import type {AuthPrincipal} from "../auth/auth.types";
 import {MercuryUserEntity} from "../auth/auth.entities";
+import {daysBetween, koreaDate} from "../common/korea-date";
 import {recordedAtRange} from "../common/record-date-range";
 import {CreateDiaryDto} from "./dto/create-diary.dto";
 import {UpdateDiaryDto} from "./dto/update-diary.dto";
@@ -35,29 +36,13 @@ export class DiaryService {
   private ownerWhere(
     principal: AuthPrincipal,
   ): FindOptionsWhere<DiaryEntryEntity> {
-    return principal.kind === "mercury"
-      ? {mercuryUserId: principal.mercuryUserId}
-      : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
+    return {mercuryUserId: principal.mercuryUserId};
   }
 
   private dailyStatusOwnerWhere(
     principal: AuthPrincipal,
   ): FindOptionsWhere<DailyBowelStatusEntity> {
-    return principal.kind === "mercury"
-      ? {mercuryUserId: principal.mercuryUserId}
-      : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
-  }
-
-  private dateInKorea(value: Date): string {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Seoul",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(value);
-    const get = (type: string) =>
-      parts.find((part) => part.type === type)?.value;
-    return `${get("year")}-${get("month")}-${get("day")}`;
+    return {mercuryUserId: principal.mercuryUserId};
   }
 
   private assertStatusDate(date: string): void {
@@ -79,18 +64,14 @@ export class DiaryService {
     recordedAt: Date,
   ): Promise<number | null> {
     if (
-      principal.kind === "mercury" &&
       !(await this.repo.manager.existsBy(MercuryUserEntity, {
         id: principal.mercuryUserId,
         cycleEnabled: true,
       }))
     )
       return null;
-    const recordDate = this.dateInKorea(recordedAt);
-    const owner =
-      principal.kind === "mercury"
-        ? {mercuryUserId: principal.mercuryUserId}
-        : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
+    const recordDate = koreaDate(recordedAt);
+    const owner = {mercuryUserId: principal.mercuryUserId};
     const cycle = await this.cycleRepo
       .createQueryBuilder("cycle")
       .where(owner)
@@ -99,9 +80,7 @@ export class DiaryService {
       .orderBy('cycle."startedAt"', "DESC")
       .getOne();
     if (!cycle) return null;
-    const start = Date.parse(`${cycle.startedAt}T00:00:00Z`);
-    const date = Date.parse(`${recordDate}T00:00:00Z`);
-    return Math.min(7, Math.floor((date - start) / 86_400_000) + 1);
+    return Math.min(7, daysBetween(cycle.startedAt, recordDate) + 1);
   }
 
   findAll(
@@ -132,9 +111,8 @@ export class DiaryService {
   ): Promise<DiaryEntryEntity> {
     const recordedAt = dto.recordedAt ? new Date(dto.recordedAt) : new Date();
     const entry = this.repo.create({
-      userId: principal.kind === "legacy" ? principal.legacyDeviceUserId : null,
-      mercuryUserId:
-        principal.kind === "mercury" ? principal.mercuryUserId : null,
+      userId: null,
+      mercuryUserId: principal.mercuryUserId,
       bristolType: dto.bristolType,
       color: dto.color,
       hasPain: dto.hasPain,
@@ -157,7 +135,7 @@ export class DiaryService {
       recordedAt,
     });
     const saved = await this.repo.save(entry);
-    await this.clearNoBowelMovement(principal, this.dateInKorea(recordedAt));
+    await this.clearNoBowelMovement(principal, koreaDate(recordedAt));
     return saved;
   }
 
@@ -174,10 +152,7 @@ export class DiaryService {
         : existing.recordedAt,
     });
     const saved = await this.repo.save(merged);
-    await this.clearNoBowelMovement(
-      principal,
-      this.dateInKorea(saved.recordedAt),
-    );
+    await this.clearNoBowelMovement(principal, koreaDate(saved.recordedAt));
     return saved;
   }
 
@@ -208,7 +183,7 @@ export class DiaryService {
     }
 
     const entries = await this.repo.find({where: this.ownerWhere(principal)});
-    if (entries.some((entry) => this.dateInKorea(entry.recordedAt) === date)) {
+    if (entries.some((entry) => koreaDate(entry.recordedAt) === date)) {
       throw new ConflictException(
         "이 날짜에는 이미 배변 기록이 있어 ‘배변 없음’으로 표시할 수 없습니다.",
       );
@@ -222,10 +197,8 @@ export class DiaryService {
     const saved = await this.dailyStatusRepo.save(
       existing ??
         this.dailyStatusRepo.create({
-          userId:
-            principal.kind === "legacy" ? principal.legacyDeviceUserId : null,
-          mercuryUserId:
-            principal.kind === "mercury" ? principal.mercuryUserId : null,
+          userId: null,
+          mercuryUserId: principal.mercuryUserId,
           statusDate: date,
           noBowelMovement: true,
         }),

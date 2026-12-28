@@ -11,8 +11,7 @@ import {
   Min,
 } from "class-validator";
 import {ApiProperty, ApiPropertyOptional} from "@nestjs/swagger";
-import type {BristolType, FoodTag, StoolColor} from "@poo-diary/shared";
-import {FOOD_TAGS} from "../../food/food-tags";
+import {FOOD_TAGS, type BristolType, type FoodTag, type StoolColor} from "@poo-diary/shared";
 
 export class CreateDiaryDto {
   @ApiProperty({description: "브리스톨 척도 (1~7)", minimum: 1, maximum: 7})

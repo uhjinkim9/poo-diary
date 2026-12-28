@@ -1,6 +1,6 @@
 import {BadRequestException, Injectable} from "@nestjs/common";
 import {InjectRepository} from "@nestjs/typeorm";
-import {FindOptionsWhere, In, IsNull, Repository} from "typeorm";
+import {FindOptionsWhere, In, Repository} from "typeorm";
 import type {AuthPrincipal} from "../auth/auth.types";
 import {SaveWorkoutDayDto} from "./dto/save-workout-day.dto";
 import type {BodyPart, RecordDateRange} from "@poo-diary/shared";
@@ -36,17 +36,12 @@ export class WorkoutService {
   ) {}
   /** 새 행 저장에 쓰는 실제 컬럼 값이다. */
   private ownerValues(principal: AuthPrincipal) {
-    return principal.kind === "mercury"
-      ? {userId: null, mercuryUserId: principal.mercuryUserId}
-      : {userId: principal.legacyDeviceUserId, mercuryUserId: null};
+    return {userId: null, mercuryUserId: principal.mercuryUserId};
   }
-  /** 기존 행 조회에만 NULL 비교 연산자를 사용한다. */
   private ownerWhere(
     principal: AuthPrincipal,
   ): FindOptionsWhere<WorkoutSessionEntity> {
-    return principal.kind === "mercury"
-      ? {mercuryUserId: principal.mercuryUserId}
-      : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
+    return {mercuryUserId: principal.mercuryUserId};
   }
   private validateDate(date: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
