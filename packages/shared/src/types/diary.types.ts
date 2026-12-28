@@ -198,9 +198,17 @@ export interface UpdateFoodGroupDto {
 /** 식품별 배변 상관관계 통계 */
 export interface FoodCorrelation {
   food: FoodTag;
-  count: number; // 해당 식품을 먹은 기록 수
+  count: number; // 해당 식품을 먹은 기록 수(배변 기록과 연결된 횟수)
   avgBristolType: number; // 평균 브리스톨 유형
   painRate: number; // 통증 발생률 (0~1)
+  /** 같은 기간 `foods`에서 해당 태그가 등장한 전체 횟수(배변과 연결될 수 있었던 식단 기록 수) */
+  exposureCount?: number;
+  /** 연결된 배변 중 이상 반응(통증 또는 묽은 변·단단한 변)이 있던 횟수 */
+  adverseCount?: number;
+  /** 연결된 배변 중 이상 반응 비율 (0~1) */
+  adverseRate?: number;
+  /** 표본 수와 섭취 대비 배변 연결 비율을 함께 반영한 정렬용 위험도 점수 */
+  riskScore?: number;
 }
 
 /** 주간 통계 */

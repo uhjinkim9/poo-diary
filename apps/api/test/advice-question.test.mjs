@@ -5,6 +5,7 @@ import {AdviceQuestionService} from "../dist-test/advice/advice/advice-question.
 import {AdviceQuota, AI_BUSY, AI_CONGESTED, AI_GLOBAL_LIMIT} from "../dist-test/advice/advice/advice-quota.js";
 import {AiAdviceService} from "../dist-test/advice/advice/ai-advice.service.js";
 import {adviceWindow} from "../dist-test/advice/advice/advice-context.js";
+import {collectQuestionContext} from "../dist-test/advice/advice/advice-question-context.js";
 import {QUESTION_SYSTEM_PROMPT} from "../dist-test/advice/advice/advice-prompts.js";
 
 const require = createRequire(import.meta.url);
@@ -18,8 +19,10 @@ const successfulAnswer = () => Response.json({
   }],
 });
 
-function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0} = {}) {
+function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0, cycleEnabled = true} = {}) {
   const date = adviceWindow(new Date(), 7).today;
+  const shiftDay = (offset) => new Date(Date.parse(date + "T00:00:00Z") + offset * 86_400_000).toISOString().slice(0, 10);
+  const hour = 3_600_000;
   const rows = Array.from({length: used}, (_, i) => ({
     id: String(i), userId: user, questionDate: date, question: "질문", answer: "답변", createdAt: new Date(),
   }));
@@ -81,12 +84,37 @@ function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0} = {}) {
       return [{bowel: 11, loose: 2, hard: 0, pain: 1, meals: 15, workouts: 3, workedOutToday: true}];
     }
     if (sql.includes('FROM "inbody_record"')) {
-      assert.equal(params[1].toISOString(), adviceWindow(params[2], 3).since.toISOString());
+      assert.equal(params[1].toISOString(), adviceWindow(params[2], 30).since.toISOString());
       return [{skeletalMuscleKg: 29.4}, {skeletalMuscleKg: 29.1}];
+    }
+    if (sql.includes('AS "mealKey"')) {
+      const now = params[2].getTime();
+      return [
+        {mealKey: "meal-1", recordedAt: new Date(now - 3 * hour), tags: ["spicy", "meat"]},
+        {mealKey: "meal-1", recordedAt: new Date(now - 3 * hour), tags: ["meat"]},
+        {mealKey: "meal-2", recordedAt: new Date(now - 5 * hour), tags: ["water", "rice"]},
+        {mealKey: "meal-3", recordedAt: new Date(now - 60 * hour), tags: ["rice", "eggs", "not-a-tag"]},
+        {mealKey: "meal-4", recordedAt: new Date(now - 90 * hour), tags: ["rice", "water"]},
+      ];
+    }
+    if (sql.includes('SELECT kind, "workoutDate"::text AS day')) {
+      return [
+        {kind: "climbing", day: shiftDay(-1)},
+        {kind: "climbing", day: shiftDay(-2)},
+        {kind: "strength", day: shiftDay(-2)},
+        {kind: "not-a-kind", day: shiftDay(-3)},
+      ];
+    }
+    if (sql.includes('FROM "menstrual_cycle"')) {
+      assert.equal(params[1], date);
+      return [
+        {startedAt: shiftDay(-28), endedAt: shiftDay(-24)},
+        {startedAt: shiftDay(-56), endedAt: shiftDay(-52)},
+      ];
     }
     throw new Error("Unexpected SQL");
   };
-  const manager = {query, getRepository: () => repo, findOne: async () => ({goalMode: "gain"})};
+  const manager = {query, getRepository: () => repo, findOne: async () => ({goalMode: "gain", cycleEnabled})};
   const source = {query, manager, getRepository: () => repo, transaction: (work) => work(manager)};
   const config = {get: (key) => ({
     NODE_ENV: "production", GEMINI_API_KEY: "fake-key", GEMINI_MODEL: "fake-model",
@@ -135,7 +163,7 @@ test("429, network errors, malformed responses and leaked identifiers do not deb
 });
 
 test("sends the actual question and only the permitted aggregates, then saves the model answer unchanged", async (t) => {
-  const {service} = fixture({}, {used: 3});
+  const {service, date} = fixture({}, {used: 3});
   const question = "다음 주 냉동치료 일정 때문에 오늘 클라이밍을 가도 될까요?";
   const fetch = t.mock.method(globalThis, "fetch", async (_, request) => {
     const payload = JSON.parse(request.body);
@@ -146,6 +174,12 @@ test("sends the actual question and only the permitted aggregates, then saves th
       goalMode: "gain",
       summary: {bowel: 11, loose: 2, hard: 0, pain: 1, meals: 15, workouts: 3, workedOutToday: true},
       measurements: [{skeletalMuscleKg: 29.4}, {skeletalMuscleKg: 29.1}],
+      meals: {
+        recentTags: {meat: 1, rice: 1, spicy: 1, water: 1},
+        topTags: {rice: 3, water: 2, meat: 1, eggs: 1, spicy: 1},
+      },
+      workouts: {days: 2, kinds: {climbing: 2, strength: 1}},
+      cycle: {phase: "월경 전후 추정", expectedStart: date},
     });
     assert.equal(payload.generationConfig.maxOutputTokens, 1024);
     for (const forbidden of [user, "userId", "email", "displayName"]) {
@@ -168,6 +202,44 @@ test("question prompt avoids generic medical disclaimers for everyday food quest
   assert.match(QUESTION_SYSTEM_PROMPT, /위장에 부담을 줄이는 현실적인 식단·섭취 팁으로 바로 답한다/);
   assert.match(QUESTION_SYSTEM_PROMPT, /시술·치료 일정이나 의료적 처치가 필요한 증상을 직접 물어본 경우에만/);
   assert.doesNotMatch(QUESTION_SYSTEM_PROMPT, /치료나 증상에 대한 개인별 판단이 필요한 경우/);
+});
+
+test("question prompt uses the 30-day inBody window and explains the meal, workout and cycle context", () => {
+  assert.match(QUESTION_SYSTEM_PROMPT, /최근 30일 안에 측정한 최신 2건의 인바디/);
+  assert.doesNotMatch(QUESTION_SYSTEM_PROMPT, /최근 3일 인바디/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /meals\.recentTags는 최근 2일 안에 먹은 식단 태그/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /meals\.topTags는 최근 7일 동안 자주 먹은 식단 태그/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /workouts\.kinds는 최근 7일 동안 한 운동 종목별 횟수/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /cycle\.phase는 현재 월경 주기 단계/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /질문에 실제로 맞닿을 때만/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /해당 맥락이 비어 있으면 그 영역은 언급하지 않는다/);
+});
+
+test("omits cycle context and skips the cycle query when the cycle preference is off", async (t) => {
+  const {service} = fixture({}, {cycleEnabled: false});
+  const fetch = t.mock.method(globalThis, "fetch", async (_, request) => {
+    const [contextPart] = JSON.parse(request.body).contents[0].parts.slice(1);
+    const context = JSON.parse(contextPart.text.split("\n")[1]);
+    assert.equal("cycle" in context, false);
+    assert.deepEqual(context.workouts, {days: 2, kinds: {climbing: 2, strength: 1}});
+    return successfulAnswer();
+  });
+  const result = await service.ask(user, "오늘 뭐 먹지?");
+  assert.equal(result.item.answer, "운동 뒤 몸이 무거우면 잠깐 쉬어 보세요.");
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("drops identifiers and unknown tags from the question context", async (t) => {
+  const {service} = fixture();
+  const fetch = t.mock.method(globalThis, "fetch", async (_, request) => {
+    const body = request.body;
+    for (const forbidden of [user, "userId", "email", "displayName", "not-a-tag", "not-a-kind", "meal-1"]) {
+      assert.ok(!body.includes(forbidden), forbidden);
+    }
+    return successfulAnswer();
+  });
+  await service.ask(user, "요즘 자주 먹는 게 뭐야?");
+  assert.equal(fetch.mock.callCount(), 1);
 });
 
 test("a missing Gemini key returns 503 without debiting a question", async (t) => {
@@ -292,4 +364,55 @@ test("concurrent requests share the account gate and the project minute budget",
   await assert.rejects(service.ask("other", "운동?"), {status: 503, message: AI_BUSY});
   assert.equal(fetch.mock.callCount(), 1);
   assert.equal(rows.length, 1);
+});
+
+test("question context keeps only the top tags for the week and the last two days", async () => {
+  const now = new Date("2026-12-29T03:00:00Z");
+  const window = adviceWindow(now, 7);
+  const manager = {
+    query: async (sql) => {
+      if (sql.includes('AS "mealKey"')) {
+        return [
+          {mealKey: "a", recordedAt: new Date(now.getTime() - 3_600_000), tags: ["meat", "eggs", "fish", "dairy", "vegetables", "fruits", "rice", "bread", "noodles", "legumes"]},
+          {mealKey: "a", recordedAt: new Date(now.getTime() - 3_600_000), tags: ["meat"]},
+          {mealKey: "b", recordedAt: new Date(now.getTime() - 70 * 3_600_000), tags: ["legumes", "noodles"]},
+        ];
+      }
+      if (sql.includes('SELECT kind, "workoutDate"::text AS day')) return [];
+      throw new Error("Unexpected SQL");
+    },
+  };
+  const context = await collectQuestionContext(manager, user, {goalMode: "gain", cycleEnabled: false}, window);
+  assert.equal("cycle" in context, false);
+  assert.deepEqual(context.workouts, {days: 0, kinds: {}});
+  assert.deepEqual(context.meals.topTags, {legumes: 2, noodles: 2, meat: 1, eggs: 1, fish: 1, dairy: 1});
+  assert.deepEqual(context.meals.recentTags, {meat: 1, eggs: 1, fish: 1, dairy: 1, vegetables: 1, fruits: 1, rice: 1, bread: 1});
+});
+
+test("question context reports the current cycle phase and its estimate", async () => {
+  const now = new Date("2026-12-29T03:00:00Z");
+  const window = adviceWindow(now, 7);
+  const managerFor = (cycles) => ({
+    query: async (sql) => {
+      if (sql.includes('AS "mealKey"')) return [];
+      if (sql.includes('SELECT kind, "workoutDate"::text AS day')) return [];
+      if (sql.includes('FROM "menstrual_cycle"')) return cycles;
+      throw new Error("Unexpected SQL");
+    },
+  });
+  const profile = {goalMode: "maintain", cycleEnabled: true};
+  const current = await collectQuestionContext(managerFor([{startedAt: "2026-12-27", endedAt: null}]), user, profile, window);
+  assert.deepEqual(current.cycle, {phase: "월경 중", expectedStart: null});
+  const before = await collectQuestionContext(managerFor([
+    {startedAt: "2026-12-01", endedAt: "2026-12-05"},
+    {startedAt: "2026-11-03", endedAt: "2026-11-07"},
+  ]), user, profile, window);
+  assert.deepEqual(before.cycle, {phase: "월경 전후 추정", expectedStart: "2026-12-29"});
+  const after = await collectQuestionContext(managerFor([
+    {startedAt: "2026-12-10", endedAt: "2026-12-14"},
+    {startedAt: "2026-11-12", endedAt: "2026-11-16"},
+  ]), user, profile, window);
+  assert.deepEqual(after.cycle, {phase: "월경 종료 후", expectedStart: "2027-01-07"});
+  const empty = await collectQuestionContext(managerFor([]), user, profile, window);
+  assert.equal("cycle" in empty, false);
 });

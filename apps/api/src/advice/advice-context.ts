@@ -22,10 +22,15 @@ type AdviceWindow = ReturnType<typeof adviceWindow>;
 const daysBetween = (from: string, to: string) =>
   (Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / DAY;
 
+export interface CycleContext {
+  phase: "월경 중" | "월경 전후 추정" | "월경 종료 후";
+  expectedStart: string | null;
+}
+
 function cycleContext(
   cycles: {startedAt: string; endedAt: string | null}[],
   today: string,
-) {
+): CycleContext | undefined {
   const [latest] = cycles;
   if (!latest) return undefined;
   const intervals = cycles
@@ -51,6 +56,27 @@ function cycleContext(
         ? "월경 전후 추정"
         : "월경 종료 후";
   return {phase, expectedStart};
+}
+
+/**
+ * 최근 월경 기록에서 현재 주기 단계와 다음 시작일 추정치를 구한다.
+ * 일일 팁(`collectAdviceContext`)과 AI 질문 맥락(`collectQuestionContext`)이 같은 기준을 쓴다.
+ */
+export async function collectCycleContext(
+  manager: EntityManager,
+  userId: string,
+  today: string,
+): Promise<CycleContext | undefined> {
+  const cycles = await manager.query<
+    {startedAt: string; endedAt: string | null}[]
+  >(
+    `
+        SELECT "startedAt"::text, "endedAt"::text FROM "menstrual_cycle"
+        WHERE "mercuryUserId" = $1 AND "startedAt" <= $2 ORDER BY "startedAt" DESC LIMIT 7
+      `,
+    [userId, today],
+  );
+  return cycleContext(cycles, today);
 }
 
 function streak(days: string[]) {
@@ -203,16 +229,7 @@ export async function collectAdviceContext(
         }
       : undefined;
   const cycle = profile.cycleEnabled
-    ? cycleContext(
-        await manager.query<{startedAt: string; endedAt: string | null}[]>(
-          `
-        SELECT "startedAt"::text, "endedAt"::text FROM "menstrual_cycle"
-        WHERE "mercuryUserId" = $1 AND "startedAt" <= $2 ORDER BY "startedAt" DESC LIMIT 7
-      `,
-          [userId, window.today],
-        ),
-        window.today,
-      )
+    ? await collectCycleContext(manager, userId, window.today)
     : undefined;
 
   return {

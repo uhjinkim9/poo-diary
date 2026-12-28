@@ -969,7 +969,9 @@ function FoodImpactSection({
       <p className="-mt-1 mb-3 px-1 text-[11px] leading-relaxed text-gray-400">
         배변 {FOOD_EFFECT_WINDOW.minHours}시간 전부터{" "}
         {FOOD_EFFECT_WINDOW.maxHours}시간 전까지 기록한 식단을 연결해요. 배변
-        직전 식사는 제외하며, 이는 개인 기록의 경향 분석입니다.
+        직전 식사는 제외하고, 통증이나 묽은 변·단단한 변이 있었던 배변 비율과 같은
+        기간 태그를 먹은 횟수 대비 배변과 연결된 비율로 위험도를 계산해 2회 이상
+        기록된 태그부터 보여 줘요. 이는 개인 기록의 경향 분석입니다.
       </p>
       {entries.length === 0 ? (
         <div className="card p-6 text-center">
@@ -1033,6 +1035,24 @@ function FoodImpactSection({
                     </span>
                   )}
                 </div>
+                {item.adverseCount !== undefined && (
+                  <div className="mt-1 flex flex-wrap justify-between gap-x-2 text-[10px] text-gray-400">
+                    <span
+                      className={
+                        item.adverseCount > 0 ? "text-amber-600" : undefined
+                      }
+                    >
+                      이상 반응 {Math.round((item.adverseRate ?? 0) * 100)}% (
+                      {item.adverseCount}/{item.count})
+                    </span>
+                    {item.exposureCount !== undefined &&
+                      item.exposureCount > 0 && (
+                        <span>
+                          식단 {item.exposureCount}회 중 배변 연결 {item.count}회
+                        </span>
+                      )}
+                  </div>
+                )}
               </li>
             );
           })}
