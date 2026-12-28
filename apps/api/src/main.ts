@@ -9,6 +9,7 @@ import fastifyHelmet from "@fastify/helmet";
 import fastifyRateLimit from "@fastify/rate-limit";
 import { AppModule } from "./app.module";
 import {
+  bodyLimitForRoute,
   GLOBAL_RATE_LIMIT,
   isRateLimitExcludedPath,
   strictRateLimitForRoute,
@@ -29,6 +30,10 @@ async function bootstrap() {
     );
     if (limit) {
       routeOptions.config = { ...routeOptions.config, rateLimit: limit };
+    }
+    const bodyLimit = bodyLimitForRoute(routeOptions.method, routeOptions.url);
+    if (bodyLimit) {
+      routeOptions.bodyLimit = bodyLimit;
     }
   });
 

@@ -55,6 +55,36 @@ const STRICT_RATE_LIMIT_RULES: StrictRateLimitRule[] = [
     max: 10,
     timeWindow: "1 minute",
   },
+  {
+    methods: ["POST"],
+    path: /^\/export\/import$/,
+    max: 5,
+    timeWindow: "1 minute",
+  },
+];
+
+/**
+ * 기록 가져오기 요청 본문의 최대 크기(12MB).
+ * 화면에서 고르는 JSON 파일 상한(10MB)보다 여유를 두어 재직렬화로 조금 커져도 받는다.
+ */
+export const EXPORT_IMPORT_BODY_LIMIT_BYTES = 12 * 1024 * 1024;
+
+interface RouteBodyLimitRule {
+  methods: string[];
+  path: RegExp;
+  bodyLimit: number;
+}
+
+/**
+ * 다른 JSON 요청은 Fastify 기본 제한(1MB)을 그대로 두고,
+ * 기록 가져오기 라우트에만 큰 본문 한도를 따로 준다.
+ */
+const ROUTE_BODY_LIMIT_RULES: RouteBodyLimitRule[] = [
+  {
+    methods: ["POST"],
+    path: /^\/export\/import$/,
+    bodyLimit: EXPORT_IMPORT_BODY_LIMIT_BYTES,
+  },
 ];
 
 function normalizePath(url: string | undefined): string {
@@ -81,6 +111,25 @@ export function strictRateLimitForRoute(
   );
   if (!rule) return undefined;
   return {max: rule.max, timeWindow: rule.timeWindow};
+}
+
+/** 라우트에 별도 요청 본문 크기 제한이 있으면 그 값을 돌려준다. */
+export function bodyLimitForRoute(
+  method: string | string[] | undefined,
+  url: string | undefined,
+): number | undefined {
+  const methods = (Array.isArray(method) ? method : [method ?? ""]).map((value) =>
+    value.toUpperCase(),
+  );
+  const path = normalizePath(url);
+  const rule = ROUTE_BODY_LIMIT_RULES.find(
+    (candidate) =>
+      candidate.path.test(path) &&
+      candidate.methods.some((candidateMethod) =>
+        methods.includes(candidateMethod),
+      ),
+  );
+  return rule?.bodyLimit;
 }
 
 /** 헬스체크·메트릭 스크레이프·Swagger 문서는 요청 한도에서 뺀다. */

@@ -11,3 +11,4 @@ export * from "./goal-mode";
 export * from "./profile";
 export * from "./daily-advice";
 export * from "./report/goal-interpretation";
+export * from "./export-import";

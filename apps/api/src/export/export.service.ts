@@ -1,4 +1,5 @@
 import {Injectable, NotFoundException} from "@nestjs/common";
+import {EXPORT_FORMAT_VERSION} from "@poo-diary/shared";
 import {DataSource} from "typeorm";
 import {MercuryUserEntity} from "../auth/auth.entities";
 import {MenstrualCycleEntity} from "../cycle/menstrual-cycle.entity";
@@ -13,7 +14,7 @@ import {
   WorkoutSessionEntity,
 } from "../workout/workout.entities";
 
-export const EXPORT_FORMAT_VERSION = 1;
+export {EXPORT_FORMAT_VERSION};
 
 type InternalIds = {userId?: unknown; mercuryUserId?: unknown};
 
