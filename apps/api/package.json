@@ -8,13 +8,16 @@
     "start": "node dist/main",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "type-check": "tsc --noEmit",
-    "test:auth": "node --test test/auth-utils.test.mjs",
+    "test:auth": "tsc -p tsconfig.auth-test.json && node --test test/auth-utils.test.mjs",
+    "test:security": "tsc -p tsconfig.security-test.json && node --test test/security.test.mjs",
     "test:metrics": "tsc -p tsconfig.metrics-test.json && node --test test/api-metrics.test.mjs",
     "test:suggestions": "tsc -p tsconfig.suggestions-test.json && node --test test/suggestions.test.mjs",
     "test:advice": "tsc -p tsconfig.advice-test.json && node --test test/ai-advice.test.mjs test/advice-question.test.mjs",
     "test:record-range": "tsc -p tsconfig.record-range-test.json && node --test test/record-range.test.mjs"
   },
   "dependencies": {
+    "@fastify/helmet": "^11.1.1",
+    "@fastify/rate-limit": "^9.1.0",
     "@fastify/static": "^7.0.4",
     "@nestjs/common": "^10.0.0",
     "@nestjs/config": "^3.0.0",

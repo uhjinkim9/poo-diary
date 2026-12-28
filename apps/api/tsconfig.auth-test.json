@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.metrics-test.json",
+  "compilerOptions": {
+    "rootDir": "./src/auth",
+    "outDir": "./dist-test/auth"
+  },
+  "files": ["src/auth/auth.utils.ts"]
+}

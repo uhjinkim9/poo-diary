@@ -13,7 +13,11 @@ import {DataSource} from "typeorm";
 import type {DailyAdvice, TodayAdviceResponse} from "@poo-diary/shared";
 import {getDailyAdvicePeriod} from "@poo-diary/shared";
 import {MercuryUserEntity} from "../auth/auth.entities";
-import {adviceWindow, collectAdviceContext} from "./advice-context";
+import {
+  adviceWindow,
+  collectAdviceContext,
+  hasNewRecordsSince,
+} from "./advice-context";
 import {ADVICE_SCHEMA, parseAdvice} from "./advice-model";
 import {
   QUESTION_SYSTEM_PROMPT,
@@ -68,26 +72,30 @@ export class AiAdviceService implements OnModuleInit {
     const existing = await this.source
       .getRepository(DailyAdviceEntity)
       .findOneBy({userId, adviceDate});
-    const profile =
-      existing &&
-      (await this.source
+    if (!existing) return {available: !!this.apiKey, advice: null};
+    const [profile, stale] = await Promise.all([
+      this.source
         .getRepository(MercuryUserEntity)
-        .findOne({where: {id: userId}, select: {cycleEnabled: true}}));
+        .findOne({where: {id: userId}, select: {cycleEnabled: true}}),
+      hasNewRecordsSince(this.source.manager, userId, existing.createdAt),
+    ]);
     return {
       available: !!this.apiKey,
-      advice: existing
-        ? this.toDto(existing, profile?.cycleEnabled === true)
-        : null,
+      advice: this.toDto(existing, profile?.cycleEnabled === true, stale),
     };
   }
 
-  async generateToday(userId: string): Promise<TodayAdviceResponse> {
+  async generateToday(
+    userId: string,
+    options?: {refresh?: boolean},
+  ): Promise<TodayAdviceResponse> {
     const window = adviceWindow(new Date());
     const {adviceDate} = getDailyAdvicePeriod(window.now);
+    const refresh = options?.refresh === true;
     const key = `${adviceDate}:${userId}`;
     let pending = this.inFlight.get(key);
     if (!pending) {
-      pending = this.generate(userId, adviceDate, window).finally(() =>
+      pending = this.generate(userId, adviceDate, window, refresh).finally(() =>
         this.inFlight.delete(key),
       );
       this.inFlight.set(key, pending);
@@ -99,6 +107,7 @@ export class AiAdviceService implements OnModuleInit {
     userId: string,
     adviceDate: string,
     window: ReturnType<typeof adviceWindow>,
+    refresh = false,
   ) {
     const identity = {userId, adviceDate};
     const profile = await this.source.manager.findOne(MercuryUserEntity, {
@@ -109,7 +118,8 @@ export class AiAdviceService implements OnModuleInit {
     const existing = await this.source
       .getRepository(DailyAdviceEntity)
       .findOneBy(identity);
-    if (existing) return this.toDto(existing, profile.cycleEnabled);
+    if (existing && !refresh)
+      return this.toDto(existing, profile.cycleEnabled, false);
     if (!this.apiKey) {
       throw new ServiceUnavailableException(
         "Gemini API 키가 설정되지 않아 팁을 생성할 수 없어요.",
@@ -135,26 +145,43 @@ export class AiAdviceService implements OnModuleInit {
         generated.content.gutAndCycleNote.cycleNote = null;
       const repo = manager.getRepository(DailyAdviceEntity);
       // A concurrent request on another API replica may already have saved this date.
-      await repo
-        .createQueryBuilder()
-        .insert()
-        .values({
-          ...identity,
-          ...generated.content,
-          rawModel: generated.model,
-          recordBasis: {
-            bowelEntries: context.gut.recorded,
-            noBowelDays: context.gut.noBowelDays,
-            meals: context.meals.count,
-            taggedMeals: context.meals.taggedMeals,
-            workouts: context.workouts.sessions,
-            inBodyDate: context.inBodyMeasurements[0]?.measuredDate ?? null,
-          },
-        })
-        .orIgnore()
-        .execute();
+      const values = {
+        ...identity,
+        ...generated.content,
+        rawModel: generated.model,
+        recordBasis: {
+          bowelEntries: context.gut.recorded,
+          noBowelDays: context.gut.noBowelDays,
+          meals: context.meals.count,
+          taggedMeals: context.meals.taggedMeals,
+          workouts: context.workouts.sessions,
+          inBodyDate: context.inBodyMeasurements[0]?.measuredDate ?? null,
+        },
+      };
+      if (refresh) {
+        // 새 기록이 쌓여 다시 분석을 요청한 경우, 오늘의 팁을 새 내용으로 덮어쓴다.
+        const updated = await repo.update(identity, {
+          ...values,
+          createdAt: new Date(),
+        });
+        if (!updated.affected) {
+          await repo
+            .createQueryBuilder()
+            .insert()
+            .values(values)
+            .orIgnore()
+            .execute();
+        }
+      } else {
+        await repo
+          .createQueryBuilder()
+          .insert()
+          .values(values)
+          .orIgnore()
+          .execute();
+      }
       const saved = await repo.findOneByOrFail(identity);
-      return this.toDto(saved, current.cycleEnabled);
+      return this.toDto(saved, current.cycleEnabled, false);
     });
   }
 
@@ -398,12 +425,17 @@ export class AiAdviceService implements OnModuleInit {
     }
   }
 
-  private toDto(row: DailyAdviceEntity, cycleEnabled: boolean): DailyAdvice {
+  private toDto(
+    row: DailyAdviceEntity,
+    cycleEnabled: boolean,
+    stale = false,
+  ): DailyAdvice {
     return {
       id: row.id,
       adviceDate: row.adviceDate,
       createdAt: row.createdAt.toISOString(),
       recordBasis: row.recordBasis,
+      stale,
       summary: row.summary,
       nutritionAndMeals: row.nutritionAndMeals,
       workoutAndRest: row.workoutAndRest,

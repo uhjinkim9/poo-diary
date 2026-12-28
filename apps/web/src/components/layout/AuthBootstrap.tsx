@@ -1,9 +1,10 @@
 "use client";
 
 import {apiClient} from "@/lib/apiClient";
+import {AUTH_LOGOUT_EVENT} from "@/lib/authEvents";
 import {useEffect} from "react";
 
-export const AUTH_LOGOUT_EVENT = "poo-diary:logout";
+export {AUTH_LOGOUT_EVENT} from "@/lib/authEvents";
 const PRESENCE_INTERVAL_MS = 3 * 60 * 1000;
 
 /** Mercury 앱 세션이 만료됐어도 Keycloak SSO가 살아 있으면 조용히 복구한다. */

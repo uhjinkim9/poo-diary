@@ -91,6 +91,27 @@ function streak(days: string[]) {
   return count;
 }
 
+/**
+ * AI 팁을 만든 시각(`since`) 이후에 배변·식단·운동 기록이 추가되거나 수정됐는지 확인한다.
+ */
+export async function hasNewRecordsSince(
+  manager: EntityManager,
+  userId: string,
+  since: Date,
+): Promise<boolean> {
+  const rows = await manager.query<{hasNew: boolean}[]>(
+    `
+    SELECT (
+      EXISTS (SELECT 1 FROM "diary_entry" WHERE "mercuryUserId" = $1 AND "updatedAt" > $2)
+      OR EXISTS (SELECT 1 FROM "food_entry" WHERE "mercuryUserId" = $1 AND "updatedAt" > $2)
+      OR EXISTS (SELECT 1 FROM "workout_session" WHERE "mercuryUserId" = $1 AND "updatedAt" > $2)
+    ) AS "hasNew"
+  `,
+    [userId, since],
+  );
+  return rows[0]?.hasNew === true;
+}
+
 export async function collectAdviceContext(
   manager: EntityManager,
   userId: string,

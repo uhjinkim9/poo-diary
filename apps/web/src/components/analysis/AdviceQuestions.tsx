@@ -6,7 +6,7 @@ import type {
   AdviceQuestionsTodayResponse, AskAdviceQuestionRequest, AskAdviceQuestionResponse,
 } from "@poo-diary/shared";
 import {useProfile} from "@/hooks/useProfile";
-import {apiClient} from "@/lib/apiClient";
+import {API_AI_TIMEOUT_MS, apiClient} from "@/lib/apiClient";
 import {extractApiErrorMessage} from "@/lib/apiError";
 
 const questionKey = ["advice", "questions", "today"] as const;
@@ -32,7 +32,11 @@ export function AdviceQuestions() {
   });
   const ask = useMutation({
     mutationFn: async (body: AskAdviceQuestionRequest) =>
-      (await apiClient.post<AskAdviceQuestionResponse>("/advice/questions", body)).data,
+      (
+        await apiClient.post<AskAdviceQuestionResponse>("/advice/questions", body, {
+          timeout: API_AI_TIMEOUT_MS,
+        })
+      ).data,
     onSuccess: async ({item, ...counts}) => {
       setQuestion("");
       await client.cancelQueries({queryKey: questionKey});

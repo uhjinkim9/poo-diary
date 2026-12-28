@@ -31,6 +31,8 @@ export interface DailyAdvice extends DailyAdviceContent {
   adviceDate: string;
   createdAt: string;
   recordBasis?: DailyAdviceRecordBasis | null;
+  /** 팁을 만든 뒤 오늘 기록이 새로 추가·수정되었는지 여부. */
+  stale?: boolean;
 }
 
 export interface TodayAdviceResponse {

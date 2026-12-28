@@ -5,7 +5,7 @@ import type {DailyAdvice, TodayAdviceResponse} from "@poo-diary/shared";
 import {getDailyAdvicePeriod} from "@poo-diary/shared";
 import {useEffect, useState} from "react";
 import {useProfile} from "@/hooks/useProfile";
-import {apiClient} from "@/lib/apiClient";
+import {API_AI_TIMEOUT_MS, apiClient} from "@/lib/apiClient";
 import {extractApiErrorMessage} from "@/lib/apiError";
 import Link from "next/link";
 
@@ -131,9 +131,19 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
     refetchInterval: 5 * 60_000,
   });
   const generate = useMutation({
-    mutationFn: async (_requestedDate: string) =>
-      (await apiClient.post<TodayAdviceResponse>("/advice/today/generate"))
-        .data,
+    mutationFn: async ({
+      refresh = false,
+    }: {
+      date: string;
+      refresh?: boolean;
+    }) =>
+      (
+        await apiClient.post<TodayAdviceResponse>(
+          refresh ? "/advice/today/generate?refresh=1" : "/advice/today/generate",
+          undefined,
+          {timeout: API_AI_TIMEOUT_MS},
+        )
+      ).data,
     onMutate: () => client.cancelQueries({queryKey: adviceKey}),
     onSuccess: (response) => {
       if (response.advice) {
@@ -172,24 +182,57 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
   const advice =
     today.data?.advice?.adviceDate === adviceDate ? today.data.advice : null;
   if (advice) {
+    const refreshing = generate.isPending && generate.variables?.refresh;
     return (
-      <details
-        className="card mb-5 p-4"
-        open={
-          standalone || generate.data?.advice?.id === advice.id || undefined
-        }
-      >
-        <summary className="cursor-pointer text-sm font-black text-amber-900">
-          {standalone ? "오늘의 요약" : "오늘의 AI 팁"}
-          <span className="mt-2 block text-sm font-medium leading-relaxed text-amber-950">
-            {advice.summary}
-          </span>
-        </summary>
-        <AdviceDetails
-          advice={advice}
-          cycleEnabled={profile.data.cycleEnabled}
-        />
-      </details>
+      <>
+        {advice.stale && (
+          <section
+            className="card mb-3 flex flex-wrap items-center justify-between gap-2 border border-amber-200 bg-amber-50 p-3"
+            aria-label="새 기록 안내"
+          >
+            <p className="text-xs font-semibold leading-relaxed text-amber-900">
+              새 기록이 추가되어 다시 분석할 수 있어요
+            </p>
+            <button
+              type="button"
+              disabled={generate.isPending}
+              className="rounded-full bg-amber-800 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
+              onClick={() => generate.mutate({date: adviceDate, refresh: true})}
+            >
+              {refreshing ? "다시 분석 중…" : "다시 분석"}
+            </button>
+            {generate.isError &&
+              generate.variables?.date === adviceDate && (
+                <p
+                  role="alert"
+                  className="w-full text-xs text-red-700"
+                >
+                  {extractApiErrorMessage(
+                    generate.error,
+                    "잠시 후 다시 시도해 주세요.",
+                  )}
+                </p>
+              )}
+          </section>
+        )}
+        <details
+          className="card mb-5 p-4"
+          open={
+            standalone || generate.data?.advice?.id === advice.id || undefined
+          }
+        >
+          <summary className="cursor-pointer text-sm font-black text-amber-900">
+            {standalone ? "오늘의 요약" : "오늘의 AI 팁"}
+            <span className="mt-2 block text-sm font-medium leading-relaxed text-amber-950">
+              {advice.summary}
+            </span>
+          </summary>
+          <AdviceDetails
+            advice={advice}
+            cycleEnabled={profile.data.cycleEnabled}
+          />
+        </details>
+      </>
     );
   }
 
@@ -238,11 +281,11 @@ export function DailyAdviceCard({standalone = false}: {standalone?: boolean}) {
             type="button"
             disabled={generate.isPending}
             className="btn-primary mt-3 px-3 py-2 text-xs disabled:opacity-50"
-            onClick={() => generate.mutate(adviceDate)}
+            onClick={() => generate.mutate({date: adviceDate})}
           >
             {generate.isPending ? "생성 중…" : "AI 팁 생성"}
           </button>
-          {generate.isError && generate.variables === adviceDate && (
+          {generate.isError && generate.variables?.date === adviceDate && (
             <p
               role="alert"
               className="mt-2 text-xs text-red-700"

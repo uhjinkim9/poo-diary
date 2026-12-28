@@ -16,6 +16,7 @@ import {MetricsModule} from "./metrics/metrics.module";
 import {DormancyModule} from "./dormancy/dormancy.module";
 import {SuggestionsModule} from "./suggestions/suggestions.module";
 import {AuthModule} from "./auth/auth.module";
+import {ExportModule} from "./export/export.module";
 import {AddMercuryIdentity1725321600000} from "./migrations/1725321600000-add-mercury-identity";
 import {AddAccountAuditLogs1788624000000} from "./migrations/1788624000000-add-account-audit-logs";
 import {AddBowelExperienceAndDailyStatus1790208000000} from "./migrations/1790208000000-add-bowel-experience-and-daily-status";
@@ -110,6 +111,7 @@ import {AddAdviceQuestions1792108800000} from "./migrations/1792108800000-add-ad
     MetricsModule,
     DormancyModule,
     SuggestionsModule,
+    ExportModule,
   ],
   controllers: [AppController],
   providers: [AppService],

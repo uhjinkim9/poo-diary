@@ -222,3 +222,96 @@ test("same-account requests share Gemini work outside the write transaction and 
   assert.equal(saved.gutAndCycleNote.cycleNote, null);
   assert.equal(saved.recordBasis.inBodyDate, "2020-03-01");
 });
+
+test("today marks advice stale when new records exist after it was created", async () => {
+  const createdAt = new Date("2026-12-29T00:00:00.000Z");
+  const row = {
+    id: "one",
+    userId: "user",
+    adviceDate: "2026-12-29",
+    createdAt,
+    recordBasis: null,
+    summary: "요약",
+    nutritionAndMeals: advice.nutritionAndMeals,
+    workoutAndRest: advice.workoutAndRest,
+    gutAndCycleNote: advice.gutAndCycleNote,
+  };
+  let queryArgs;
+  const source = {
+    getRepository: () => ({
+      findOneBy: async () => row,
+      findOne: async () => ({cycleEnabled: true}),
+    }),
+    manager: {
+      query: async (sql, params) => {
+        queryArgs = {sql, params};
+        return [{hasNew: true}];
+      },
+    },
+  };
+  const result = await createService(source).today("user");
+  assert.equal(result.advice.stale, true);
+  assert.deepEqual(queryArgs.params, ["user", createdAt]);
+  assert.match(queryArgs.sql, /FROM "diary_entry"[\s\S]*"updatedAt" > \$2/);
+  assert.match(queryArgs.sql, /FROM "food_entry"[\s\S]*"updatedAt" > \$2/);
+  assert.match(queryArgs.sql, /FROM "workout_session"[\s\S]*"updatedAt" > \$2/);
+});
+
+test("refresh regenerates today's advice and overwrites the existing row", async (t) => {
+  let saved = {
+    id: "one",
+    userId: "user",
+    adviceDate: "2026-12-29",
+    createdAt: new Date("2020-01-01T00:00:00.000Z"),
+    recordBasis: null,
+    summary: "old",
+    nutritionAndMeals: advice.nutritionAndMeals,
+    workoutAndRest: advice.workoutAndRest,
+    gutAndCycleNote: advice.gutAndCycleNote,
+  };
+  let updateCalls = 0;
+  let insertCalls = 0;
+  const repo = {
+    findOneBy: async () => saved,
+    findOneByOrFail: async () => saved,
+    update: async (_criteria, values) => {
+      updateCalls += 1;
+      saved = {...saved, ...values};
+      return {affected: 1};
+    },
+    createQueryBuilder: () => ({
+      insert: () => ({
+        values: () => ({
+          orIgnore: () => ({
+            execute: async () => {
+              insertCalls += 1;
+            },
+          }),
+        }),
+      }),
+    }),
+  };
+  const manager = {
+    findOne: async () => ({goalMode: "maintain", cycleEnabled: false}),
+    getRepository: () => repo,
+    query: async (sql) => {
+      if (sql.includes('FROM "diary_entry"'))
+        return [{recorded: 0, hard: 0, loose: 0, pain: 0, bloatingMentions: 0, discomfortMentions: 0}];
+      if (sql.includes('FROM "daily_bowel_status"')) return [{days: 0}];
+      return [];
+    },
+  };
+  const source = {
+    manager,
+    getRepository: () => repo,
+    transaction: async (work) => work(manager),
+  };
+  t.mock.method(globalThis, "fetch", async () => success());
+  const result = await createService(source).generateToday("user", {
+    refresh: true,
+  });
+  assert.equal(updateCalls, 1);
+  assert.equal(insertCalls, 0);
+  assert.equal(result.advice.summary, advice.summary);
+  assert.equal(result.advice.stale, false);
+});
