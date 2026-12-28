@@ -25,7 +25,7 @@ export class ExportController {
     @Res({passthrough: true}) reply: FastifyReply,
   ) {
     const principal = request.authPrincipal;
-    if (principal?.kind !== "mercury") throw new UnauthorizedException();
+    if (!principal?.mercuryUserId) throw new UnauthorizedException();
     const data = await this.exports.exportUser(principal.mercuryUserId);
     const filename = `poo-diary-export-${seoulDate.format(new Date(data.exportedAt))}.json`;
     reply.header("Content-Disposition", `attachment; filename="${filename}"`);
