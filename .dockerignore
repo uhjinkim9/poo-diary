@@ -2,6 +2,7 @@ node_modules
 **/node_modules
 **/.next
 **/dist
+**/dist-test
 **/.turbo
 **/.git
 **/*.log
@@ -9,3 +10,8 @@ node_modules
 **/.env.*
 !**/.env.example
 !**/.env.*.example
+.codex-attachments
+**/.codex-attachments
+docs
+drafts
+.github

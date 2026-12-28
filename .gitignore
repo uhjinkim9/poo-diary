@@ -32,5 +32,11 @@ pnpm-debug.log*
 .vscode/settings.json
 .idea/
 
+# agent attachments
+.codex-attachments/
+
+# PR drafts (local only)
+drafts/
+
 # TypeScript
 *.tsbuildinfo
