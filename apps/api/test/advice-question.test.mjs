@@ -5,6 +5,7 @@ import {AdviceQuestionService} from "../dist-test/advice/advice/advice-question.
 import {AdviceQuota, AI_BUSY, AI_CONGESTED, AI_GLOBAL_LIMIT} from "../dist-test/advice/advice/advice-quota.js";
 import {AiAdviceService} from "../dist-test/advice/advice/ai-advice.service.js";
 import {adviceWindow} from "../dist-test/advice/advice/advice-context.js";
+import {QUESTION_SYSTEM_PROMPT} from "../dist-test/advice/advice/advice-prompts.js";
 
 const require = createRequire(import.meta.url);
 const timers = require("node:timers/promises");
@@ -138,6 +139,7 @@ test("sends the actual question and only the permitted aggregates, then saves th
   const question = "다음 주 냉동치료 일정 때문에 오늘 클라이밍을 가도 될까요?";
   const fetch = t.mock.method(globalThis, "fetch", async (_, request) => {
     const payload = JSON.parse(request.body);
+    assert.equal(payload.systemInstruction.parts[0].text, QUESTION_SYSTEM_PROMPT);
     const [questionPart, contextPart] = payload.contents[0].parts;
     assert.equal(questionPart.text, `[사용자 질문]\n${question}`);
     assert.deepEqual(JSON.parse(contextPart.text.split("\n")[1]), {
@@ -158,6 +160,14 @@ test("sends the actual question and only the permitted aggregates, then saves th
   assert.equal(result.item.answer, "운동 뒤 몸이 무거우면 잠깐 쉬어 보세요.");
   await assert.rejects(service.ask(user, "다시 운동?"), {status: 429});
   assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("question prompt avoids generic medical disclaimers for everyday food questions and limits treatment guidance to direct medical questions", () => {
+  assert.match(QUESTION_SYSTEM_PROMPT, /일상적인 질문에는 최근 7일 기록에 복통\(pain\)이나 묽은 변\(loose\)이 있더라도/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /‘전문 의료진과 상의하세요’, ‘병원에 가보세요’ 같은 상투적인 의료 면책 문구를 덧붙이지 말고/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /위장에 부담을 줄이는 현실적인 식단·섭취 팁으로 바로 답한다/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /시술·치료 일정이나 의료적 처치가 필요한 증상을 직접 물어본 경우에만/);
+  assert.doesNotMatch(QUESTION_SYSTEM_PROMPT, /치료나 증상에 대한 개인별 판단이 필요한 경우/);
 });
 
 test("a missing Gemini key returns 503 without debiting a question", async (t) => {
