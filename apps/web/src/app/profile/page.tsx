@@ -170,9 +170,6 @@ export default function ProfilePage() {
       </section>
       {loggedIn && <GoalModeCard />}
       {loggedIn && <CyclePreferenceCard />}
-      {loggedIn && (
-        <DataExportCard cycleEnabled={profile?.cycleEnabled === true} />
-      )}
       {(loggedIn || process.env.NODE_ENV === "development") &&
         profile?.cycleEnabled !== false && <DiscordReminderSettings />}
       <section className="card mt-4 p-5">
@@ -271,6 +268,9 @@ export default function ProfilePage() {
           )}
         </div>
       </section>
+      {loggedIn && (
+        <DataExportCard cycleEnabled={profile?.cycleEnabled === true} />
+      )}
     </main>
   );
 }
