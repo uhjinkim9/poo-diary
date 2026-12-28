@@ -11,7 +11,10 @@ import type {
 import {MercuryUserEntity} from "../auth/auth.entities";
 import {adviceWindow} from "./advice-context";
 import {AdviceQuestionEntity} from "./advice-question.entity";
-import type {QuestionMeasurement, QuestionSummary} from "./advice-question-context";
+import type {
+  QuestionContext, QuestionMeasurement, QuestionSummary,
+} from "./advice-question-context";
+import {collectQuestionContext} from "./advice-question-context";
 import {positiveLimit} from "./advice-quota";
 import {AiAdviceService} from "./ai-advice.service";
 
@@ -68,10 +71,10 @@ export class AdviceQuestionService {
       if (coolingDown) throw new HttpException(COOLDOWN, 429);
       const manager = this.source.manager;
       const profile = await manager.findOne(MercuryUserEntity, {
-        where: {id: userId, accountStatus: "ACTIVE"}, select: {goalMode: true},
+        where: {id: userId, accountStatus: "ACTIVE"}, select: {goalMode: true, cycleEnabled: true},
       });
       if (!profile) throw new NotFoundException("활성 프로필을 찾지 못했어요.");
-      const [[summary], measurements] = await Promise.all([
+      const [summaryRows, measurements, recent] = await Promise.all([
         manager.query<QuestionSummary[]>(`
         SELECT
           gut.*,
@@ -92,10 +95,15 @@ export class AdviceQuestionService {
           FROM "inbody_record" WHERE "userId" = $1 AND "measuredAt" BETWEEN $2 AND $3
           AND ("weightKg" IS NOT NULL OR "skeletalMuscleKg" IS NOT NULL OR "bodyFatKg" IS NOT NULL)
           ORDER BY "measuredAt" DESC LIMIT 2
-        `, [userId, adviceWindow(window.now, 3).since, window.now]),
+        `, [userId, adviceWindow(window.now, 30).since, window.now]),
+        collectQuestionContext(manager, userId, profile, window),
       ]);
+      const [summary] = summaryRows;
+      const context: QuestionContext = {
+        goalMode: profile.goalMode, summary, measurements, ...recent,
+      };
       const generated = await this.advice.requestQuestion(
-        question, {goalMode: profile.goalMode, summary, measurements}, identity.questionDate,
+        question, context, identity.questionDate,
       );
       return this.source.transaction(async (tx) => {
         await this.assertLease(tx, userId, token, true);

@@ -282,6 +282,9 @@ export class AiAdviceService implements OnModuleInit {
       measurements: context.measurements.map(({weightKg, skeletalMuscleKg, bodyFatKg}) => ({
         weightKg, skeletalMuscleKg, bodyFatKg,
       })),
+      ...(context.meals ? {meals: context.meals} : {}),
+      ...(context.workouts ? {workouts: context.workouts} : {}),
+      ...(context.cycle ? {cycle: context.cycle} : {}),
     };
     const signal = AbortSignal.timeout(25_000);
     const request = {
@@ -298,7 +301,7 @@ export class AiAdviceService implements OnModuleInit {
           role: "user",
           parts: [
             {text: `[사용자 질문]\n${question}`},
-            {text: `[최근 7일 요약 기록(비식별)]\n${JSON.stringify(input)}`},
+            {text: `[최근 기록 요약(비식별)]\n${JSON.stringify(input)}`},
           ],
         }],
         generationConfig: {
@@ -378,7 +381,7 @@ export class AiAdviceService implements OnModuleInit {
       if (
         !answer ||
         answer.length > 800 ||
-        /\b(?:loose|hard|pain|foodTags|daysSinceLastWorkout|lastWorkoutStreak|goalMode|noBowelDays|bloatingMentions|discomfortMentions|recentRecordsFrom|inBodyChange)\b/i.test(
+        /\b(?:loose|hard|pain|foodTags|recentTags|topTags|expectedStart|daysSinceLastWorkout|lastWorkoutStreak|goalMode|noBowelDays|bloatingMentions|discomfortMentions|recentRecordsFrom|inBodyChange)\b/i.test(
           answer,
         )
       ) {
