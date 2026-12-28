@@ -66,7 +66,7 @@ export class InBodyController {
 
   private userId(request: FastifyRequest) {
     const principal = request.authPrincipal;
-    if (principal?.kind !== "mercury") throw new UnauthorizedException();
+    if (!principal) throw new UnauthorizedException();
     return principal.mercuryUserId;
   }
 

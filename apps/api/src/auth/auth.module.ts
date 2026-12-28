@@ -2,10 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import {
   AccountAccessLogEntity,
-  AccountLinkEntity,
-  AccountAuditLogEntity,
   AppSessionEntity,
-  LegacyDeviceUserEntity,
   MercuryUserEntity,
   OidcAuthTransactionEntity,
 } from "./auth.entities";
@@ -18,10 +15,7 @@ import { MercuryIdentityService } from "./mercury-identity.service";
 @Module({
   imports: [
     TypeOrmModule.forFeature([
-      LegacyDeviceUserEntity,
       MercuryUserEntity,
-      AccountLinkEntity,
-      AccountAuditLogEntity,
       AccountAccessLogEntity,
       OidcAuthTransactionEntity,
       AppSessionEntity,

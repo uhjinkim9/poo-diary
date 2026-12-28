@@ -6,7 +6,7 @@ import {
   IsString,
   MaxLength,
 } from "class-validator";
-import { FOOD_TAGS } from "../food-tags";
+import { FOOD_TAGS } from "@poo-diary/shared";
 export class CreateFoodEntryDto {
   @IsString() @MaxLength(200) menu!: string;
   @IsOptional()
