@@ -12,8 +12,9 @@ export function useFoodEntries(range?: RecordDateRange) {
 export function useFoodEntry(id: string) { return useQuery({ queryKey: [...KEY, id], queryFn: () => foodApi.one(id), enabled: !!id }); }
 export function useFoodGroup(id: string) { return useQuery({ queryKey: [...KEY, "group", id], queryFn: () => foodApi.group(id), enabled: !!id }); }
 export function useFoodSuggestions(query: string) { return useQuery({ queryKey: [...KEY, "suggestions", query], queryFn: () => foodApi.suggestions(query), enabled: query.trim().length >= 2 }); }
-export function useCreateFood() { const client = useQueryClient(); return useMutation({ mutationFn: (dto: CreateFoodEntryDto) => foodApi.create(dto), onSuccess: () => client.invalidateQueries({ queryKey: KEY }) }); }
-export function useUpdateFood(id: string) { const client = useQueryClient(); return useMutation({ mutationFn: (dto: UpdateFoodEntryDto) => foodApi.update(id, dto), onSuccess: () => client.invalidateQueries({ queryKey: KEY }) }); }
-export function useUpdateFoodGroup(id: string) { const client = useQueryClient(); return useMutation({ mutationFn: (dto: UpdateFoodGroupDto) => foodApi.updateGroup(id, dto), onSuccess: () => client.invalidateQueries({ queryKey: KEY }) }); }
-export function useDeleteFood() { const client = useQueryClient(); return useMutation({ mutationFn: (id: string) => foodApi.remove(id), onSuccess: () => client.invalidateQueries({ queryKey: KEY }) }); }
-export function useDeleteFoodGroup() { const client = useQueryClient(); return useMutation({ mutationFn: (id: string) => foodApi.removeGroup(id), onSuccess: () => client.invalidateQueries({ queryKey: KEY }) }); }
+const invalidateFood = (client: ReturnType<typeof useQueryClient>) => { void client.invalidateQueries({ queryKey: KEY }); void client.invalidateQueries({ queryKey: ["advice", "today"] }); };
+export function useCreateFood() { const client = useQueryClient(); return useMutation({ mutationFn: (dto: CreateFoodEntryDto) => foodApi.create(dto), onSuccess: () => invalidateFood(client) }); }
+export function useUpdateFood(id: string) { const client = useQueryClient(); return useMutation({ mutationFn: (dto: UpdateFoodEntryDto) => foodApi.update(id, dto), onSuccess: () => invalidateFood(client) }); }
+export function useUpdateFoodGroup(id: string) { const client = useQueryClient(); return useMutation({ mutationFn: (dto: UpdateFoodGroupDto) => foodApi.updateGroup(id, dto), onSuccess: () => invalidateFood(client) }); }
+export function useDeleteFood() { const client = useQueryClient(); return useMutation({ mutationFn: (id: string) => foodApi.remove(id), onSuccess: () => invalidateFood(client) }); }
+export function useDeleteFoodGroup() { const client = useQueryClient(); return useMutation({ mutationFn: (id: string) => foodApi.removeGroup(id), onSuccess: () => invalidateFood(client) }); }

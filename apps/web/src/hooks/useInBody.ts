@@ -21,7 +21,10 @@ export function useSaveInBody() {
         : await apiClient.post<{ saved: number }>("/inbody", input);
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: inBodyKey }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: inBodyKey });
+      void client.invalidateQueries({ queryKey: ["advice", "today"] });
+    },
   });
 }
 
@@ -29,6 +32,9 @@ export function useDeleteInBody() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiClient.delete(`/inbody/${id}`),
-    onSuccess: () => client.invalidateQueries({ queryKey: inBodyKey }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: inBodyKey });
+      void client.invalidateQueries({ queryKey: ["advice", "today"] });
+    },
   });
 }

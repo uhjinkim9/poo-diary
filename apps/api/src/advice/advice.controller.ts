@@ -5,6 +5,7 @@ import {
   Header,
   HttpCode,
   Post,
+  Query,
   Req,
   UnauthorizedException,
   UseGuards,
@@ -32,8 +33,13 @@ export class AdviceController {
   @Post("today/generate")
   @HttpCode(200)
   @Header("Cache-Control", "no-store")
-  generate(@Req() request: FastifyRequest) {
-    return this.advice.generateToday(this.userId(request));
+  generate(
+    @Req() request: FastifyRequest,
+    @Query("refresh") refresh?: string,
+  ) {
+    return this.advice.generateToday(this.userId(request), {
+      refresh: refresh === "1" || refresh === "true",
+    });
   }
 
   @Get("questions/today")

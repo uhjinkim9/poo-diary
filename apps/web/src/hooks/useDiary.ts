@@ -37,6 +37,7 @@ export function useCreateDiary() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: DIARY_QUERY_KEYS.all });
       queryClient.invalidateQueries({ queryKey: DIARY_QUERY_KEYS.dailyStatus });
+      queryClient.invalidateQueries({ queryKey: ["advice", "today"] });
     },
   });
 }
@@ -50,6 +51,7 @@ export function useUpdateDiary(id: string) {
       queryClient.invalidateQueries({ queryKey: DIARY_QUERY_KEYS.all });
       queryClient.invalidateQueries({ queryKey: DIARY_QUERY_KEYS.detail(id) });
       queryClient.invalidateQueries({ queryKey: DIARY_QUERY_KEYS.dailyStatus });
+      queryClient.invalidateQueries({ queryKey: ["advice", "today"] });
     },
   });
 }
@@ -61,6 +63,7 @@ export function useDeleteDiary() {
     mutationFn: (id: string) => diaryApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: DIARY_QUERY_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: ["advice", "today"] });
     },
   });
 }
@@ -81,6 +84,7 @@ export function useSetNoBowelMovement() {
       diaryApi.setNoBowelMovement(date, noBowelMovement),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: DIARY_QUERY_KEYS.dailyStatus });
+      queryClient.invalidateQueries({ queryKey: ["advice", "today"] });
     },
   });
 }

@@ -5,6 +5,7 @@ import {AUTH_LOGOUT_EVENT} from "@/components/layout/AuthBootstrap";
 import {DiscordReminderSettings} from "@/components/profile/DiscordReminderSettings";
 import {GoalModeCard} from "@/components/profile/GoalModeCard";
 import {CyclePreferenceCard} from "@/components/profile/CyclePreferenceCard";
+import {DataExportCard} from "@/components/profile/DataExportCard";
 import {useProfile} from "@/hooks/useProfile";
 import {useEffect, useState} from "react";
 
@@ -26,11 +27,12 @@ export default function ProfilePage() {
   const [isSendingFeedback, setIsSendingFeedback] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [isDormant, setIsDormant] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
-    setIsDormant(
-      new URLSearchParams(window.location.search).get("dormant") === "1",
-    );
+    const params = new URLSearchParams(window.location.search);
+    setIsDormant(params.get("dormant") === "1");
+    setSessionExpired(params.get("session") === "expired");
     void apiClient
       .get<AuthStatus>("/auth/status")
       .then(({data}) => setAuth(data))
@@ -38,7 +40,16 @@ export default function ProfilePage() {
   }, []);
 
   function login() {
-    window.location.assign("/api/auth/oidc/login?returnTo=/profile");
+    const requested = new URLSearchParams(window.location.search).get(
+      "returnTo",
+    );
+    const returnTo =
+      requested && requested.startsWith("/") && !requested.startsWith("//")
+        ? requested
+        : "/profile";
+    window.location.assign(
+      `/api/auth/oidc/login?returnTo=${encodeURIComponent(returnTo)}`,
+    );
   }
   function reactivateDormant() {
     window.location.assign("/api/auth/dormant/reactivate?returnTo=/profile");
@@ -130,6 +141,14 @@ export default function ProfilePage() {
           </>
         ) : (
           <>
+            {sessionExpired && (
+              <p
+                role="alert"
+                className="mb-3 rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700"
+              >
+                로그인 세션이 만료되었어요. 다시 로그인해 주세요.
+              </p>
+            )}
             <p className="text-xs font-medium text-amber-500 mb-1">
               Mercury Lab 통합계정
             </p>
@@ -151,6 +170,9 @@ export default function ProfilePage() {
       </section>
       {loggedIn && <GoalModeCard />}
       {loggedIn && <CyclePreferenceCard />}
+      {loggedIn && (
+        <DataExportCard cycleEnabled={profile?.cycleEnabled === true} />
+      )}
       {(loggedIn || process.env.NODE_ENV === "development") &&
         profile?.cycleEnabled !== false && <DiscordReminderSettings />}
       <section className="card mt-4 p-5">
