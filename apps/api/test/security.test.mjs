@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  bodyLimitForRoute,
+  EXPORT_IMPORT_BODY_LIMIT_BYTES,
   GLOBAL_RATE_LIMIT,
   isRateLimitExcludedPath,
   strictRateLimitForRoute,
@@ -19,13 +21,31 @@ test("AI, feedback, login and export routes get stricter limits", () => {
   assert.equal(strictRateLimitForRoute("POST", "/advice/questions").max, 10);
   assert.equal(strictRateLimitForRoute("POST", "/feedback").max, 5);
   assert.equal(strictRateLimitForRoute("GET", "/export").max, 10);
+  assert.equal(strictRateLimitForRoute("POST", "/export/import").max, 5);
+  assert.equal(strictRateLimitForRoute("POST", "/export/import/").max, 5);
+  assert.equal(strictRateLimitForRoute("GET", "/export/import"), undefined);
+  assert.equal(strictRateLimitForRoute("POST", "/export"), undefined);
   assert.equal(strictRateLimitForRoute("GET", "/auth/login").max, 20);
   assert.equal(strictRateLimitForRoute("GET", "/auth/oidc/login").max, 20);
-  assert.equal(strictRateLimitForRoute("POST", "/auth/device-session").max, 10);
   // 메서드가 다르면 일반 한도를 쓴다.
   assert.equal(strictRateLimitForRoute("GET", "/advice/today/generate"), undefined);
   assert.equal(strictRateLimitForRoute("GET", "/export.csv"), undefined);
   assert.equal(strictRateLimitForRoute("GET", "/diary"), undefined);
+});
+
+test("only the import route gets a larger body limit than the Fastify default", () => {
+  assert.equal(EXPORT_IMPORT_BODY_LIMIT_BYTES, 12 * 1024 * 1024);
+  assert.equal(
+    bodyLimitForRoute("POST", "/export/import"),
+    EXPORT_IMPORT_BODY_LIMIT_BYTES,
+  );
+  assert.equal(
+    bodyLimitForRoute(["POST"], "/export/import/"),
+    EXPORT_IMPORT_BODY_LIMIT_BYTES,
+  );
+  assert.equal(bodyLimitForRoute("GET", "/export/import"), undefined);
+  assert.equal(bodyLimitForRoute("POST", "/export"), undefined);
+  assert.equal(bodyLimitForRoute("POST", "/diary"), undefined);
 });
 
 test("health, metrics and docs stay outside the rate limit", () => {

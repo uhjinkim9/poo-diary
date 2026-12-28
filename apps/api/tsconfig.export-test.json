@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.metrics-test.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist-test/export-import",
+    "types": ["node", "fastify"]
+  },
+  "files": [
+    "src/export/import-payload.ts",
+    "src/export/import.service.ts"
+  ]
+}
