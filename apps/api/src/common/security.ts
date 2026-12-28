@@ -38,12 +38,6 @@ const STRICT_RATE_LIMIT_RULES: StrictRateLimitRule[] = [
     timeWindow: "1 minute",
   },
   {
-    methods: ["POST"],
-    path: /^\/auth\/device-session$/,
-    max: 10,
-    timeWindow: "1 minute",
-  },
-  {
     methods: ["GET"],
     path: /^\/auth\/(?:oidc\/)?login$/,
     max: 20,
@@ -53,12 +47,6 @@ const STRICT_RATE_LIMIT_RULES: StrictRateLimitRule[] = [
     methods: ["GET"],
     path: /^\/auth\/callback\/keycloak$/,
     max: 30,
-    timeWindow: "1 minute",
-  },
-  {
-    methods: ["POST"],
-    path: /^\/auth\/oidc\/link-account$/,
-    max: 10,
     timeWindow: "1 minute",
   },
   {

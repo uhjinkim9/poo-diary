@@ -1,8 +1,6 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
-  GoneException,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -15,23 +13,15 @@ import {
   createCipheriv,
   createDecipheriv,
   createHash,
-  createHmac,
   createPublicKey,
   randomBytes,
-  timingSafeEqual,
   verify,
 } from "crypto";
 import type {JsonWebKey} from "crypto";
 import {DataSource, Repository} from "typeorm";
-import {DiaryEntryEntity} from "../diary/diary.entity";
-import {DailyBowelStatusEntity} from "../diary/daily-bowel-status.entity";
-import {MenstrualCycleEntity} from "../cycle/menstrual-cycle.entity";
 import {
-  AccountLinkEntity,
   AccountAccessLogEntity,
-  AccountAuditLogEntity,
   AppSessionEntity,
-  LegacyDeviceUserEntity,
   MercuryUserEntity,
   OidcAuthTransactionEntity,
 } from "./auth.entities";
@@ -71,8 +61,11 @@ interface TokenClaims {
 }
 
 const DEFAULT_SESSION_TTL_DAYS = 30;
-const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 365;
+const SSO_HINT_TTL_SECONDS = 60 * 60 * 24 * 365;
 const AUTH_TRANSACTION_TTL_MS = 10 * 60 * 1000;
+const DEFAULT_OIDC_ISSUER = "https://accounts.mercury-lab.uk/realms/mercury";
+const DEFAULT_OIDC_CLIENT_ID = "poo-diary-web";
+const DEFAULT_APP_BASE_URL = "http://localhost:3000";
 
 @Injectable()
 export class AuthService {
@@ -83,14 +76,8 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly dataSource: DataSource,
     private readonly mercuryIdentity: MercuryIdentityService,
-    @InjectRepository(LegacyDeviceUserEntity)
-    private readonly legacyUsers: Repository<LegacyDeviceUserEntity>,
     @InjectRepository(MercuryUserEntity)
     private readonly mercuryUsers: Repository<MercuryUserEntity>,
-    @InjectRepository(AccountLinkEntity)
-    private readonly accountLinks: Repository<AccountLinkEntity>,
-    @InjectRepository(AccountAuditLogEntity)
-    private readonly auditLogs: Repository<AccountAuditLogEntity>,
     @InjectRepository(OidcAuthTransactionEntity)
     private readonly authTransactions: Repository<OidcAuthTransactionEntity>,
     @InjectRepository(AppSessionEntity)
@@ -98,11 +85,10 @@ export class AuthService {
   ) {}
 
   get cookieNames() {
-    const secure = this.config.get<string>("NODE_ENV") === "production";
+    const secure = this.isProduction;
     return {
       secure,
       session: secure ? "__Host-poo_diary_session" : "poo_diary_session",
-      device: secure ? "__Host-poo_diary_device" : "poo_diary_device",
       transaction: secure ? "__Host-poo_diary_oidc" : "poo_diary_oidc",
       ssoHint: "poo_diary_sso_hint",
       logout: "poo_diary_logout",
@@ -111,36 +97,87 @@ export class AuthService {
     };
   }
 
+  private get isProduction(): boolean {
+    return this.config.get<string>("NODE_ENV") === "production";
+  }
+
+  /**
+   * 운영 환경에서는 필수 설정이 비어 있을 때 개발용 기본값으로 조용히 대체하지
+   * 않고 설정 오류를 명확히 알린다. 개발·테스트 환경의 기본값은 유지한다.
+   */
+  private configured(key: string, developmentDefault: string): string {
+    const value = this.config.get<string>(key)?.trim();
+    if (value) return value;
+    if (this.isProduction) {
+      throw new ServiceUnavailableException(
+        `${key} must be configured in production`,
+      );
+    }
+    return developmentDefault;
+  }
+
+  private validUrl(name: string, value: string): string {
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      throw new ServiceUnavailableException(`${name} must be an absolute URL`);
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      throw new ServiceUnavailableException(`${name} must use http or https`);
+    }
+    if (this.isProduction) {
+      if (url.protocol !== "https:") {
+        throw new ServiceUnavailableException(
+          `${name} must use https in production`,
+        );
+      }
+      if (
+        ["localhost", "127.0.0.1", "[::1]", "0.0.0.0"].includes(url.hostname)
+      ) {
+        throw new ServiceUnavailableException(
+          `${name} must not point to localhost in production`,
+        );
+      }
+    }
+    return value;
+  }
+
   private get issuer(): string {
-    return this.config
-      .get<string>(
-        "OIDC_ISSUER",
-        "https://accounts.mercury-lab.uk/realms/mercury",
-      )
-      .replace(/\/$/, "");
+    const value = this.configured(
+      "OIDC_ISSUER",
+      DEFAULT_OIDC_ISSUER,
+    ).replace(/\/$/, "");
+    return this.validUrl("OIDC_ISSUER", value);
   }
 
   private get clientId(): string {
-    return this.config.get<string>("OIDC_CLIENT_ID", "poo-diary-web");
+    return this.configured("OIDC_CLIENT_ID", DEFAULT_OIDC_CLIENT_ID);
   }
 
   private get appBaseUrl(): string {
-    return this.config
-      .get<string>("APP_BASE_URL", "http://localhost:3000")
-      .replace(/\/$/, "");
+    const value = this.configured(
+      "APP_BASE_URL",
+      DEFAULT_APP_BASE_URL,
+    ).replace(/\/$/, "");
+    return this.validUrl("APP_BASE_URL", value);
   }
 
   private get callbackUrl(): string {
-    return this.config.get<string>(
+    const configured = this.config.get<string>("OIDC_REDIRECT_URI")?.trim();
+    return this.validUrl(
       "OIDC_REDIRECT_URI",
-      `${this.appBaseUrl}/api/auth/callback/keycloak`,
+      configured || `${this.appBaseUrl}/api/auth/callback/keycloak`,
     );
   }
 
   private get postLogoutRedirectUrl(): string {
-    return this.config.get<string>(
+    const configured = this.config
+      .get<string>("OIDC_POST_LOGOUT_REDIRECT_URI")
+      ?.trim();
+    return this.validUrl(
       "OIDC_POST_LOGOUT_REDIRECT_URI",
-      `${this.appBaseUrl}/`,
+      configured || `${this.appBaseUrl}/`,
     );
   }
 
@@ -214,16 +251,6 @@ export class AuthService {
     );
   }
 
-  private deviceSecret(): string {
-    const value = this.config.get<string>("DEVICE_SESSION_SECRET");
-    if (!value || value.length < 32) {
-      throw new ServiceUnavailableException(
-        "DEVICE_SESSION_SECRET must contain at least 32 characters",
-      );
-    }
-    return value;
-  }
-
   private encryptionKey(): Buffer {
     const encoded = this.config.get<string>("OIDC_SESSION_ENCRYPTION_KEY");
     if (!encoded) {
@@ -262,53 +289,6 @@ export class AuthService {
       decipher.update(ciphertext),
       decipher.final(),
     ]).toString("utf8");
-  }
-
-  private signDeviceSession(deviceUserId: string): string {
-    const payload = Buffer.from(
-      JSON.stringify({
-        deviceUserId,
-        exp: Math.floor(Date.now() / 1000) + DEVICE_TTL_SECONDS,
-      }),
-    ).toString("base64url");
-    const signature = createHmac("sha256", this.deviceSecret())
-      .update(payload)
-      .digest("base64url");
-    return `${payload}.${signature}`;
-  }
-
-  private verifyDeviceSession(token?: string): string | null {
-    if (!token) return null;
-    const [payload, suppliedSignature] = token.split(".");
-    if (!payload || !suppliedSignature) return null;
-    const expected = createHmac("sha256", this.deviceSecret())
-      .update(payload)
-      .digest();
-    const supplied = Buffer.from(suppliedSignature, "base64url");
-    if (
-      expected.length !== supplied.length ||
-      !timingSafeEqual(expected, supplied)
-    ) {
-      return null;
-    }
-    try {
-      const parsed = JSON.parse(
-        Buffer.from(payload, "base64url").toString("utf8"),
-      ) as {
-        deviceUserId: string;
-        exp: number;
-      };
-      return parsed.exp > Date.now() / 1000 ? parsed.deviceUserId : null;
-    } catch {
-      return null;
-    }
-  }
-
-  async establishDeviceSession(deviceUserId: string): Promise<string> {
-    void deviceUserId;
-    throw new GoneException(
-      "기기 기반 로그인 전환 기간이 종료되었습니다. Mercury Lab 계정으로 로그인해 주세요.",
-    );
   }
 
   private async metadata(): Promise<OidcMetadata> {
@@ -412,16 +392,10 @@ export class AuthService {
   }
 
   async beginLogin(
-    request: FastifyRequest,
     returnTo?: string,
     silent = false,
-    fresh = false,
     purpose: "login" | "reactivate" = "login",
   ): Promise<{location: string; cookies: string[]}> {
-    const cookies = this.parseCookies(request);
-    const legacyDeviceUserId = fresh
-      ? null
-      : this.verifyDeviceSession(cookies[this.cookieNames.device]);
     const state = this.randomUrlSafe();
     const {verifier, challenge} = createPkcePair();
     const nonce = this.randomUrlSafe();
@@ -432,7 +406,6 @@ export class AuthService {
         codeVerifier: verifier,
         returnTo: this.safeReturnTo(returnTo),
         purpose,
-        legacyDeviceUserId,
         expiresAt: new Date(Date.now() + AUTH_TRANSACTION_TTL_MS),
       }),
     );
@@ -464,39 +437,15 @@ export class AuthService {
               }),
             ]
           : []),
-        ...(fresh ? [this.clearCookie(this.cookieNames.device)] : []),
       ],
     };
   }
 
   /** 휴면 계정만 명시적으로 시작할 수 있는 Poo Diary 전용 재활성화 OIDC 흐름. */
   async beginDormantReactivation(
-    request: FastifyRequest,
     returnTo?: string,
   ): Promise<{location: string; cookies: string[]}> {
-    return this.beginLogin(request, returnTo, false, false, "reactivate");
-  }
-
-  async beginAccountLink(
-    request: FastifyRequest,
-    returnTo?: string,
-  ): Promise<{location: string; cookies: string[]}> {
-    const cookies = this.parseCookies(request);
-    const deviceUserId = this.verifyDeviceSession(
-      cookies[this.cookieNames.device],
-    );
-    if (!deviceUserId) {
-      throw new UnauthorizedException("유효한 기존 기기 세션이 필요합니다.");
-    }
-    const legacy = await this.legacyUsers.findOne({
-      where: {id: deviceUserId},
-    });
-    if (!legacy?.loginEnabled) {
-      throw new ConflictException(
-        "이미 연결되었거나 사용할 수 없는 기기 계정입니다.",
-      );
-    }
-    return this.beginLogin(request, returnTo, false);
+    return this.beginLogin(returnTo, false, "reactivate");
   }
 
   private async exchangeToken(params: URLSearchParams): Promise<TokenResponse> {
@@ -538,209 +487,6 @@ export class AuthService {
       !roles.some((role) => role === "mercury-user" || role === "mercury-admin")
     ) {
       throw new ForbiddenException("Mercury Lab 사용자 권한이 필요합니다.");
-    }
-  }
-
-  private async linkLegacyUser(
-    mercuryUserId: string,
-    legacyDeviceUserId: string | null,
-    observedEmail: string | null,
-  ): Promise<void> {
-    if (!legacyDeviceUserId) return;
-    let linkId: string | undefined;
-    try {
-      const prepared = await this.dataSource.transaction(async (manager) => {
-        const legacyRepo = manager.getRepository(LegacyDeviceUserEntity);
-        const mercuryRepo = manager.getRepository(MercuryUserEntity);
-        const linkRepo = manager.getRepository(AccountLinkEntity);
-        const legacy = await legacyRepo.findOne({
-          where: {id: legacyDeviceUserId},
-          lock: {mode: "pessimistic_write"},
-        });
-        const mercury = await mercuryRepo.findOne({
-          where: {id: mercuryUserId},
-          lock: {mode: "pessimistic_write"},
-        });
-        if (!legacy || !mercury) {
-          throw new UnauthorizedException("계정 소유권을 확인할 수 없습니다.");
-        }
-        const existingByLegacy = await linkRepo.findOne({
-          where: {legacyDeviceUserId},
-        });
-        const existingByMercury = await linkRepo.findOne({
-          where: {mercuryUserId},
-        });
-        if (
-          (existingByLegacy &&
-            existingByLegacy.mercuryUserId !== mercuryUserId) ||
-          (existingByMercury &&
-            existingByMercury.legacyDeviceUserId !== legacyDeviceUserId)
-        ) {
-          throw new ConflictException("이미 다른 계정과 연결되어 있습니다.");
-        }
-        const existing = existingByLegacy ?? existingByMercury;
-        if (
-          existing?.linkStatus === "LINKED" &&
-          existing.migrationStatus === "COMPLETED"
-        ) {
-          return {id: existing.id, completed: true};
-        }
-        const now = new Date();
-        const link = existing
-          ? await linkRepo.save({
-              ...existing,
-              observedEmail,
-              linkStatus: "LINKING",
-              migrationStatus: "PENDING",
-              lastVerifiedAt: now,
-              lastError: null,
-            })
-          : await linkRepo.save(
-              linkRepo.create({
-                mercuryUserId,
-                legacyDeviceUserId,
-                observedEmail,
-                linkStatus: "LINKING",
-                migrationStatus: "PENDING",
-                linkedAt: now,
-                migratedAt: null,
-                lastVerifiedAt: now,
-                lastError: null,
-              }),
-            );
-        return {id: link.id, completed: false};
-      });
-
-      const preparedLinkId = prepared.id;
-      linkId = preparedLinkId;
-      if (prepared.completed) return;
-
-      await this.mercuryIdentity.linkExistingAccount(
-        mercuryUserId,
-        legacyDeviceUserId,
-        preparedLinkId,
-      );
-
-      await this.dataSource.transaction(async (manager) => {
-        const legacyRepo = manager.getRepository(LegacyDeviceUserEntity);
-        const linkRepo = manager.getRepository(AccountLinkEntity);
-        const auditRepo = manager.getRepository(AccountAuditLogEntity);
-        const link = await linkRepo.findOne({
-          where: {id: preparedLinkId},
-          lock: {mode: "pessimistic_write"},
-        });
-        if (
-          !link ||
-          link.mercuryUserId !== mercuryUserId ||
-          link.legacyDeviceUserId !== legacyDeviceUserId
-        ) {
-          throw new ConflictException("계정 연결 상태가 변경되었습니다.");
-        }
-        const now = new Date();
-        await manager
-          .createQueryBuilder()
-          .update(DiaryEntryEntity)
-          .set({mercuryUserId})
-          .where('"userId" = :legacyDeviceUserId', {legacyDeviceUserId})
-          .andWhere('"mercuryUserId" IS NULL')
-          .execute();
-        // 같은 날짜에 중앙 계정으로 먼저 기록한 상태가 있으면 중앙 기록을
-        // 우선하고, 나머지 기존 기기 기록만 소유권을 옮긴다.
-        await manager.query(
-          `DELETE FROM "daily_bowel_status" legacy
-           USING "daily_bowel_status" central
-           WHERE legacy."userId" = $1 AND legacy."mercuryUserId" IS NULL
-             AND central."mercuryUserId" = $2
-             AND central."statusDate" = legacy."statusDate"`,
-          [legacyDeviceUserId, mercuryUserId],
-        );
-        await manager
-          .createQueryBuilder()
-          .update(DailyBowelStatusEntity)
-          .set({mercuryUserId})
-          .where('"userId" = :legacyDeviceUserId', {legacyDeviceUserId})
-          .andWhere('"mercuryUserId" IS NULL')
-          .execute();
-        await manager.query(
-          `DELETE FROM "menstrual_cycle" legacy
-           USING "menstrual_cycle" central
-           WHERE legacy."userId" = $1 AND legacy."mercuryUserId" IS NULL
-             AND central."mercuryUserId" = $2
-             AND central."startedAt" = legacy."startedAt"`,
-          [legacyDeviceUserId, mercuryUserId],
-        );
-        await manager
-          .createQueryBuilder()
-          .update(MenstrualCycleEntity)
-          .set({mercuryUserId})
-          .where('"userId" = :legacyDeviceUserId', {legacyDeviceUserId})
-          .andWhere('"mercuryUserId" IS NULL')
-          .execute();
-        await linkRepo.update(
-          {id: link.id},
-          {
-            linkStatus: "LINKED",
-            migrationStatus: "COMPLETED",
-            migratedAt: now,
-            lastVerifiedAt: now,
-            lastError: null,
-          },
-        );
-        await legacyRepo.update(
-          {id: legacyDeviceUserId},
-          {loginEnabled: false, lastVerifiedAt: now},
-        );
-        await auditRepo.save(
-          auditRepo.create({
-            eventType: "account_linked",
-            mercuryUserId,
-            legacyDeviceUserId,
-            status: "success",
-            detail: {
-              migrationStatus: "COMPLETED",
-              identityIdempotencyKey: link.id,
-            },
-          }),
-        );
-      });
-    } catch (error) {
-      if (linkId) {
-        await this.accountLinks
-          .update(
-            {id: linkId},
-            {
-              linkStatus: "FAILED",
-              migrationStatus: "PENDING",
-              lastError: "identity_or_local_commit_failed",
-            },
-          )
-          .catch(() => undefined);
-      }
-      await this.auditLogs
-        .save(
-          this.auditLogs.create({
-            eventType: "account_link_failed",
-            mercuryUserId,
-            legacyDeviceUserId,
-            status: "failed",
-            detail: {
-              reason:
-                typeof error === "object" && error && "code" in error
-                  ? String(error.code)
-                  : "validation_failed",
-            },
-          }),
-        )
-        .catch(() => undefined);
-      if (
-        typeof error === "object" &&
-        error &&
-        "code" in error &&
-        error.code === "23505"
-      ) {
-        throw new ConflictException("이미 다른 계정과 연결되어 있습니다.");
-      }
-      throw error;
     }
   }
 
@@ -860,18 +606,6 @@ export class AuthService {
       resource_access: accessClaims.resource_access,
     });
 
-    const callbackDeviceId = this.verifyDeviceSession(
-      cookies[this.cookieNames.device],
-    );
-    const verifiedLegacyId =
-      callbackDeviceId && callbackDeviceId === transaction.legacyDeviceUserId
-        ? callbackDeviceId
-        : null;
-    await this.linkLegacyUser(
-      idClaims.sub,
-      verifiedLegacyId,
-      idClaims.email ?? null,
-    );
     if (transaction.purpose === "reactivate") {
       await this.reactivateDormantAccount(idClaims.sub);
     }
@@ -885,15 +619,12 @@ export class AuthService {
           maxAge: this.sessionTtlSeconds,
         }),
         this.cookie(this.cookieNames.ssoHint, "1", {
-          maxAge: DEVICE_TTL_SECONDS,
+          maxAge: SSO_HINT_TTL_SECONDS,
           httpOnly: false,
         }),
         this.clearCookie(this.cookieNames.transaction),
         this.clearCookie(this.cookieNames.attempt),
         this.clearCookie(this.cookieNames.dormant),
-        ...(verifiedLegacyId
-          ? [this.clearCookie(this.cookieNames.device)]
-          : []),
       ],
     };
   }
@@ -981,9 +712,7 @@ export class AuthService {
     request: FastifyRequest,
   ): Promise<AuthPrincipal | null> {
     const session = await this.resolveSession(request);
-    return session
-      ? {kind: "mercury", mercuryUserId: session.mercuryUserId}
-      : null;
+    return session ? {mercuryUserId: session.mercuryUserId} : null;
   }
 
   private async resolveSession(
@@ -1040,7 +769,6 @@ export class AuthService {
   async recordAppAccess(
     principal: AuthPrincipal,
   ): Promise<{recorded: boolean}> {
-    if (principal.kind !== "mercury") return {recorded: false};
     const accessedAt = new Date();
     await this.dataSource.transaction(async (manager) => {
       const user = await manager.findOne(MercuryUserEntity, {
@@ -1068,13 +796,8 @@ export class AuthService {
     const cookies = this.parseCookies(request);
     return {
       authenticated: Boolean(principal),
-      mode: principal?.kind ?? "none",
-      mercuryUserId:
-        principal?.kind === "mercury" ? principal.mercuryUserId : undefined,
-      canLink: false,
-      linkedDevice: false,
-      migrationMode: "off",
-      reminderDays: 0,
+      mode: principal ? "mercury" : "none",
+      mercuryUserId: principal?.mercuryUserId,
       shouldAttemptSso:
         !principal &&
         cookies[this.cookieNames.ssoHint] === "1" &&
@@ -1087,8 +810,6 @@ export class AuthService {
   async currentUser(request: FastifyRequest) {
     const principal = await this.resolvePrincipal(request);
     if (!principal) throw new UnauthorizedException("로그인이 필요합니다.");
-    if (principal.kind !== "mercury")
-      throw new UnauthorizedException("Mercury Lab 로그인이 필요합니다.");
     const user = await this.mercuryUsers.findOne({
       where: {id: principal.mercuryUserId},
     });
@@ -1107,8 +828,8 @@ export class AuthService {
 
   async updateProfile(request: FastifyRequest, preferences: Partial<ProfilePreferences>) {
     const principal = await this.resolvePrincipal(request);
-    if (principal?.kind !== "mercury") {
-      throw new UnauthorizedException("Mercury Lab 로그인이 필요합니다.");
+    if (!principal) {
+      throw new UnauthorizedException("로그인이 필요합니다.");
     }
     if (preferences.goalMode === undefined && preferences.cycleEnabled === undefined) {
       throw new BadRequestException("변경할 프로필 설정을 보내 주세요.");
@@ -1167,7 +888,6 @@ export class AuthService {
       location,
       cookies: [
         this.clearCookie(this.cookieNames.session),
-        this.clearCookie(this.cookieNames.device),
         this.clearCookie(this.cookieNames.transaction),
         this.clearCookie(this.cookieNames.attempt),
         this.clearCookie(this.cookieNames.ssoHint),

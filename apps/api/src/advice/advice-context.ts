@@ -1,26 +1,21 @@
 import {FOOD_TAG_META, type GoalMode} from "@poo-diary/shared";
 import type {EntityManager} from "typeorm";
-
-const SEOUL_ZONE = "Asia/Seoul";
-const DAY = 86_400_000;
-const dayFormatter = new Intl.DateTimeFormat("en-CA", {timeZone: SEOUL_ZONE});
-const seoulDay = (date: Date) => dayFormatter.format(date);
-
-function dayOffset(date: string, offset: number): string {
-  return new Date(Date.parse(date + "T00:00:00Z") + offset * DAY)
-    .toISOString()
-    .slice(0, 10);
-}
+import {
+  DAY_MS,
+  KOREA_TIME_ZONE,
+  addDays,
+  daysBetween,
+  koreaDate,
+  koreaStartOfDay,
+} from "../common/korea-date";
 
 export function adviceWindow(now: Date, days = 14) {
-  const today = seoulDay(now);
-  const firstDay = dayOffset(today, 1 - days);
-  return {today, firstDay, since: new Date(firstDay + "T00:00:00+09:00"), now};
+  const today = koreaDate(now);
+  const firstDay = addDays(today, 1 - days);
+  return {today, firstDay, since: koreaStartOfDay(firstDay), now};
 }
 
 type AdviceWindow = ReturnType<typeof adviceWindow>;
-const daysBetween = (from: string, to: string) =>
-  (Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / DAY;
 
 export interface CycleContext {
   phase: "월경 중" | "월경 전후 추정" | "월경 종료 후";
@@ -47,7 +42,7 @@ function cycleContext(
   const daysSinceStart = daysBetween(latest.startedAt, today);
   const expectedStart =
     average && daysSinceStart <= average + 7
-      ? dayOffset(latest.startedAt, average)
+      ? addDays(latest.startedAt, average)
       : null;
   const phase =
     !latest.endedAt || latest.endedAt >= today
@@ -85,7 +80,7 @@ function streak(days: string[]) {
   for (
     let date = days[0];
     date && recorded.has(date);
-    date = dayOffset(date, -1)
+    date = addDays(date, -1)
   )
     count++;
   return count;
@@ -160,7 +155,7 @@ export async function collectAdviceContext(
       AND btrim(menu) <> '' AND menu <> '기존 식단 태그'
       ORDER BY "recordedAt" DESC, id DESC
   `,
-    [...params, new Date(window.now.getTime() - 3 * DAY)],
+    [...params, new Date(window.now.getTime() - 3 * DAY_MS)],
   );
   const foodTags: Record<string, number> = {};
   const meals = new Map<string, Set<string>>();
@@ -220,7 +215,7 @@ export async function collectAdviceContext(
     }[]
   >(
     `
-    SELECT to_char("measuredAt" AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD') AS "measuredDate",
+    SELECT to_char("measuredAt" AT TIME ZONE '${KOREA_TIME_ZONE}', 'YYYY-MM-DD') AS "measuredDate",
            "weightKg", "skeletalMuscleKg", "bodyFatKg", "bodyFatPercent"
       FROM "inbody_record" WHERE "userId" = $1 AND "measuredAt" <= $2
       AND ("weightKg" IS NOT NULL OR "skeletalMuscleKg" IS NOT NULL OR "bodyFatKg" IS NOT NULL OR "bodyFatPercent" IS NOT NULL)

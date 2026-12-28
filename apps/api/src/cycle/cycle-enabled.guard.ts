@@ -15,7 +15,7 @@ export class CycleEnabledGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const {authPrincipal} = context.switchToHttp().getRequest<FastifyRequest>();
     if (
-      authPrincipal?.kind === "mercury" &&
+      authPrincipal &&
       !(await this.source.manager.existsBy(MercuryUserEntity, {
         id: authPrincipal.mercuryUserId,
         cycleEnabled: true,

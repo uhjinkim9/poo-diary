@@ -1,6 +1,5 @@
 import {
   Body,
-  ConflictException,
   Controller,
   Get,
   HttpCode,
@@ -13,8 +12,6 @@ import {
 } from "@nestjs/common";
 import type {FastifyReply, FastifyRequest} from "fastify";
 import {AuthService} from "./auth.service";
-import {DeviceSessionDto} from "./dto/device-session.dto";
-import {LinkAccountDto} from "./dto/link-account.dto";
 import {ReportPresenceDto} from "./dto/report-presence.dto";
 import {AuthGuard} from "./auth.guard";
 import {DormantAccountException} from "./dormant-account.exception";
@@ -28,18 +25,6 @@ export class AuthController {
   private redirect(reply: FastifyReply, location: string, cookies: string[]) {
     reply.header("set-cookie", cookies);
     return reply.code(302).redirect(location);
-  }
-
-  @Post("device-session")
-  async deviceSession(
-    @Body() dto: DeviceSessionDto,
-    @Res({passthrough: true}) reply: FastifyReply,
-  ) {
-    reply.header(
-      "set-cookie",
-      await this.authService.establishDeviceSession(dto.deviceUserId),
-    );
-    return {authenticated: true, mode: "legacy"};
   }
 
   @Get("status")
@@ -62,31 +47,23 @@ export class AuthController {
 
   @Get(["login", "oidc/login"])
   async login(
-    @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
     @Query("returnTo") returnTo?: string,
     @Query("silent") silent?: string,
-    @Query("fresh") fresh?: string,
   ) {
     const result = await this.authService.beginLogin(
-      request,
       returnTo,
       silent === "1",
-      fresh === "1",
     );
     return this.redirect(reply, result.location, result.cookies);
   }
 
   @Get("dormant/reactivate")
   async reactivateDormant(
-    @Req() request: FastifyRequest,
     @Res() reply: FastifyReply,
     @Query("returnTo") returnTo?: string,
   ) {
-    const result = await this.authService.beginDormantReactivation(
-      request,
-      returnTo,
-    );
+    const result = await this.authService.beginDormantReactivation(returnTo);
     return this.redirect(reply, result.location, result.cookies);
   }
 
@@ -146,27 +123,6 @@ export class AuthController {
   @UseGuards(AuthGuard)
   recordAppAccess(@Req() request: FastifyRequest) {
     return this.authService.recordAppAccess(request.authPrincipal!);
-  }
-
-  @Post("oidc/link-account")
-  async linkAccount(
-    @Req() request: FastifyRequest,
-    @Res({passthrough: true}) reply: FastifyReply,
-    @Body() body: LinkAccountDto,
-  ) {
-    const result = await this.authService.beginAccountLink(
-      request,
-      body.returnUrl,
-    );
-    reply.header("set-cookie", result.cookies);
-    return {authorizationUrl: result.location};
-  }
-
-  @Post("oidc/relink-account")
-  relinkAccount() {
-    throw new ConflictException(
-      "푸다이어리는 임시 로컬 사용자를 생성하지 않으므로 자동 재연결 대상이 없습니다.",
-    );
   }
 
   @Post("logout")

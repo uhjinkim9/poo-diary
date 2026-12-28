@@ -1,7 +1,7 @@
 import {Injectable} from "@nestjs/common";
 import {InjectRepository} from "@nestjs/typeorm";
 import type {HiddenSuggestions, SuggestionScope} from "@poo-diary/shared";
-import {IsNull, Repository} from "typeorm";
+import {Repository} from "typeorm";
 import type {AuthPrincipal} from "../auth/auth.types";
 import {SuggestionHideEntity} from "./suggestion-hide.entity";
 
@@ -17,18 +17,13 @@ export class SuggestionsService {
     return label.trim().toLowerCase();
   }
 
-  /** 기존 행 조회는 기기 계정의 NULL 비교가 필요하다. */
   private where(principal: AuthPrincipal) {
-    return principal.kind === "mercury"
-      ? {mercuryUserId: principal.mercuryUserId}
-      : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
+    return {mercuryUserId: principal.mercuryUserId};
   }
 
   /** 새 행 저장에 쓰는 실제 컬럼 값이다. */
   private owner(principal: AuthPrincipal) {
-    return principal.kind === "mercury"
-      ? {userId: null, mercuryUserId: principal.mercuryUserId}
-      : {userId: principal.legacyDeviceUserId, mercuryUserId: null};
+    return {userId: null, mercuryUserId: principal.mercuryUserId};
   }
 
   private rows(principal: AuthPrincipal, scope?: SuggestionScope) {

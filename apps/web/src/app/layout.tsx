@@ -6,7 +6,6 @@ import {QueryProvider} from "@/providers/QueryProvider";
 import {BottomNav} from "@/components/layout/BottomNav";
 import {UserSetup} from "@/components/layout/UserSetup";
 import {AuthBootstrap} from "@/components/layout/AuthBootstrap";
-import {AnnouncementPopup} from "@/components/layout/AnnouncementPopup";
 
 const pretendard = localFont({
   src: "../../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2",
@@ -40,7 +39,6 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
         <QueryProvider>
           <AuthBootstrap />
           <UserSetup />
-          <AnnouncementPopup />
           {children}
           <BottomNav />
         </QueryProvider>

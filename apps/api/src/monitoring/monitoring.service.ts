@@ -1,7 +1,12 @@
 import {BadRequestException, Injectable} from "@nestjs/common";
 import {DataSource} from "typeorm";
+import {
+  KOREA_TIME_ZONE,
+  addDays,
+  koreaDate,
+  koreaStartOfDay,
+} from "../common/korea-date";
 
-const KST = "Asia/Seoul";
 type DailyRow = {date: string; activeUsers: string | number};
 type CountRow = {count: string | number};
 type AccessLogRow = {
@@ -23,11 +28,11 @@ export class MonitoringService {
   constructor(private readonly dataSource: DataSource) {}
 
   /** 개인정보 없이 Mercury 계정의 사용 흐름만 반환한다. */
-  async usage(days = 30, to = this.todayInKst()) {
-    const start = this.addDays(to, -(days - 1));
-    const endExclusive = this.addDays(to, 1);
-    const startAt = `${start}T00:00:00+09:00`;
-    const endAt = `${endExclusive}T00:00:00+09:00`;
+  async usage(days = 30, to = koreaDate(new Date())) {
+    const start = addDays(to, -(days - 1));
+    const endExclusive = addDays(to, 1);
+    const startAt = koreaStartOfDay(start).toISOString();
+    const endAt = koreaStartOfDay(endExclusive).toISOString();
     const [registeredRows, rangeActiveRows, dailyRows, signupRows] =
       await Promise.all([
         this.dataSource.query<CountRow[]>(
@@ -38,11 +43,11 @@ export class MonitoringService {
           [startAt, endAt],
         ),
         this.dataSource.query<DailyRow[]>(
-          `SELECT (activity."updatedAt" AT TIME ZONE '${KST}')::date::text AS date, COUNT(DISTINCT activity."mercuryUserId")::int AS "activeUsers" FROM (${this.activityUnion()}) activity WHERE activity."updatedAt" >= $1 AND activity."updatedAt" < $2 GROUP BY 1 ORDER BY 1`,
+          `SELECT (activity."updatedAt" AT TIME ZONE '${KOREA_TIME_ZONE}')::date::text AS date, COUNT(DISTINCT activity."mercuryUserId")::int AS "activeUsers" FROM (${this.activityUnion()}) activity WHERE activity."updatedAt" >= $1 AND activity."updatedAt" < $2 GROUP BY 1 ORDER BY 1`,
           [startAt, endAt],
         ),
         this.dataSource.query<DailyRow[]>(
-          `SELECT ("createdAt" AT TIME ZONE '${KST}')::date::text AS date, COUNT(*)::int AS "activeUsers" FROM mercury_user WHERE "createdAt" >= $1 AND "createdAt" < $2 GROUP BY 1 ORDER BY 1`,
+          `SELECT ("createdAt" AT TIME ZONE '${KOREA_TIME_ZONE}')::date::text AS date, COUNT(*)::int AS "activeUsers" FROM mercury_user WHERE "createdAt" >= $1 AND "createdAt" < $2 GROUP BY 1 ORDER BY 1`,
           [startAt, endAt],
         ),
       ]);
@@ -55,7 +60,7 @@ export class MonitoringService {
     );
     return {
       generatedAt: new Date().toISOString(),
-      timezone: KST,
+      timezone: KOREA_TIME_ZONE,
       range: {startDate: start, endDate: to, days},
       totals: {
         registeredUsers: Number(registeredRows[0]?.count ?? 0),
@@ -74,28 +79,8 @@ export class MonitoringService {
     return `SELECT "mercuryUserId", "updatedAt" FROM diary_entry WHERE "mercuryUserId" IS NOT NULL UNION ALL SELECT "mercuryUserId", "updatedAt" FROM food_entry WHERE "mercuryUserId" IS NOT NULL UNION ALL SELECT "mercuryUserId", "updatedAt" FROM workout_session WHERE "mercuryUserId" IS NOT NULL UNION ALL SELECT "mercuryUserId", "updatedAt" FROM menstrual_cycle WHERE "mercuryUserId" IS NOT NULL`;
   }
 
-  private todayInKst(): string {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: KST,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(new Date());
-    const part = (type: string) =>
-      parts.find((item) => item.type === type)?.value;
-    return `${part("year")}-${part("month")}-${part("day")}`;
-  }
-
-  private addDays(date: string, amount: number): string {
-    const result = new Date(`${date}T00:00:00.000Z`);
-    result.setUTCDate(result.getUTCDate() + amount);
-    return result.toISOString().slice(0, 10);
-  }
-
   private dates(start: string, count: number): string[] {
-    return Array.from({length: count}, (_, index) =>
-      this.addDays(start, index),
-    );
+    return Array.from({length: count}, (_, index) => addDays(start, index));
   }
 
   async accounts(after?: string, date?: string) {
@@ -106,7 +91,7 @@ export class MonitoringService {
            AND "updatedAt" < $2::timestamptz + INTERVAL '24 hours'`
       : "SELECT mercury_user_id AS id FROM mercury_user";
     const params = date
-      ? [after ?? null, `${date}T00:00:00+09:00`]
+      ? [after ?? null, koreaStartOfDay(date).toISOString()]
       : [after ?? null];
     const rows = await this.dataSource.query<{id: string}[]>(
       `SELECT id FROM (${source}) accounts

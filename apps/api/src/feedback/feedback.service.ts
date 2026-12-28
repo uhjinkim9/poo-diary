@@ -51,16 +51,10 @@ export class FeedbackService {
         "개발자 문의 채널이 아직 설정되지 않았어요.",
       );
     this.assertWebhook(webhook);
-    const requester =
-      principal.kind === "mercury"
-        ? principal.mercuryUserId
-        : principal.legacyDeviceUserId;
-    const user =
-      principal.kind === "mercury"
-        ? await this.mercuryUsers.findOne({
-            where: {id: principal.mercuryUserId},
-          })
-        : null;
+    const requester = principal.mercuryUserId;
+    const user = await this.mercuryUsers.findOne({
+      where: {id: principal.mercuryUserId},
+    });
     const email = user?.email ?? "이메일 정보 없음";
     const response = await fetch(webhook, {
       method: "POST",

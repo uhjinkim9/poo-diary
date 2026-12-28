@@ -65,8 +65,7 @@ export class AdviceController {
   }
 
   private userId(request: FastifyRequest) {
-    if (request.authPrincipal?.kind !== "mercury")
-      throw new UnauthorizedException();
+    if (!request.authPrincipal) throw new UnauthorizedException();
     return request.authPrincipal.mercuryUserId;
   }
 }

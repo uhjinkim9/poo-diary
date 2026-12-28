@@ -1,6 +1,4 @@
-export type AuthPrincipal =
-  | {kind: "mercury"; mercuryUserId: string}
-  | {kind: "legacy"; legacyDeviceUserId: string};
+export type AuthPrincipal = {mercuryUserId: string};
 
 declare module "fastify" {
   interface FastifyRequest {

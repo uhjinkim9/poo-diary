@@ -27,9 +27,7 @@ export class CycleService {
   private ownerWhere(
     principal: AuthPrincipal,
   ): FindOptionsWhere<MenstrualCycleEntity> {
-    return principal.kind === "mercury"
-      ? {mercuryUserId: principal.mercuryUserId}
-      : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
+    return {mercuryUserId: principal.mercuryUserId};
   }
 
   private assertDate(value: string): void {
@@ -77,10 +75,8 @@ export class CycleService {
     if (existing) return this.toDto(existing);
     const saved = await this.repo.save(
       this.repo.create({
-        userId:
-          principal.kind === "legacy" ? principal.legacyDeviceUserId : null,
-        mercuryUserId:
-          principal.kind === "mercury" ? principal.mercuryUserId : null,
+        userId: null,
+        mercuryUserId: principal.mercuryUserId,
         startedAt: dto.startedAt,
         endedAt: null,
       }),

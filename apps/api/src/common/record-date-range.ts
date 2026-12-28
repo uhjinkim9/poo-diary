@@ -1,8 +1,7 @@
 import {BadRequestException} from "@nestjs/common";
 import type {RecordDateRange} from "@poo-diary/shared";
 import {And, LessThan, LessThanOrEqual, MoreThanOrEqual} from "typeorm";
-
-const DAY_MS = 86_400_000;
+import {addDays, koreaStartOfDay} from "./korea-date";
 
 function parseDate(value: unknown, parameter: string): string | undefined {
   if (value === undefined) return undefined;
@@ -26,8 +25,8 @@ export function parseRecordDateRange(fromValue: unknown, toValue: unknown): Reco
 }
 
 export function recordedAtRange({from, to}: RecordDateRange) {
-  const lower = from && MoreThanOrEqual(new Date(`${from}T00:00:00+09:00`));
-  const upper = to && LessThan(new Date(Date.parse(`${to}T00:00:00+09:00`) + DAY_MS));
+  const lower = from && MoreThanOrEqual(koreaStartOfDay(from));
+  const upper = to && LessThan(koreaStartOfDay(addDays(to, 1)));
   return lower && upper ? And(lower, upper) : lower || upper || undefined;
 }
 

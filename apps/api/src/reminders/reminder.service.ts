@@ -7,10 +7,11 @@ import {
 import {ConfigService} from "@nestjs/config";
 import {InjectRepository} from "@nestjs/typeorm";
 import {createCipheriv, createDecipheriv, randomBytes} from "crypto";
-import {IsNull, Repository} from "typeorm";
+import {Repository} from "typeorm";
 import type {AuthPrincipal} from "../auth/auth.types";
 import {MercuryUserEntity} from "../auth/auth.entities";
 import {MenstrualCycleEntity} from "../cycle/menstrual-cycle.entity";
+import {addDays, daysBetween, koreaDate, koreaHour} from "../common/korea-date";
 import {UpdateDiscordReminderDto} from "./dto/update-discord-reminder.dto";
 import {
   DiscordReminderDeliveryEntity,
@@ -43,18 +44,13 @@ export class ReminderService {
     );
   }
   private owner(principal: AuthPrincipal): Owner {
-    return principal.kind === "mercury"
-      ? {userId: null, mercuryUserId: principal.mercuryUserId}
-      : {userId: principal.legacyDeviceUserId, mercuryUserId: null};
+    return {userId: null, mercuryUserId: principal.mercuryUserId};
   }
   private where(principal: AuthPrincipal) {
-    return principal.kind === "mercury"
-      ? {mercuryUserId: principal.mercuryUserId}
-      : {userId: principal.legacyDeviceUserId, mercuryUserId: IsNull()};
+    return {mercuryUserId: principal.mercuryUserId};
   }
 
   private cycleEnabled(principal: AuthPrincipal): Promise<boolean> {
-    if (principal.kind !== "mercury") return Promise.resolve(true);
     return this.settings.manager.existsBy(MercuryUserEntity, {
       id: principal.mercuryUserId,
       cycleEnabled: true,
@@ -195,7 +191,7 @@ export class ReminderService {
     const setting = await this.settings.findOne({where: this.where(principal)});
     if (!setting?.menstrualEnabled || !(await this.cycleEnabled(principal)))
       return;
-    const days = this.diff(startedAt, endedAt) + 1;
+    const days = daysBetween(startedAt, endedAt) + 1;
     try {
       await this.send(
         principal,
@@ -263,45 +259,18 @@ export class ReminderService {
     }
   }
 
-  private koreaDate(now = new Date()) {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Seoul",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(now);
-  }
-  private add(date: string, days: number) {
-    const value = new Date(`${date}T00:00:00Z`);
-    value.setUTCDate(value.getUTCDate() + days);
-    return value.toISOString().slice(0, 10);
-  }
-  private diff(from: string, to: string) {
-    return Math.round(
-      (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
-        86_400_000,
-    );
-  }
-
   async runScheduledReminders(now = new Date()) {
-    const koreaHour = Number(
-      new Intl.DateTimeFormat("en-US", {
-        timeZone: "Asia/Seoul",
-        hour: "numeric",
-        hourCycle: "h23",
-      }).format(now),
-    );
-    if (!this.enabled || koreaHour !== 8) return {menstrual: 0, fertility: 0};
-    const today = this.koreaDate(now);
+    if (!this.enabled || koreaHour(now) !== 8)
+      return {menstrual: 0, fertility: 0};
+    const today = koreaDate(now);
     let menstrual = 0;
     let fertility = 0;
     const settings = await this.settings.find({
       where: {menstrualEnabled: true},
     });
     for (const setting of settings) {
-      const principal: AuthPrincipal = setting.mercuryUserId
-        ? {kind: "mercury", mercuryUserId: setting.mercuryUserId}
-        : {kind: "legacy", legacyDeviceUserId: setting.userId!};
+      if (!setting.mercuryUserId) continue;
+      const principal: AuthPrincipal = {mercuryUserId: setting.mercuryUserId};
       if (!(await this.cycleEnabled(principal))) continue;
       const cycles = await this.cycles.find({
         where: this.where(principal),
@@ -310,7 +279,7 @@ export class ReminderService {
       const intervals = cycles
         .slice(1)
         .map((cycle, index) =>
-          this.diff(cycles[index].startedAt, cycle.startedAt),
+          daysBetween(cycles[index].startedAt, cycle.startedAt),
         )
         .filter((days) => days > 0 && days <= 90)
         .slice(-6);
@@ -321,8 +290,8 @@ export class ReminderService {
         : null;
       const latest = cycles.at(-1);
       if (!latest || !average) continue;
-      const expected = this.add(latest.startedAt, average);
-      const remaining = this.diff(today, expected);
+      const expected = addDays(latest.startedAt, average);
+      const remaining = daysBetween(today, expected);
       if ([7, 3, 0].includes(remaining)) {
         const label = remaining === 0 ? "오늘" : `${remaining}일 전`;
         const sent = await this.send(
@@ -336,8 +305,8 @@ export class ReminderService {
       }
 
       // 배란일은 다음 월경 예상일 14일 전, 가임기는 배란일 포함 직전 5일로 계산한다.
-      const ovulation = this.add(expected, -14);
-      const fertileStart = this.add(ovulation, -5);
+      const ovulation = addDays(expected, -14);
+      const fertileStart = addDays(ovulation, -5);
       if (today === fertileStart) {
         const sent = await this.send(
           principal,
