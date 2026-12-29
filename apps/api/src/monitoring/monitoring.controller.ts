@@ -11,7 +11,11 @@ import {InactiveAccountsQueryDto} from "./dto/inactive-accounts-query.dto";
 import {MonitoringGuard} from "./monitoring.guard";
 import {MonitoringService} from "./monitoring.service";
 
-/** Mercury Lab Curation Space용 운영 API. */
+/**
+ * Mercury Lab Curation Space 호환용 운영 API.
+ * 푸 다이어리 관리자 콘솔은 Keycloak 관리자 세션을 쓰는 /admin API를 사용하며,
+ * Curation Space가 내려가기 전까지 이 공유 키 경로는 그대로 유지한다.
+ */
 @Controller("monitoring/v1")
 export class MonitoringController {
   constructor(private readonly monitoring: MonitoringService) {}

@@ -47,6 +47,15 @@
 
 주기 탭에서는 최근 기록을 바탕으로 평균 주기와 다음 시작 예정일, 가임기·배란일 추정을 캘린더로 보여 줍니다. 현재 주기 단계에 맞춰 장 컨디션 변화와 참고 안내를 함께 제공하고, 배변 기록에는 월경 일차가 자동으로 반영됩니다.
 
+## 관리자 콘솔 (`/admin`)
+
+운영자는 [https://poo-diary.mercury-lab.uk/admin](https://poo-diary.mercury-lab.uk/admin)에서 Mercury 통합 계정과 푸 다이어리 사용 현황을 확인합니다.
+
+- **로그인·권한**: 기존 Keycloak(`accounts.mercury-lab.uk/realms/mercury`) OIDC 로그인을 그대로 사용합니다. 로그인 전에는 `/admin`이 `/api/auth/oidc/login?returnTo=/admin`으로 이동하고, 로그인 후 `/admin`으로 돌아옵니다. Access Token의 Keycloak realm 역할 `mercury-admin`이 있는 계정만 대시보드를 볼 수 있고, 일반 계정은 403 안내 화면이 표시됩니다.
+- **조회 화면**: 운영 현황(최근 5분 Mercury 실시간 활동·최근 30일 요약), 사용자 활성도, 가입한 통합 계정, 사용자 접속 기록, 30일 이상 미접속 계정(휴면 상태 포함).
+- **실시간 활동**: 관리자 본인의 Access Token으로 Mercury Identity의 `/v1/admin/presence/summary`를 조회하므로 별도의 계정 연결이나 API 키가 필요 없습니다.
+- **호환성**: 예전 Curation Space가 사용하던 `/monitoring/v1/*` 공유 키 API는 Curation Space가 내려가기 전까지 그대로 유지합니다.
+
 ## 모바일에서 앱처럼 쓰기 (PWA)
 
 Poo Diary는 별도 앱스토어 설치 없이 브라우저에서 앱처럼 사용할 수 있습니다. 설치하면 홈 화면 아이콘으로 바로 실행되고, 전체 화면에 가까운 경험으로 쓸 수 있습니다.
@@ -232,6 +241,12 @@ pnpm build
 | `PATCH`  | `/diary/:id`                    | 기록 수정               |
 | `DELETE` | `/diary/:id`                    | 기록 삭제               |
 | `GET`    | `/diary/stats/food-correlation` | 식단별 상관관계 통계    |
+| `GET`    | `/admin/me`                     | 관리자 세션·권한 확인   |
+| `GET`    | `/admin/metrics/activity`       | 최근 N일 사용자 활성도  |
+| `GET`    | `/admin/metrics/accounts`       | 가입한 통합 계정 목록   |
+| `GET`    | `/admin/metrics/access`         | 사용자 접속 기록        |
+| `GET`    | `/admin/metrics/inactive`       | N일 이상 미접속 계정    |
+| `GET`    | `/admin/presence/summary`       | Mercury 실시간 활동     |
 
 사용자별 데이터는 Mercury Lab OIDC 앱 세션을 기준으로 분리합니다.
 

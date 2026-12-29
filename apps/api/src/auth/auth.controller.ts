@@ -50,10 +50,13 @@ export class AuthController {
     @Res() reply: FastifyReply,
     @Query("returnTo") returnTo?: string,
     @Query("silent") silent?: string,
+    @Query("prompt") prompt?: string,
   ) {
     const result = await this.authService.beginLogin(
       returnTo,
       silent === "1",
+      "login",
+      prompt === "login",
     );
     return this.redirect(reply, result.location, result.cookies);
   }

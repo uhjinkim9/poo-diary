@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.metrics-test.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist-test/admin-test",
+    "types": ["node", "fastify"]
+  },
+  "files": [
+    "src/admin/admin.controller.ts",
+    "src/admin/admin.guard.ts",
+    "src/admin/admin.module.ts",
+    "src/admin/admin.service.ts",
+    "src/admin/admin-query.ts",
+    "src/auth/admin-role.ts",
+    "src/auth/auth.types.ts"
+  ]
+}

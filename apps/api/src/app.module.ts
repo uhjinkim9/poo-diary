@@ -12,6 +12,7 @@ import {FoodModule} from "./food/food.module";
 import {InBodyModule} from "./inbody/inbody.module";
 import {FeedbackModule} from "./feedback/feedback.module";
 import {MonitoringModule} from "./monitoring/monitoring.module";
+import {AdminModule} from "./admin/admin.module";
 import {MetricsModule} from "./metrics/metrics.module";
 import {DormancyModule} from "./dormancy/dormancy.module";
 import {SuggestionsModule} from "./suggestions/suggestions.module";
@@ -108,6 +109,7 @@ import {AddAdviceQuestions1792108800000} from "./migrations/1792108800000-add-ad
     InBodyModule,
     FeedbackModule,
     MonitoringModule,
+    AdminModule,
     MetricsModule,
     DormancyModule,
     SuggestionsModule,

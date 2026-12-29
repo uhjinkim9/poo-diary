@@ -10,6 +10,13 @@ const pwaConfig = withPWA({
   // standalone 런타임은 이 서버 전용 manifest를 정적으로 제공하지 않는다.
   buildExcludes: [/app-build-manifest\.json$/],
   runtimeCaching: [
+    // 관리자 콘솔과 관리자 API 응답은 서비스워커 캐시에 남기지 않는다.
+    {
+      urlPattern: ({ url }: { url: URL }) =>
+        /^\/admin(?:\/|$)/.test(url.pathname) ||
+        /^\/api\/admin(?:\/|$)/.test(url.pathname),
+      handler: "NetworkOnly",
+    },
     {
       urlPattern: ({ url }: { url: URL }) =>
         /\/(?:inbody|users\/me|advice\/(?:today|questions\/today))\/?$/.test(url.pathname),
