@@ -15,7 +15,8 @@ const NAV_ITEMS = [
 
 export function BottomNav() {
   const pathname = usePathname();
-  const {data: profile} = useProfile();
+  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  const {data: profile} = useProfile(!isAdminPage);
   const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false);
   const [moreMenuPath, setMoreMenuPath] = useState<string | null>(null);
   const setMoreMenuOpen = useCallback((open: boolean) => {
@@ -58,6 +59,9 @@ export function BottomNav() {
       document.removeEventListener("touchstart", closeOnOutsidePress);
     };
   }, [isQuickMenuOpen]);
+
+  // 관리자 콘솔은 일반 앱 내비게이션과 분리된 화면이다.
+  if (isAdminPage) return null;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-t border-amber-100 pb-safe">

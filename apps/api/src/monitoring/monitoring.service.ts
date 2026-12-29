@@ -9,17 +9,23 @@ import {
 
 type DailyRow = {date: string; activeUsers: string | number};
 type CountRow = {count: string | number};
-type AccessLogRow = {
+export type AccessLogRow = {
   id: string;
   mercuryUserId: string;
   eventType: "login" | "access";
   createdAt: string;
 };
-type InactiveAccountRow = {
+export type InactiveAccountRow = {
   id: string;
   lastAccessedAt: string;
   status: "ACTIVE" | "DORMANT";
   dormantAt: string | null;
+};
+export type AccountProfileRow = {
+  id: string;
+  email: string | null;
+  displayName: string | null;
+  createdAt: string | Date;
 };
 type InactiveCursor = {lastAccessedAt: string; id: string};
 
@@ -72,6 +78,21 @@ export class MonitoringService {
         newUsers: signupsByDate.get(date) ?? 0,
       })),
     };
+  }
+
+  /**
+   * 관리자 콘솔이 계정 ID 목록에 이메일·표시 이름·가입일을 붙일 때 사용한다.
+   * 기존 Curation용 응답 형식은 바꾸지 않는다.
+   */
+  async profiles(ids: string[]): Promise<AccountProfileRow[]> {
+    const unique = [...new Set(ids)];
+    if (!unique.length) return [];
+    return this.dataSource.query<AccountProfileRow[]>(
+      `SELECT mercury_user_id AS id, email, "displayName", "createdAt"
+         FROM mercury_user
+        WHERE mercury_user_id = ANY($1::varchar[])`,
+      [unique],
+    );
   }
 
   /** 활성: 해당 KST 날짜에 배변·식단·운동·주기 기록을 생성하거나 수정한 통합계정. */

@@ -7,6 +7,12 @@ export function UserSetup() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    // 관리자 콘솔은 자체 OIDC 로그인·권한 안내 화면을 사용한다.
+    if (
+      window.location.pathname === "/admin" ||
+      window.location.pathname.startsWith("/admin/")
+    )
+      return;
     let active = true;
     async function checkFirstVisit() {
       try {

@@ -10,6 +10,13 @@ const PRESENCE_INTERVAL_MS = 3 * 60 * 1000;
 /** Mercury 앱 세션이 만료됐어도 Keycloak SSO가 살아 있으면 조용히 복구한다. */
 export function AuthBootstrap() {
   useEffect(() => {
+    // 관리자 콘솔은 /admin 페이지가 직접 로그인 이동과 권한 확인을 처리한다.
+    // 일반 앱의 자동 SSO 복구·presence 보고·접속 기록을 여기서는 수행하지 않는다.
+    if (
+      window.location.pathname === "/admin" ||
+      window.location.pathname.startsWith("/admin/")
+    )
+      return;
     let active = true;
     let presenceEnabled = false;
     let timer: number | undefined;

@@ -25,7 +25,8 @@ import {
   MercuryUserEntity,
   OidcAuthTransactionEntity,
 } from "./auth.entities";
-import type {AuthPrincipal} from "./auth.types";
+import type {AdminAccess, AuthPrincipal} from "./auth.types";
+import {hasMercuryAdminRole} from "./admin-role";
 import {createPkcePair, safeInternalPath} from "./auth.utils";
 import {MercuryIdentityService} from "./mercury-identity.service";
 import {DormantAccountException} from "./dormant-account.exception";
@@ -395,6 +396,7 @@ export class AuthService {
     returnTo?: string,
     silent = false,
     purpose: "login" | "reactivate" = "login",
+    forceLogin = false,
   ): Promise<{location: string; cookies: string[]}> {
     const state = this.randomUrlSafe();
     const {verifier, challenge} = createPkcePair();
@@ -423,6 +425,8 @@ export class AuthService {
     url.searchParams.set("code_challenge", challenge);
     url.searchParams.set("code_challenge_method", "S256");
     if (silent) url.searchParams.set("prompt", "none");
+    // 관리자 콘솔에서 일반 계정 세션을 관리자 계정으로 바꿀 때 Keycloak 로그인 화면을 강제한다.
+    else if (forceLogin) url.searchParams.set("prompt", "login");
     return {
       location: url.toString(),
       cookies: [
@@ -713,6 +717,41 @@ export class AuthService {
   ): Promise<AuthPrincipal | null> {
     const session = await this.resolveSession(request);
     return session ? {mercuryUserId: session.mercuryUserId} : null;
+  }
+
+  /**
+   * 푸 다이어리 관리자 콘솔 접근 여부를 판정한다.
+   * 앱 세션의 현재 Access Token을 Keycloak JWKS로 검증하고,
+   * realm_access.roles에 mercury-admin이 있을 때만 관리자로 인정한다.
+   * 역할이 회수되면 다음 토큰 갱신부터 관리자 권한이 사라진다.
+   */
+  async resolveAdmin(request: FastifyRequest): Promise<AdminAccess> {
+    const session = await this.resolveSession(request);
+    if (!session) return {authenticated: false, admin: false};
+    const user = await this.mercuryUsers.findOne({
+      where: {id: session.mercuryUserId},
+    });
+    const principal = {
+      mercuryUserId: session.mercuryUserId,
+      email: user?.email ?? null,
+      displayName: user?.displayName ?? null,
+    };
+    try {
+      const accessToken = this.decrypt(session.accessTokenEncrypted);
+      const claims = await this.verifyJwt(
+        accessToken,
+        "mercury-api",
+        undefined,
+        true,
+      );
+      if (!hasMercuryAdminRole(claims)) {
+        return {authenticated: true, admin: false, principal};
+      }
+      return {authenticated: true, admin: true, principal, accessToken};
+    } catch {
+      // 토큰을 검증할 수 없으면 관리자로 인정하지 않는다.
+      return {authenticated: true, admin: false, principal};
+    }
   }
 
   private async resolveSession(

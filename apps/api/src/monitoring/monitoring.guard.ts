@@ -9,7 +9,7 @@ import {ConfigService} from "@nestjs/config";
 import type {FastifyRequest} from "fastify";
 import {timingSafeEqual} from "node:crypto";
 
-/** Curation Space만 사용하는 집계 API 전용 공유 키 검증. */
+/** 기존 Curation Space만 사용하는 집계 API 전용 공유 키 검증. */
 @Injectable()
 export class MonitoringGuard implements CanActivate {
   constructor(private readonly config: ConfigService) {}
