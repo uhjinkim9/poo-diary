@@ -39,7 +39,7 @@ test("only the Keycloak realm role mercury-admin opens the admin console", () =>
   assert.equal(hasMercuryAdminRole(null), false);
 });
 
-test("admin query parameters keep the curation limits", () => {
+test("admin query parameters keep the admin limits", () => {
   assert.equal(parseAdminDays(undefined), 30);
   assert.equal(parseAdminDays("30"), 30);
   assert.equal(parseAdminDays("365", {max: 3650}), 365);

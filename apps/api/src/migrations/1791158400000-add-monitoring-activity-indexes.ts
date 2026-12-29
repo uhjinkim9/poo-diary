@@ -1,6 +1,6 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
-/** Curation Space의 KST 일별 활성 사용자 집계를 위한 범위 조회 인덱스. */
+/** 관리자 콘솔의 KST 일별 활성 사용자 집계를 위한 범위 조회 인덱스. */
 export class AddMonitoringActivityIndexes1791158400000 implements MigrationInterface {
   name = "AddMonitoringActivityIndexes1791158400000";
 

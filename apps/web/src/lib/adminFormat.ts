@@ -46,7 +46,6 @@ export function accessEventLabel(eventType: string): string {
 const SERVICE_LABELS: Record<string, string> = {
   "poo-diary": "푸 다이어리",
   "household-budget": "씀씀이표",
-  curation: "큐레이션",
 };
 
 export function serviceLabel(serviceCode: string): string {

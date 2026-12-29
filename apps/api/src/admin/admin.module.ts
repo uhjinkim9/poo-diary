@@ -1,13 +1,13 @@
 import {Module} from "@nestjs/common";
 import {AuthModule} from "../auth/auth.module";
-import {MonitoringModule} from "../monitoring/monitoring.module";
 import {AdminController} from "./admin.controller";
 import {AdminGuard} from "./admin.guard";
+import {AdminMetricsService} from "./admin-metrics.service";
 import {AdminService} from "./admin.service";
 
 @Module({
-  imports: [AuthModule, MonitoringModule],
+  imports: [AuthModule],
   controllers: [AdminController],
-  providers: [AdminGuard, AdminService],
+  providers: [AdminGuard, AdminMetricsService, AdminService],
 })
 export class AdminModule {}
