@@ -30,7 +30,7 @@ export type AccountProfileRow = {
 type InactiveCursor = {lastAccessedAt: string; id: string};
 
 @Injectable()
-export class MonitoringService {
+export class AdminMetricsService {
   constructor(private readonly dataSource: DataSource) {}
 
   /** 개인정보 없이 Mercury 계정의 사용 흐름만 반환한다. */
@@ -80,10 +80,7 @@ export class MonitoringService {
     };
   }
 
-  /**
-   * 관리자 콘솔이 계정 ID 목록에 이메일·표시 이름·가입일을 붙일 때 사용한다.
-   * 기존 Curation용 응답 형식은 바꾸지 않는다.
-   */
+  /** 관리자 콘솔이 계정 ID 목록에 이메일·표시 이름·가입일을 붙일 때 사용한다. */
   async profiles(ids: string[]): Promise<AccountProfileRow[]> {
     const unique = [...new Set(ids)];
     if (!unique.length) return [];

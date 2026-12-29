@@ -2,8 +2,8 @@ import {Injectable, Logger} from "@nestjs/common";
 import {ConfigService} from "@nestjs/config";
 import {
   AccountProfileRow,
-  MonitoringService,
-} from "../monitoring/monitoring.service";
+  AdminMetricsService,
+} from "./admin-metrics.service";
 import type {AccessLogCursor} from "./admin-query";
 
 export type AdminAccount = {
@@ -56,7 +56,7 @@ const toIso = (value: string | Date | null | undefined): string | null => {
 
 /**
  * 푸 다이어리 관리자 콘솔의 조회 기능.
- * 기존 Curation Space가 공유 키로 읽던 monitoring 도메인 로직을 그대로 재사용하고,
+ * AdminMetricsService의 집계 로직을 사용하고,
  * 푸 다이어리 DB에 이미 있는 이메일·표시 이름·상태를 붙여 반환한다.
  */
 @Injectable()
@@ -64,16 +64,16 @@ export class AdminService {
   private readonly logger = new Logger(AdminService.name);
 
   constructor(
-    private readonly monitoring: MonitoringService,
+    private readonly metrics: AdminMetricsService,
     private readonly config: ConfigService,
   ) {}
 
   activity(days = 30) {
-    return this.monitoring.usage(days);
+    return this.metrics.usage(days);
   }
 
   async accounts(after?: string, date?: string) {
-    const page = await this.monitoring.accounts(after, date);
+    const page = await this.metrics.accounts(after, date);
     const profiles = await this.profileMap(page.ids);
     return {
       date: date ?? null,
@@ -83,7 +83,7 @@ export class AdminService {
   }
 
   async accessLogs(after?: AccessLogCursor) {
-    const page = await this.monitoring.accessLogs(after);
+    const page = await this.metrics.accessLogs(after);
     const profiles = await this.profileMap(
       page.logs.map((log) => log.mercuryUserId),
     );
@@ -101,7 +101,7 @@ export class AdminService {
   }
 
   async inactiveAccounts(days = 30, after?: string) {
-    const page = await this.monitoring.inactiveAccounts(days, after);
+    const page = await this.metrics.inactiveAccounts(days, after);
     const profiles = await this.profileMap(
       page.accounts.map((account) => account.id),
     );
@@ -212,7 +212,7 @@ export class AdminService {
   }
 
   private async profileMap(ids: string[]) {
-    const rows = await this.monitoring.profiles(ids);
+    const rows = await this.metrics.profiles(ids);
     return new Map(rows.map((row) => [row.id, row]));
   }
 

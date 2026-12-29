@@ -54,7 +54,6 @@
 - **로그인·권한**: 기존 Keycloak(`accounts.mercury-lab.uk/realms/mercury`) OIDC 로그인을 그대로 사용합니다. 로그인 전에는 `/admin`이 `/api/auth/oidc/login?returnTo=/admin`으로 이동하고, 로그인 후 `/admin`으로 돌아옵니다. Access Token의 Keycloak realm 역할 `mercury-admin`이 있는 계정만 대시보드를 볼 수 있고, 일반 계정은 403 안내 화면이 표시됩니다.
 - **조회 화면**: 운영 현황(최근 5분 Mercury 실시간 활동·최근 30일 요약), 사용자 활성도, 가입한 통합 계정, 사용자 접속 기록, 30일 이상 미접속 계정(휴면 상태 포함).
 - **실시간 활동**: 관리자 본인의 Access Token으로 Mercury Identity의 `/v1/admin/presence/summary`를 조회하므로 별도의 계정 연결이나 API 키가 필요 없습니다.
-- **호환성**: 예전 Curation Space가 사용하던 `/monitoring/v1/*` 공유 키 API는 Curation Space가 내려가기 전까지 그대로 유지합니다.
 
 ## 모바일에서 앱처럼 쓰기 (PWA)
 

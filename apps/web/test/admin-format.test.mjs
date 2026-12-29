@@ -23,7 +23,6 @@ test("admin lists label account status and access events in Korean", () => {
 test("presence service codes use the product names", () => {
   assert.equal(serviceLabel("poo-diary"), "푸 다이어리");
   assert.equal(serviceLabel("household-budget"), "씀씀이표");
-  assert.equal(serviceLabel("curation"), "큐레이션");
   assert.equal(serviceLabel("new-service"), "new-service");
 });
 
