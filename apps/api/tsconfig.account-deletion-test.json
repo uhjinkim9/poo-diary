@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.metrics-test.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist-test/account-deletion",
+    "types": ["node", "fastify"]
+  },
+  "files": [
+    "src/auth/account-deletion.ts",
+    "src/auth/auth.service.ts",
+    "src/auth/users.controller.ts"
+  ]
+}

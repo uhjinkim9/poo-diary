@@ -30,6 +30,7 @@ import {hasMercuryAdminRole} from "./admin-role";
 import {createPkcePair, safeInternalPath} from "./auth.utils";
 import {MercuryIdentityService} from "./mercury-identity.service";
 import {DormantAccountException} from "./dormant-account.exception";
+import {deletePooDiaryAccountData} from "./account-deletion";
 
 interface OidcMetadata {
   authorization_endpoint: string;
@@ -882,6 +883,56 @@ export class AuthService {
     const updated = (raw as ProfilePreferences[])[0];
     if (!updated) throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
     return updated;
+  }
+
+  /**
+   * 푸 다이어리 앱 계정(mercury_user)과 그 계정의 모든 기록을 영구 삭제한다.
+   * Mercury Lab 통합계정(Keycloak)과 다른 서비스의 데이터는 건드리지 않으므로
+   * Keycloak 로그아웃(end_session)은 호출하지 않고 앱 세션 쿠키만 만료한다.
+   */
+  async deleteAccount(
+    request: FastifyRequest,
+  ): Promise<{deleted: true; cookies: string[]}> {
+    const principal = await this.resolvePrincipal(request);
+    if (!principal) {
+      throw new UnauthorizedException("로그인이 필요합니다.");
+    }
+    const mercuryUserId = principal.mercuryUserId;
+    await this.dataSource.transaction(async (manager) => {
+      // 휴면 전환·접속 기록과 같은 순서로 계정 행을 잠가 동시 변경을 막는다.
+      const user = await manager.findOne(MercuryUserEntity, {
+        where: {id: mercuryUserId},
+        lock: {mode: "pessimistic_write"},
+      });
+      if (!user) {
+        throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");
+      }
+      const links = await manager.query<{legacy_device_user_id: string}[]>(
+        `SELECT "legacy_device_user_id" FROM "account_link" WHERE "mercury_user_id" = $1`,
+        [mercuryUserId],
+      );
+      await deletePooDiaryAccountData(
+        manager,
+        mercuryUserId,
+        links.map((link) => link.legacy_device_user_id),
+      );
+    });
+    return {
+      deleted: true,
+      cookies: [
+        this.clearCookie(this.cookieNames.session),
+        this.clearCookie(this.cookieNames.transaction),
+        this.clearCookie(this.cookieNames.attempt),
+        this.clearCookie(this.cookieNames.ssoHint),
+        this.clearCookie(this.cookieNames.dormant),
+        // 다른 Mercury Lab 서비스의 로그인은 유지하되, 푸 다이어리가 곧바로
+        // 조용한 SSO로 다시 로그인해 새 계정을 만들지 않도록 짧게 막는다.
+        this.cookie(this.cookieNames.logout, "1", {
+          maxAge: 300,
+          httpOnly: false,
+        }),
+      ],
+    };
   }
 
   async logout(
