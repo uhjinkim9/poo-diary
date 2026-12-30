@@ -6,6 +6,7 @@ import {DiscordReminderSettings} from "@/components/profile/DiscordReminderSetti
 import {GoalModeCard} from "@/components/profile/GoalModeCard";
 import {CyclePreferenceCard} from "@/components/profile/CyclePreferenceCard";
 import {DataExportCard} from "@/components/profile/DataExportCard";
+import {DeleteAccountCard} from "@/components/profile/DeleteAccountCard";
 import {useProfile} from "@/hooks/useProfile";
 import {useEffect, useState} from "react";
 
@@ -28,11 +29,13 @@ export default function ProfilePage() {
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [isDormant, setIsDormant] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setIsDormant(params.get("dormant") === "1");
     setSessionExpired(params.get("session") === "expired");
+    setAccountDeleted(params.get("deleted") === "1");
     void apiClient
       .get<AuthStatus>("/auth/status")
       .then(({data}) => setAuth(data))
@@ -141,6 +144,15 @@ export default function ProfilePage() {
           </>
         ) : (
           <>
+            {accountDeleted && (
+              <p
+                role="status"
+                className="mb-3 rounded-xl bg-teal-50 px-3 py-2 text-[11px] font-medium text-teal-700"
+              >
+                푸 다이어리 앱 계정과 모든 기록이 삭제되었어요. 통합계정은
+                그대로이니 다시 로그인하면 새로 시작할 수 있어요.
+              </p>
+            )}
             {sessionExpired && (
               <p
                 role="alert"
@@ -269,7 +281,10 @@ export default function ProfilePage() {
         </div>
       </section>
       {loggedIn && (
-        <DataExportCard cycleEnabled={profile?.cycleEnabled === true} />
+        <>
+          <DataExportCard cycleEnabled={profile?.cycleEnabled === true} />
+          <DeleteAccountCard />
+        </>
       )}
     </main>
   );

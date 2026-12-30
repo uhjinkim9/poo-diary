@@ -61,6 +61,12 @@ const STRICT_RATE_LIMIT_RULES: StrictRateLimitRule[] = [
     max: 5,
     timeWindow: "1 minute",
   },
+  {
+    methods: ["DELETE"],
+    path: /^\/users\/me$/,
+    max: 5,
+    timeWindow: "1 minute",
+  },
 ];
 
 /**
