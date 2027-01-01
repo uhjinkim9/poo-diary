@@ -112,7 +112,7 @@ export class AiAdviceService implements OnModuleInit {
     const identity = {userId, adviceDate};
     const profile = await this.source.manager.findOne(MercuryUserEntity, {
       where: {id: userId, accountStatus: "ACTIVE"},
-      select: {goalMode: true, cycleEnabled: true},
+      select: {goalMode: true, cycleEnabled: true, heightCm: true, gender: true},
     });
     if (!profile) throw new NotFoundException("활성 프로필을 찾지 못했어요.");
     const existing = await this.source
@@ -305,6 +305,7 @@ export class AiAdviceService implements OnModuleInit {
     const {bowel, loose, hard, pain, meals, workouts, workedOutToday} = context.summary;
     const input: QuestionContext = {
       goalMode: context.goalMode,
+      ...(context.bodyProfile ? {bodyProfile: context.bodyProfile} : {}),
       summary: {bowel, loose, hard, pain, meals, workouts, workedOutToday},
       measurements: context.measurements.map(({weightKg, skeletalMuscleKg, bodyFatKg, bodyFatPercent}) => ({
         weightKg, skeletalMuscleKg, bodyFatKg, bodyFatPercent,

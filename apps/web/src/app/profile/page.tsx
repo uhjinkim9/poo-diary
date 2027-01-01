@@ -4,6 +4,7 @@ import {apiClient} from "@/lib/apiClient";
 import {AUTH_LOGOUT_EVENT} from "@/components/layout/AuthBootstrap";
 import {DiscordReminderSettings} from "@/components/profile/DiscordReminderSettings";
 import {GoalModeCard} from "@/components/profile/GoalModeCard";
+import {BodyProfileCard} from "@/components/profile/BodyProfileCard";
 import {CyclePreferenceCard} from "@/components/profile/CyclePreferenceCard";
 import {DataExportCard} from "@/components/profile/DataExportCard";
 import {DeleteAccountCard} from "@/components/profile/DeleteAccountCard";
@@ -181,6 +182,7 @@ export default function ProfilePage() {
         )}
       </section>
       {loggedIn && <GoalModeCard />}
+      {loggedIn && <BodyProfileCard />}
       {loggedIn && <CyclePreferenceCard />}
       {(loggedIn || process.env.NODE_ENV === "development") &&
         profile?.cycleEnabled !== false && <DiscordReminderSettings />}

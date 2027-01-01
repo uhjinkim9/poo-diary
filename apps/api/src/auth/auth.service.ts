@@ -863,6 +863,8 @@ export class AuthService {
       roles: user.roles,
       goalMode: user.goalMode,
       cycleEnabled: user.cycleEnabled,
+      heightCm: user.heightCm,
+      gender: user.gender,
     };
   }
 
@@ -871,14 +873,17 @@ export class AuthService {
     if (!principal) {
       throw new UnauthorizedException("로그인이 필요합니다.");
     }
-    if (preferences.goalMode === undefined && preferences.cycleEnabled === undefined) {
+    const changes = Object.fromEntries(
+      Object.entries(preferences).filter(([, value]) => value !== undefined),
+    ) as Partial<ProfilePreferences>;
+    if (Object.keys(changes).length === 0) {
       throw new BadRequestException("변경할 프로필 설정을 보내 주세요.");
     }
     const {raw} = await this.mercuryUsers.createQueryBuilder()
       .update()
-      .set(preferences)
+      .set(changes)
       .where({id: principal.mercuryUserId, accountStatus: "ACTIVE"})
-      .returning(["goalMode", "cycleEnabled"])
+      .returning(["goalMode", "cycleEnabled", "heightCm", "gender"])
       .execute();
     const updated = (raw as ProfilePreferences[])[0];
     if (!updated) throw new UnauthorizedException("사용자 정보를 찾을 수 없습니다.");

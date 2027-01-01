@@ -331,9 +331,9 @@ const todayLossChange = {
   bodyFatPercentagePoints: -1.2,
 };
 
-function contextManager({goalMode = "loss", inbodyRows}) {
+function contextManager({goalMode = "loss", inbodyRows, heightCm = null, gender = null}) {
   return {
-    findOne: async () => ({goalMode, cycleEnabled: false}),
+    findOne: async () => ({goalMode, cycleEnabled: false, heightCm, gender}),
     query: async (sql) => {
       if (sql.includes('FROM "diary_entry"')) return [{recorded: 0}];
       if (sql.includes('FROM "daily_bowel_status"')) return [{days: 0}];
@@ -468,8 +468,16 @@ test("daily advice prompt judges loss mode by body-fat and muscle balance, not w
   assert.match(SYSTEM_PROMPT, /inBodyChange\.focus\.priorityMetrics 순서대로/);
   assert.match(SYSTEM_PROMPT, /bodyFatMetricsMissing이 true이면[\s\S]*체중 변화만으로 감량 성공·실패나 식사량 조절을 판단하지 말고/);
   assert.match(SYSTEM_PROMPT, /체중 증가 자체를 이유로 식사 분량이나 열량을 줄이라고 제안하거나/);
-  assert.match(SYSTEM_PROMPT, /키·성별은 입력에 없으므로 추정하거나 지어내지 않는다/);
+  assert.match(SYSTEM_PROMPT, /inBodyMeasurements의 bmi는 기록된 값이 있을 때만 참고한다/);
   assert.match(SYSTEM_PROMPT, /bodyFatKg ‘체지방량’, bodyFatPercentagePoints ‘체지방률’/);
+  assert.match(
+    SYSTEM_PROMPT,
+    /bodyProfile은 사용자가 프로필에 선택 입력한 키\(heightCm, cm\)와 성별\(gender: female 여성, male 남성, other 기타\)/,
+  );
+  assert.match(
+    SYSTEM_PROMPT,
+    /bodyProfile에 없는 항목의 키·성별은 입력에 없는 것이므로 추정하거나 지어내지 않는다/,
+  );
 });
 
 test("loss-mode advice request sends the body-composition-first context to Gemini", async (t) => {
@@ -533,4 +541,84 @@ test("loss-mode advice request sends the body-composition-first context to Gemin
       bodyFatMetricsMissing: false,
     },
   });
+});
+
+test("context sends profile height and gender only when the user entered them", async () => {
+  const now = new Date("2027-01-01T07:30:00.000Z");
+  const inbodyRows = [
+    {measuredDate: "2027-01-01", weightKg: 57.0, skeletalMuscleKg: 21.5, bodyFatKg: 17.6, bodyFatPercent: 30.9, bmi: 21.3},
+    {measuredDate: "2026-12-21", weightKg: 56.6, skeletalMuscleKg: 21.0, bodyFatKg: 18.1, bodyFatPercent: 32.1, bmi: 21.5},
+  ];
+  const withProfile = await collectAdviceContext(
+    contextManager({inbodyRows, heightCm: 165, gender: "female"}),
+    "user",
+    {goalMode: "loss", cycleEnabled: false, heightCm: 165, gender: "female"},
+    adviceWindow(now),
+  );
+  assert.deepEqual(withProfile.bodyProfile, {heightCm: 165, gender: "female"});
+  assert.equal(withProfile.inBodyChange.focus.priorityMetrics[0], "bodyFatPercent");
+
+  const emptyProfile = await collectAdviceContext(
+    contextManager({inbodyRows}),
+    "user",
+    {goalMode: "loss", cycleEnabled: false, heightCm: null, gender: null},
+    adviceWindow(now),
+  );
+  assert.equal("bodyProfile" in emptyProfile, false);
+
+  const heightOnly = await collectAdviceContext(
+    contextManager({inbodyRows, heightCm: 172}),
+    "user",
+    {goalMode: "maintain", cycleEnabled: false, heightCm: 172, gender: null},
+    adviceWindow(now),
+  );
+  assert.deepEqual(heightOnly.bodyProfile, {heightCm: 172, gender: null});
+});
+
+test("daily advice request forwards height and gender to Gemini with the composition context", async (t) => {
+  let saved;
+  const builder = {
+    insert: () => builder,
+    values: (row) => {
+      saved = row;
+      return builder;
+    },
+    orIgnore: () => builder,
+    execute: async () => {},
+  };
+  const repo = {
+    findOneBy: async () => undefined,
+    findOneByOrFail: async () => ({...saved, id: "one", createdAt: new Date()}),
+    createQueryBuilder: () => builder,
+  };
+  const manager = {
+    findOne: async () => ({goalMode: "loss", cycleEnabled: false, heightCm: 165, gender: "female"}),
+    getRepository: () => repo,
+    query: async (sql) => {
+      if (sql.includes('FROM "diary_entry"')) return [{recorded: 1}];
+      if (sql.includes('FROM "daily_bowel_status"')) return [{days: 0}];
+      if (sql.includes('FROM "inbody_record"')) {
+        return [
+          {measuredDate: "2027-01-01", weightKg: 57.0, skeletalMuscleKg: 21.5, bodyFatKg: 17.6, bodyFatPercent: 30.9, bmi: 21.3},
+          {measuredDate: "2026-12-21", weightKg: 56.6, skeletalMuscleKg: 21.0, bodyFatKg: 18.1, bodyFatPercent: 32.1, bmi: 21.5},
+        ];
+      }
+      return [];
+    },
+  };
+  const source = {
+    manager,
+    getRepository: () => repo,
+    transaction: async (work) => work(manager),
+  };
+  let payload;
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    payload = JSON.parse(options.body);
+    return success();
+  });
+  await createService(source).generateToday("user");
+  const context = JSON.parse(payload.contents[0].parts[0].text);
+  assert.deepEqual(context.bodyProfile, {heightCm: 165, gender: "female"});
+  assert.equal(context.inBodyChange.bodyFatKg, -0.5);
+  assert.equal(context.inBodyChange.focus.bodyFatMetricsMissing, false);
 });

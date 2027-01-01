@@ -19,7 +19,7 @@ const successfulAnswer = () => Response.json({
   }],
 });
 
-function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0, cycleEnabled = true, goalMode = "gain", inbodyRows = [{skeletalMuscleKg: 29.4}, {skeletalMuscleKg: 29.1}]} = {}) {
+function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0, cycleEnabled = true, goalMode = "gain", heightCm = null, gender = null, inbodyRows = [{skeletalMuscleKg: 29.4}, {skeletalMuscleKg: 29.1}]} = {}) {
   const date = adviceWindow(new Date(), 7).today;
   const shiftDay = (offset) => new Date(Date.parse(date + "T00:00:00Z") + offset * 86_400_000).toISOString().slice(0, 10);
   const hour = 3_600_000;
@@ -115,7 +115,7 @@ function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0, cycleEna
     }
     throw new Error("Unexpected SQL");
   };
-  const manager = {query, getRepository: () => repo, findOne: async () => ({goalMode, cycleEnabled})};
+  const manager = {query, getRepository: () => repo, findOne: async () => ({goalMode, cycleEnabled, heightCm, gender})};
   const source = {query, manager, getRepository: () => repo, transaction: (work) => work(manager)};
   const config = {get: (key) => ({
     NODE_ENV: "production", GEMINI_API_KEY: "fake-key", GEMINI_MODEL: "fake-model",
@@ -445,5 +445,35 @@ test("question prompt explains loss-mode body composition priority and missing b
   );
   assert.match(QUESTION_SYSTEM_PROMPT, /체중 증감만으로 감량 성공·실패나 식사량 조절을 단정하지 않는다/);
   assert.match(QUESTION_SYSTEM_PROMPT, /체지방률·체지방량 값이 없으면 체중만으로 평가하지 말고 체지방 수치는 기록에 없다고 밝힌다/);
-  assert.match(QUESTION_SYSTEM_PROMPT, /키·성별은 기록에 없으므로 추정하지 않는다/);
+  assert.match(
+    QUESTION_SYSTEM_PROMPT,
+    /bodyProfile은 프로필에 선택 입력한 키\(heightCm, cm\)와 성별\(gender: female 여성, male 남성, other 기타\)/,
+  );
+  assert.match(QUESTION_SYSTEM_PROMPT, /bodyProfile에 없는 키·성별은 추정하지 않는다/);
+});
+
+test("question context includes profile height and gender only when entered", async (t) => {
+  const measurements = [
+    {weightKg: 57.0, skeletalMuscleKg: 21.5, bodyFatKg: 17.6, bodyFatPercent: 30.9},
+    {weightKg: 56.6, skeletalMuscleKg: 21.0, bodyFatKg: 18.1, bodyFatPercent: 32.1},
+  ];
+  const withProfile = fixture({}, {goalMode: "loss", heightCm: 165, gender: "female", inbodyRows: measurements});
+  const fetch = t.mock.method(globalThis, "fetch", async (_, request) => {
+    const context = JSON.parse(JSON.parse(request.body).contents[0].parts[1].text.split("\n")[1]);
+    assert.deepEqual(context.bodyProfile, {heightCm: 165, gender: "female"});
+    assert.equal(context.goalMode, "loss");
+    return successfulAnswer();
+  });
+  await withProfile.service.ask(user, "체지방률이 줄었는데 체중이 늘었어요.");
+  assert.equal(fetch.mock.callCount(), 1);
+  fetch.mock.restore();
+
+  const withoutProfile = fixture({}, {goalMode: "maintain"});
+  const fetchWithout = t.mock.method(globalThis, "fetch", async (_, request) => {
+    const context = JSON.parse(JSON.parse(request.body).contents[0].parts[1].text.split("\n")[1]);
+    assert.equal("bodyProfile" in context, false);
+    return successfulAnswer();
+  });
+  await withoutProfile.service.ask(user, "오늘 뭐 먹지?");
+  assert.equal(fetchWithout.mock.callCount(), 1);
 });

@@ -1,4 +1,9 @@
-import {FOOD_TAG_META, type GoalMode} from "@poo-diary/shared";
+import {
+  FOOD_TAG_META,
+  type BodyProfile,
+  type Gender,
+  type GoalMode,
+} from "@poo-diary/shared";
 import type {EntityManager} from "typeorm";
 import {
   DAY_MS,
@@ -111,9 +116,18 @@ export async function hasNewRecordsSince(
 export async function collectAdviceContext(
   manager: EntityManager,
   userId: string,
-  profile: {goalMode: GoalMode; cycleEnabled: boolean},
+  profile: {
+    goalMode: GoalMode;
+    cycleEnabled: boolean;
+    heightCm?: number | null;
+    gender?: Gender | null;
+  },
   window: AdviceWindow,
 ) {
+  const bodyProfile: BodyProfile = {
+    heightCm: profile.heightCm ?? null,
+    gender: profile.gender ?? null,
+  };
   const params = [userId, window.since, window.now];
   const gut = (
     await manager.query<
@@ -280,6 +294,9 @@ export async function collectAdviceContext(
       lastWorkoutStreak: streak(workouts.map(({day}) => day)),
       recent: workouts.slice(0, 14),
     },
+    ...(bodyProfile.heightCm !== null || bodyProfile.gender !== null
+      ? {bodyProfile}
+      : {}),
     ...(cycle ? {cycle} : {}),
   };
 }
