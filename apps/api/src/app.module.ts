@@ -44,6 +44,7 @@ import {AddCyclePreferenceAndDailyAdvice1791849600000} from "./migrations/179184
 import {AddDailyAdviceRecordBasis1791936000000} from "./migrations/1791936000000-add-daily-advice-record-basis";
 import {AddVolleyballRecord1792022400000} from "./migrations/1792022400000-add-volleyball-record";
 import {AddAdviceQuestions1792108800000} from "./migrations/1792108800000-add-advice-questions";
+import {AddUserBodyProfile1792195200000} from "./migrations/1792195200000-add-user-body-profile";
 
 @Module({
   imports: [
@@ -86,6 +87,7 @@ import {AddAdviceQuestions1792108800000} from "./migrations/1792108800000-add-ad
           AddDailyAdviceRecordBasis1791936000000,
           AddVolleyballRecord1792022400000,
           AddAdviceQuestions1792108800000,
+          AddUserBodyProfile1792195200000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",

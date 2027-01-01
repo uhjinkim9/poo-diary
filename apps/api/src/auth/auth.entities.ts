@@ -1,4 +1,4 @@
-import {DEFAULT_GOAL_MODE, type GoalMode} from "@poo-diary/shared";
+import {DEFAULT_GOAL_MODE, type Gender, type GoalMode} from "@poo-diary/shared";
 import {
   Column,
   CreateDateColumn,
@@ -56,6 +56,14 @@ export class MercuryUserEntity {
 
   @Column({type: "boolean", default: true})
   cycleEnabled!: boolean;
+
+  /** 프로필에 선택 입력하는 키(cm). 입력하지 않으면 null. */
+  @Column({type: "double precision", nullable: true})
+  heightCm!: number | null;
+
+  /** 프로필에 선택 입력하는 성별. 입력하지 않으면 null. */
+  @Column({type: "varchar", length: 8, nullable: true})
+  gender!: Gender | null;
 
   @CreateDateColumn({type: "timestamptz"})
   createdAt!: Date;

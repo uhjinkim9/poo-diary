@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.metrics-test.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist-test/profile",
+    "types": ["node"]
+  },
+  "files": [
+    "src/auth/dto/update-profile.dto.ts",
+    "src/migrations/1792195200000-add-user-body-profile.ts"
+  ]
+}

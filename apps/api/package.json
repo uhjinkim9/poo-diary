@@ -16,7 +16,8 @@
     "test:record-range": "tsc -p tsconfig.record-range-test.json && node --test test/record-range.test.mjs",
     "test:export": "tsc -p tsconfig.export-test.json && node --test test/export-import.test.mjs",
     "test:admin": "tsc -p tsconfig.admin-test.json && node --test test/admin.test.mjs",
-    "test:account-deletion": "tsc -p tsconfig.account-deletion-test.json && node --test test/account-deletion.test.mjs"
+    "test:account-deletion": "tsc -p tsconfig.account-deletion-test.json && node --test test/account-deletion.test.mjs",
+    "test:profile": "tsc -p tsconfig.profile-test.json && node --test test/profile.test.mjs"
   },
   "dependencies": {
     "@fastify/helmet": "^11.1.1",

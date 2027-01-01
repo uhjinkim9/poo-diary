@@ -71,7 +71,7 @@ export class AdviceQuestionService {
       if (coolingDown) throw new HttpException(COOLDOWN, 429);
       const manager = this.source.manager;
       const profile = await manager.findOne(MercuryUserEntity, {
-        where: {id: userId, accountStatus: "ACTIVE"}, select: {goalMode: true, cycleEnabled: true},
+        where: {id: userId, accountStatus: "ACTIVE"}, select: {goalMode: true, cycleEnabled: true, heightCm: true, gender: true},
       });
       if (!profile) throw new NotFoundException("활성 프로필을 찾지 못했어요.");
       const [summaryRows, measurements, recent] = await Promise.all([
@@ -99,8 +99,11 @@ export class AdviceQuestionService {
         collectQuestionContext(manager, userId, profile, window),
       ]);
       const [summary] = summaryRows;
+      const bodyProfile = {heightCm: profile.heightCm ?? null, gender: profile.gender ?? null};
       const context: QuestionContext = {
-        goalMode: profile.goalMode, summary, measurements, ...recent,
+        goalMode: profile.goalMode,
+        ...(bodyProfile.heightCm !== null || bodyProfile.gender !== null ? {bodyProfile} : {}),
+        summary, measurements, ...recent,
       };
       const generated = await this.advice.requestQuestion(
         question, context, identity.questionDate,

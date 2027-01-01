@@ -1,6 +1,7 @@
 import {
   FOOD_TAGS,
   FOOD_TAG_META,
+  type BodyProfile,
   type FoodTag,
   type GoalMode,
   type WorkoutKind,
@@ -48,6 +49,8 @@ export type QuestionCycleContext = CycleContext;
 
 export interface QuestionContext {
   goalMode: GoalMode;
+  /** 프로필에 입력한 키·성별. 입력하지 않은 항목은 담지 않는다. */
+  bodyProfile?: BodyProfile;
   summary: QuestionSummary;
   measurements: QuestionMeasurement[];
   meals?: QuestionMealsContext;
