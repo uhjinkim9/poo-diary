@@ -15,6 +15,7 @@ import {AdminModule} from "./admin/admin.module";
 import {MetricsModule} from "./metrics/metrics.module";
 import {DormancyModule} from "./dormancy/dormancy.module";
 import {SuggestionsModule} from "./suggestions/suggestions.module";
+import {NoticesModule} from "./notices/notices.module";
 import {AuthModule} from "./auth/auth.module";
 import {ExportModule} from "./export/export.module";
 import {AddMercuryIdentity1725321600000} from "./migrations/1725321600000-add-mercury-identity";
@@ -45,6 +46,7 @@ import {AddDailyAdviceRecordBasis1791936000000} from "./migrations/1791936000000
 import {AddVolleyballRecord1792022400000} from "./migrations/1792022400000-add-volleyball-record";
 import {AddAdviceQuestions1792108800000} from "./migrations/1792108800000-add-advice-questions";
 import {AddUserBodyProfile1792195200000} from "./migrations/1792195200000-add-user-body-profile";
+import {AddPopupNotices1792281600000} from "./migrations/1792281600000-add-popup-notices";
 
 @Module({
   imports: [
@@ -88,6 +90,7 @@ import {AddUserBodyProfile1792195200000} from "./migrations/1792195200000-add-us
           AddVolleyballRecord1792022400000,
           AddAdviceQuestions1792108800000,
           AddUserBodyProfile1792195200000,
+          AddPopupNotices1792281600000,
         ],
         migrationsRun: true,
         // config.get<string>("DB_MIGRATIONS_RUN", "false") === "true",
@@ -113,6 +116,7 @@ import {AddUserBodyProfile1792195200000} from "./migrations/1792195200000-add-us
     MetricsModule,
     DormancyModule,
     SuggestionsModule,
+    NoticesModule,
     ExportModule,
   ],
   controllers: [AppController],

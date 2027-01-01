@@ -67,6 +67,13 @@ const STRICT_RATE_LIMIT_RULES: StrictRateLimitRule[] = [
     max: 5,
     timeWindow: "1 minute",
   },
+  {
+    // 어드민 팝업 공지 저장(썸네일 이미지 본문 포함).
+    methods: ["POST", "PATCH", "DELETE"],
+    path: /^\/admin\/notices(?:\/[^/]+)?$/,
+    max: 30,
+    timeWindow: "1 minute",
+  },
 ];
 
 /**
@@ -74,6 +81,12 @@ const STRICT_RATE_LIMIT_RULES: StrictRateLimitRule[] = [
  * 화면에서 고르는 JSON 파일 상한(10MB)보다 여유를 두어 재직렬화로 조금 커져도 받는다.
  */
 export const EXPORT_IMPORT_BODY_LIMIT_BYTES = 12 * 1024 * 1024;
+
+/**
+ * 어드민 팝업 공지 저장 요청의 최대 본문 크기(2MB).
+ * 썸네일 data URL 상한(700,000자, 500KB 이미지)과 공지 본문을 함께 담을 수 있다.
+ */
+export const NOTICE_ADMIN_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
 
 interface RouteBodyLimitRule {
   methods: string[];
@@ -83,13 +96,18 @@ interface RouteBodyLimitRule {
 
 /**
  * 다른 JSON 요청은 Fastify 기본 제한(1MB)을 그대로 두고,
- * 기록 가져오기 라우트에만 큰 본문 한도를 따로 준다.
+ * 기록 가져오기 라우트와 어드민 팝업 공지 저장 라우트에만 큰 본문 한도를 따로 준다.
  */
 const ROUTE_BODY_LIMIT_RULES: RouteBodyLimitRule[] = [
   {
     methods: ["POST"],
     path: /^\/export\/import$/,
     bodyLimit: EXPORT_IMPORT_BODY_LIMIT_BYTES,
+  },
+  {
+    methods: ["POST", "PATCH"],
+    path: /^\/admin\/notices(?:\/[^/]+)?$/,
+    bodyLimit: NOTICE_ADMIN_BODY_LIMIT_BYTES,
   },
 ];
 

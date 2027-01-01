@@ -8,9 +8,16 @@ import {AdminAccessPanel} from "./AdminAccessPanel";
 import {AdminAccountsPanel} from "./AdminAccountsPanel";
 import {AdminActivityPanel} from "./AdminActivityPanel";
 import {AdminInactivePanel} from "./AdminInactivePanel";
+import {AdminNoticesPanel} from "./AdminNoticesPanel";
 import {AdminOverviewPanel} from "./AdminOverviewPanel";
 
-type AdminTab = "overview" | "accounts" | "activity" | "access" | "inactive";
+type AdminTab =
+  | "overview"
+  | "accounts"
+  | "activity"
+  | "access"
+  | "inactive"
+  | "notices";
 
 const TABS: {id: AdminTab; label: string}[] = [
   {id: "overview", label: "운영 현황"},
@@ -18,6 +25,7 @@ const TABS: {id: AdminTab; label: string}[] = [
   {id: "accounts", label: "가입한 통합 계정"},
   {id: "access", label: "사용자 접속 기록"},
   {id: "inactive", label: "30일 이상 미접속"},
+  {id: "notices", label: "팝업 공지"},
 ];
 
 export function AdminDashboard({me}: {me: AdminMe}) {
@@ -120,6 +128,7 @@ export function AdminDashboard({me}: {me: AdminMe}) {
         )}
         {tab === "access" && <AdminAccessPanel />}
         {tab === "inactive" && <AdminInactivePanel />}
+        {tab === "notices" && <AdminNoticesPanel />}
       </div>
     </main>
   );

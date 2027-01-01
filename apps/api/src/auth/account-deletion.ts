@@ -85,6 +85,11 @@ export async function deletePooDiaryAccountData(
       sql: `DELETE FROM "suggestion_hide" WHERE ${ownerWhere}`,
       params: ownerParams,
     },
+    // 팝업 공지 닫기 기록의 "userId"도 mercury_user_id를 가리킨다.
+    {
+      sql: `DELETE FROM "popup_notice_dismissal" WHERE "userId" = $1`,
+      params: [mercuryUserId],
+    },
     {
       sql: `DELETE FROM "discord_reminder_delivery" WHERE ${ownerWhere}`,
       params: ownerParams,
