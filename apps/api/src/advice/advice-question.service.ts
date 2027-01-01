@@ -91,9 +91,9 @@ export class AdviceQuestionService {
         ) gut
         `, [userId, window.since, window.now, window.firstDay, window.today]),
         manager.query<QuestionMeasurement[]>(`
-          SELECT "weightKg"::float8, "skeletalMuscleKg"::float8, "bodyFatKg"::float8
+          SELECT "weightKg"::float8, "skeletalMuscleKg"::float8, "bodyFatKg"::float8, "bodyFatPercent"::float8
           FROM "inbody_record" WHERE "userId" = $1 AND "measuredAt" BETWEEN $2 AND $3
-          AND ("weightKg" IS NOT NULL OR "skeletalMuscleKg" IS NOT NULL OR "bodyFatKg" IS NOT NULL)
+          AND ("weightKg" IS NOT NULL OR "skeletalMuscleKg" IS NOT NULL OR "bodyFatKg" IS NOT NULL OR "bodyFatPercent" IS NOT NULL)
           ORDER BY "measuredAt" DESC LIMIT 2
         `, [userId, adviceWindow(window.now, 30).since, window.now]),
         collectQuestionContext(manager, userId, profile, window),

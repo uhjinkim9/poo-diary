@@ -19,7 +19,7 @@ const successfulAnswer = () => Response.json({
   }],
 });
 
-function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0, cycleEnabled = true} = {}) {
+function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0, cycleEnabled = true, goalMode = "gain", inbodyRows = [{skeletalMuscleKg: 29.4}, {skeletalMuscleKg: 29.1}]} = {}) {
   const date = adviceWindow(new Date(), 7).today;
   const shiftDay = (offset) => new Date(Date.parse(date + "T00:00:00Z") + offset * 86_400_000).toISOString().slice(0, 10);
   const hour = 3_600_000;
@@ -85,7 +85,8 @@ function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0, cycleEna
     }
     if (sql.includes('FROM "inbody_record"')) {
       assert.equal(params[1].toISOString(), adviceWindow(params[2], 30).since.toISOString());
-      return [{skeletalMuscleKg: 29.4}, {skeletalMuscleKg: 29.1}];
+      assert.match(sql, /"bodyFatPercent"::float8/);
+      return inbodyRows;
     }
     if (sql.includes('AS "mealKey"')) {
       const now = params[2].getTime();
@@ -114,7 +115,7 @@ function fixture(env = {}, {used = 0, cooldown = false, globalUsed = 0, cycleEna
     }
     throw new Error("Unexpected SQL");
   };
-  const manager = {query, getRepository: () => repo, findOne: async () => ({goalMode: "gain", cycleEnabled})};
+  const manager = {query, getRepository: () => repo, findOne: async () => ({goalMode, cycleEnabled})};
   const source = {query, manager, getRepository: () => repo, transaction: (work) => work(manager)};
   const config = {get: (key) => ({
     NODE_ENV: "production", GEMINI_API_KEY: "fake-key", GEMINI_MODEL: "fake-model",
@@ -415,4 +416,34 @@ test("question context reports the current cycle phase and its estimate", async 
   assert.deepEqual(after.cycle, {phase: "월경 종료 후", expectedStart: "2027-01-07"});
   const empty = await collectQuestionContext(managerFor([]), user, profile, window);
   assert.equal("cycle" in empty, false);
+});
+
+test("loss-mode question answers rank body-fat percentage and mass above weight and include body fat percent", async (t) => {
+  const measurements = [
+    {weightKg: 57.0, skeletalMuscleKg: 21.5, bodyFatKg: 17.6, bodyFatPercent: 30.9},
+    {weightKg: 56.6, skeletalMuscleKg: 21.0, bodyFatKg: 18.1, bodyFatPercent: 32.1},
+  ];
+  const {service} = fixture({}, {goalMode: "loss", inbodyRows: measurements});
+  const fetch = t.mock.method(globalThis, "fetch", async (_, request) => {
+    const payload = JSON.parse(request.body);
+    assert.equal(payload.systemInstruction.parts[0].text, QUESTION_SYSTEM_PROMPT);
+    const context = JSON.parse(payload.contents[0].parts[1].text.split("\n")[1]);
+    assert.equal(context.goalMode, "loss");
+    assert.deepEqual(context.measurements, measurements);
+    return successfulAnswer();
+  });
+  await service.ask(user, "체중이 늘었는데 감량이 안 된 걸까요?");
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("question prompt explains loss-mode body composition priority and missing body-fat fallback", () => {
+  assert.match(QUESTION_SYSTEM_PROMPT, /measurements는 최근 30일 안에 측정한 최신 2건의 인바디를 최근 측정 순으로 담고/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /weightKg\(체중\), skeletalMuscleKg\(골격근량\), bodyFatKg\(체지방량\), bodyFatPercent\(체지방률\)/);
+  assert.match(
+    QUESTION_SYSTEM_PROMPT,
+    /goalMode가 loss\(감량\)이면 체중 감소가 아니라 체지방률·체지방량과 골격근량의 균형\(체성분 재조성\)을 최우선 기준으로 답하고/,
+  );
+  assert.match(QUESTION_SYSTEM_PROMPT, /체중 증감만으로 감량 성공·실패나 식사량 조절을 단정하지 않는다/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /체지방률·체지방량 값이 없으면 체중만으로 평가하지 말고 체지방 수치는 기록에 없다고 밝힌다/);
+  assert.match(QUESTION_SYSTEM_PROMPT, /키·성별은 기록에 없으므로 추정하지 않는다/);
 });

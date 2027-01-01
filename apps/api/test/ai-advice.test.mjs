@@ -4,6 +4,14 @@ import test from "node:test";
 import {AiAdviceService} from "../dist-test/advice/advice/ai-advice.service.js";
 import {parseAdvice} from "../dist-test/advice/advice/advice-model.js";
 import {SYSTEM_PROMPT} from "../dist-test/advice/advice/advice-prompts.js";
+import {
+  COMPOSITION_PRIORITY,
+  compositionFocus,
+} from "../dist-test/advice/advice/advice-composition.js";
+import {
+  adviceWindow,
+  collectAdviceContext,
+} from "../dist-test/advice/advice/advice-context.js";
 
 const require = createRequire(import.meta.url);
 const timers = require("node:timers/promises");
@@ -314,4 +322,215 @@ test("refresh regenerates today's advice and overwrites the existing row", async
   assert.equal(insertCalls, 0);
   assert.equal(result.advice.summary, advice.summary);
   assert.equal(result.advice.stale, false);
+});
+
+const todayLossChange = {
+  weightKg: 0.4,
+  skeletalMuscleKg: 0.5,
+  bodyFatKg: -0.5,
+  bodyFatPercentagePoints: -1.2,
+};
+
+function contextManager({goalMode = "loss", inbodyRows}) {
+  return {
+    findOne: async () => ({goalMode, cycleEnabled: false}),
+    query: async (sql) => {
+      if (sql.includes('FROM "diary_entry"')) return [{recorded: 0}];
+      if (sql.includes('FROM "daily_bowel_status"')) return [{days: 0}];
+      if (sql.includes('FROM "inbody_record"')) {
+        assert.match(sql, /"bodyFatPercent", "bmi"/);
+        return inbodyRows;
+      }
+      if (sql.includes('FROM "food_entry"')) return [];
+      if (sql.includes('FROM "workout_session"')) return [];
+      if (sql.includes('FROM "menstrual_cycle"')) throw new Error("cycle disabled");
+      return [];
+    },
+  };
+}
+
+test("loss-mode composition focus ranks body-fat percentage and mass before weight", () => {
+  assert.deepEqual(COMPOSITION_PRIORITY.loss, [
+    "bodyFatPercent",
+    "bodyFatKg",
+    "skeletalMuscleKg",
+    "weightKg",
+  ]);
+  assert.deepEqual(COMPOSITION_PRIORITY.gain, [
+    "skeletalMuscleKg",
+    "weightKg",
+    "bodyFatPercent",
+    "bodyFatKg",
+  ]);
+  assert.deepEqual(compositionFocus("loss", todayLossChange), {
+    priorityMetrics: [
+      "bodyFatPercent",
+      "bodyFatKg",
+      "skeletalMuscleKg",
+      "weightKg",
+    ],
+    bodyFatMetricsMissing: false,
+  });
+  // 체지방률이 비어도 체지방량이 있으면 체지방 지표로 판단한다.
+  assert.deepEqual(
+    compositionFocus("loss", {
+      ...todayLossChange,
+      bodyFatPercentagePoints: null,
+    }),
+    {
+      priorityMetrics: ["bodyFatKg", "skeletalMuscleKg", "weightKg"],
+      bodyFatMetricsMissing: false,
+    },
+  );
+  // 체지방률·체지방량이 모두 비면 체중만으로 감량을 판단하지 않도록 표시한다.
+  assert.deepEqual(
+    compositionFocus("loss", {
+      weightKg: 0.4,
+      skeletalMuscleKg: 0.5,
+      bodyFatKg: null,
+      bodyFatPercentagePoints: null,
+    }),
+    {
+      priorityMetrics: ["skeletalMuscleKg", "weightKg"],
+      bodyFatMetricsMissing: true,
+    },
+  );
+  // 증량 모드는 기존처럼 골격근량·체중을 먼저 본다.
+  assert.deepEqual(compositionFocus("gain", todayLossChange).priorityMetrics, [
+    "skeletalMuscleKg",
+    "weightKg",
+    "bodyFatPercent",
+    "bodyFatKg",
+  ]);
+  assert.equal(compositionFocus("maintain", todayLossChange).bodyFatMetricsMissing, false);
+});
+
+test("loss-mode context keeps today's weight gain next to body-fat loss and muscle gain", async () => {
+  const now = new Date("2027-01-01T07:30:00.000Z");
+  const context = await collectAdviceContext(
+    contextManager({
+      inbodyRows: [
+        {measuredDate: "2027-01-01", weightKg: 57.0, skeletalMuscleKg: 21.5, bodyFatKg: 17.6, bodyFatPercent: 30.9, bmi: 21.3},
+        {measuredDate: "2026-12-21", weightKg: 56.6, skeletalMuscleKg: 21.0, bodyFatKg: 18.1, bodyFatPercent: 32.1, bmi: 21.5},
+      ],
+    }),
+    "user",
+    {goalMode: "loss", cycleEnabled: false},
+    adviceWindow(now),
+  );
+  assert.deepEqual(context.inBodyChange, {
+    previousMeasuredDate: "2026-12-21",
+    weightKg: 0.4,
+    skeletalMuscleKg: 0.5,
+    bodyFatKg: -0.5,
+    bodyFatPercentagePoints: -1.2,
+    focus: {
+      priorityMetrics: [
+        "bodyFatPercent",
+        "bodyFatKg",
+        "skeletalMuscleKg",
+        "weightKg",
+      ],
+      bodyFatMetricsMissing: false,
+    },
+  });
+  assert.equal(context.inBodyMeasurements[0].bmi, 21.3);
+});
+
+test("loss-mode context flags missing body-fat values instead of judging by weight alone", async () => {
+  const now = new Date("2027-01-01T07:30:00.000Z");
+  const context = await collectAdviceContext(
+    contextManager({
+      inbodyRows: [
+        {measuredDate: "2027-01-01", weightKg: 57.0, skeletalMuscleKg: 21.5, bodyFatKg: null, bodyFatPercent: null, bmi: null},
+        {measuredDate: "2026-12-21", weightKg: 56.6, skeletalMuscleKg: 21.0, bodyFatKg: null, bodyFatPercent: null, bmi: null},
+      ],
+    }),
+    "user",
+    {goalMode: "loss", cycleEnabled: false},
+    adviceWindow(now),
+  );
+  assert.deepEqual(context.inBodyChange.focus, {
+    priorityMetrics: ["skeletalMuscleKg", "weightKg"],
+    bodyFatMetricsMissing: true,
+  });
+  assert.equal(context.inBodyChange.bodyFatKg, null);
+  assert.equal(context.inBodyChange.bodyFatPercentagePoints, null);
+});
+
+test("daily advice prompt judges loss mode by body-fat and muscle balance, not weight alone", () => {
+  assert.match(
+    SYSTEM_PROMPT,
+    /goalMode가 loss\(감량\)이면 목표는 무조건적인 체중 감소가 아니라 체지방률·체지방량을 줄이면서 골격근량을 유지·증가시키는 체성분 균형\(재조성\)이다/,
+  );
+  assert.match(SYSTEM_PROMPT, /체지방률 변화\(%p\)와 체지방량 변화\(kg\)를 최우선 기준으로 삼고/);
+  assert.match(SYSTEM_PROMPT, /체중 변화\(kg\)는 참고로만 쓴다/);
+  assert.match(SYSTEM_PROMPT, /inBodyChange\.focus\.priorityMetrics 순서대로/);
+  assert.match(SYSTEM_PROMPT, /bodyFatMetricsMissing이 true이면[\s\S]*체중 변화만으로 감량 성공·실패나 식사량 조절을 판단하지 말고/);
+  assert.match(SYSTEM_PROMPT, /체중 증가 자체를 이유로 식사 분량이나 열량을 줄이라고 제안하거나/);
+  assert.match(SYSTEM_PROMPT, /키·성별은 입력에 없으므로 추정하거나 지어내지 않는다/);
+  assert.match(SYSTEM_PROMPT, /bodyFatKg ‘체지방량’, bodyFatPercentagePoints ‘체지방률’/);
+});
+
+test("loss-mode advice request sends the body-composition-first context to Gemini", async (t) => {
+  const saved = {};
+  const builder = {
+    insert: () => builder,
+    values: (row) => {
+      Object.assign(saved, row);
+      return builder;
+    },
+    orIgnore: () => builder,
+    execute: async () => {},
+  };
+  const repo = {
+    findOneBy: async () => (saved.adviceDate ? {...saved, id: "one", createdAt: new Date()} : undefined),
+    findOneByOrFail: async () => ({...saved, id: "one", createdAt: new Date()}),
+    createQueryBuilder: () => builder,
+  };
+  const manager = {
+    findOne: async () => ({goalMode: "loss", cycleEnabled: false}),
+    getRepository: () => repo,
+    query: async (sql) => {
+      if (sql.includes('FROM "diary_entry"')) return [{recorded: 1}];
+      if (sql.includes('FROM "daily_bowel_status"')) return [{days: 0}];
+      if (sql.includes('FROM "inbody_record"')) {
+        return [
+          {measuredDate: "2027-01-01", weightKg: 57.0, skeletalMuscleKg: 21.5, bodyFatKg: 17.6, bodyFatPercent: 30.9, bmi: 21.3},
+          {measuredDate: "2026-12-21", weightKg: 56.6, skeletalMuscleKg: 21.0, bodyFatKg: 18.1, bodyFatPercent: 32.1, bmi: 21.5},
+        ];
+      }
+      return [];
+    },
+  };
+  const source = {
+    manager,
+    getRepository: () => repo,
+    transaction: async (work) => work(manager),
+  };
+  let payload;
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    payload = JSON.parse(options.body);
+    return success();
+  });
+  await createService(source).generateToday("user");
+  assert.equal(payload.systemInstruction.parts[0].text, SYSTEM_PROMPT);
+  const context = JSON.parse(payload.contents[0].parts[0].text);
+  assert.equal(context.goalMode, "loss");
+  assert.deepEqual(context.inBodyChange, {
+    previousMeasuredDate: "2026-12-21",
+    weightKg: 0.4,
+    skeletalMuscleKg: 0.5,
+    bodyFatKg: -0.5,
+    bodyFatPercentagePoints: -1.2,
+    focus: {
+      priorityMetrics: [
+        "bodyFatPercent",
+        "bodyFatKg",
+        "skeletalMuscleKg",
+        "weightKg",
+      ],
+      bodyFatMetricsMissing: false,
+    },
+  });
 });
