@@ -8,6 +8,7 @@ import {
   koreaDate,
   koreaStartOfDay,
 } from "../common/korea-date";
+import {compositionFocus} from "./advice-composition";
 
 export function adviceWindow(now: Date, days = 14) {
   const today = koreaDate(now);
@@ -212,11 +213,12 @@ export async function collectAdviceContext(
       skeletalMuscleKg: number | null;
       bodyFatKg: number | null;
       bodyFatPercent: number | null;
+      bmi: number | null;
     }[]
   >(
     `
     SELECT to_char("measuredAt" AT TIME ZONE '${KOREA_TIME_ZONE}', 'YYYY-MM-DD') AS "measuredDate",
-           "weightKg", "skeletalMuscleKg", "bodyFatKg", "bodyFatPercent"
+           "weightKg", "skeletalMuscleKg", "bodyFatKg", "bodyFatPercent", "bmi"
       FROM "inbody_record" WHERE "userId" = $1 AND "measuredAt" <= $2
       AND ("weightKg" IS NOT NULL OR "skeletalMuscleKg" IS NOT NULL OR "bodyFatKg" IS NOT NULL OR "bodyFatPercent" IS NOT NULL)
       ORDER BY "measuredAt" DESC LIMIT 3
@@ -228,10 +230,9 @@ export async function collectAdviceContext(
     latest === null || previous === null
       ? null
       : Number((latest - previous).toFixed(2));
-  const inBodyChange =
+  const compositionChange =
     inBody && previousInBody
       ? {
-          previousMeasuredDate: previousInBody.measuredDate,
           weightKg: delta(inBody.weightKg, previousInBody.weightKg),
           skeletalMuscleKg: delta(
             inBody.skeletalMuscleKg,
@@ -242,6 +243,14 @@ export async function collectAdviceContext(
             inBody.bodyFatPercent,
             previousInBody.bodyFatPercent,
           ),
+        }
+      : undefined;
+  const inBodyChange =
+    compositionChange && previousInBody
+      ? {
+          previousMeasuredDate: previousInBody.measuredDate,
+          ...compositionChange,
+          focus: compositionFocus(profile.goalMode, compositionChange),
         }
       : undefined;
   const cycle = profile.cycleEnabled

@@ -25,6 +25,7 @@ export interface QuestionMeasurement {
   weightKg: number | null;
   skeletalMuscleKg: number | null;
   bodyFatKg: number | null;
+  bodyFatPercent: number | null;
 }
 
 /**

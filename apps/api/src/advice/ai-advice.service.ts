@@ -306,8 +306,8 @@ export class AiAdviceService implements OnModuleInit {
     const input: QuestionContext = {
       goalMode: context.goalMode,
       summary: {bowel, loose, hard, pain, meals, workouts, workedOutToday},
-      measurements: context.measurements.map(({weightKg, skeletalMuscleKg, bodyFatKg}) => ({
-        weightKg, skeletalMuscleKg, bodyFatKg,
+      measurements: context.measurements.map(({weightKg, skeletalMuscleKg, bodyFatKg, bodyFatPercent}) => ({
+        weightKg, skeletalMuscleKg, bodyFatKg, bodyFatPercent,
       })),
       ...(context.meals ? {meals: context.meals} : {}),
       ...(context.workouts ? {workouts: context.workouts} : {}),
