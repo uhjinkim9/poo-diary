@@ -20,6 +20,7 @@ const EXPECTED_DELETE_ORDER = [
   "advice_questions",
   "advice_question_gate",
   "suggestion_hide",
+  "popup_notice_dismissal",
   "discord_reminder_delivery",
   "discord_reminder_setting",
   "account_link",
@@ -123,6 +124,7 @@ test("앱 탈퇴는 사용자와 연결된 모든 푸 다이어리 테이블을 
     "daily_advice",
     "advice_questions",
     "advice_question_gate",
+    "popup_notice_dismissal",
   ]) {
     assert.deepEqual(byTable[table].params, ["mercury-1"], table);
     assert.match(byTable[table].sql, /"userId" = \$1/);

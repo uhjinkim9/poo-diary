@@ -4,6 +4,8 @@
  * mercury-admin을 확인한 뒤에만 데이터를 돌려준다.
  */
 
+import type {NoticeDraftInput} from "@/lib/noticeFormat";
+
 export type AdminMe = {
   admin: true;
   mercuryUserId: string;
@@ -80,6 +82,26 @@ export type AdminPresence =
     }
   | {status: "forbidden" | "unauthorized" | "unavailable"};
 
+/** 어드민 콘솔에서 보는 팝업 공지. */
+export type AdminNotice = {
+  id: string;
+  title: string;
+  body: string;
+  thumbnailUrl: string | null;
+  startsAt: string;
+  endsAt: string;
+  allowHideDay: boolean;
+  allowHideWeek: boolean;
+  isActive: boolean;
+  priority: number;
+  ctaLabel: string | null;
+  ctaUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminNotices = {notices: AdminNotice[]};
+
 export class AdminRequestError extends Error {
   constructor(
     readonly status: number,
@@ -96,9 +118,33 @@ export const ADMIN_LOGIN_URL = `/api/auth/oidc/login?returnTo=${encodeURICompone
 /** 일반 계정으로 로그인된 브라우저에서 Keycloak 로그인 화면을 다시 띄운다. */
 export const ADMIN_RELOGIN_URL = `${ADMIN_LOGIN_URL}&prompt=login`;
 
+/** 서버 검증 오류(Nest ValidationPipe의 message)를 사람이 읽을 문장 하나로 꺼낸다. */
+async function adminErrorMessage(response: Response): Promise<string> {
+  const fallback = "관리자 요청을 처리하지 못했어요.";
+  try {
+    const body = (await response.json()) as {message?: unknown};
+    if (typeof body?.message === "string" && body.message) return body.message;
+    if (Array.isArray(body?.message) && typeof body.message[0] === "string")
+      return body.message[0];
+  } catch {
+    // 본문이 JSON이 아니면 기본 문구를 쓴다.
+  }
+  return fallback;
+}
+
 async function adminRequest<T>(
   path: string,
-  {params, signal}: {params?: Record<string, string | undefined>; signal?: AbortSignal} = {},
+  {
+    params,
+    signal,
+    method = "GET",
+    body,
+  }: {
+    params?: Record<string, string | undefined>;
+    signal?: AbortSignal;
+    method?: "GET" | "POST" | "PATCH" | "DELETE";
+    body?: unknown;
+  } = {},
 ): Promise<T> {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params ?? {})) {
@@ -106,13 +152,21 @@ async function adminRequest<T>(
   }
   const search = query.toString();
   const suffix = search ? `?${search}` : "";
+  const hasBody = body !== undefined;
   const response = await fetch(`/api/admin${path}${suffix}`, {
+    method,
     credentials: "include",
     cache: "no-store",
-    headers: {Accept: "application/json"},
+    headers: hasBody
+      ? {Accept: "application/json", "Content-Type": "application/json"}
+      : {Accept: "application/json"},
+    body: hasBody ? JSON.stringify(body) : undefined,
     signal,
   });
-  if (!response.ok) throw new AdminRequestError(response.status);
+  if (!response.ok) {
+    throw new AdminRequestError(response.status, await adminErrorMessage(response));
+  }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -149,5 +203,33 @@ export const adminApi = {
   },
   presence(signal?: AbortSignal) {
     return adminRequest<AdminPresence>("/presence/summary", {signal});
+  },
+  /** 팝업 공지: 관리자만 조회·생성·수정·삭제할 수 있다. */
+  notices(signal?: AbortSignal) {
+    return adminRequest<AdminNotices>("/notices", {signal});
+  },
+  createNotice(input: NoticeDraftInput, signal?: AbortSignal) {
+    return adminRequest<AdminNotice>("/notices", {
+      method: "POST",
+      body: input,
+      signal,
+    });
+  },
+  updateNotice(
+    id: string,
+    input: Partial<NoticeDraftInput>,
+    signal?: AbortSignal,
+  ) {
+    return adminRequest<AdminNotice>(`/notices/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: input,
+      signal,
+    });
+  },
+  deleteNotice(id: string, signal?: AbortSignal) {
+    return adminRequest<void>(`/notices/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      signal,
+    });
   },
 };

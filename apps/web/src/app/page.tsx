@@ -2,6 +2,7 @@
 
 import {useDiaryList} from "@/hooks/useDiary";
 import {DailyAdviceCard} from "@/components/analysis/DailyAdviceCard";
+import {HomePopupNotice} from "@/components/notice/HomePopupNotice";
 import {useFoodEntries} from "@/hooks/useFood";
 import {useWorkouts} from "@/hooks/useWorkout";
 import {buildHomeCalendarEvents, kstToday} from "@/lib/calendarEvents";
@@ -287,6 +288,9 @@ export default function HomePage() {
           <CalendarSkeleton />
         )}
       </section>
+
+      {/* 홈(/)에 들어왔을 때만 어드민 팝업 공지를 조회해 모달로 보여준다. */}
+      <HomePopupNotice />
     </main>
   );
 }

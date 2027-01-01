@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.metrics-test.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist-test/notices",
+    "types": ["node", "fastify"]
+  },
+  "files": [
+    "src/notices/notice-validation.ts",
+    "src/notices/notice-validators.ts",
+    "src/notices/popup-notice.entity.ts",
+    "src/notices/popup-notice-dismissal.entity.ts",
+    "src/notices/dto/create-notice.dto.ts",
+    "src/notices/dto/update-notice.dto.ts",
+    "src/notices/dto/dismiss-notice.dto.ts",
+    "src/notices/notices.service.ts",
+    "src/notices/notices.controller.ts",
+    "src/notices/admin-notices.controller.ts",
+    "src/notices/notices.module.ts",
+    "src/admin/admin.guard.ts",
+    "src/common/security.ts",
+    "src/migrations/1792281600000-add-popup-notices.ts"
+  ]
+}

@@ -17,6 +17,12 @@ const pwaConfig = withPWA({
         /^\/api\/admin(?:\/|$)/.test(url.pathname),
       handler: "NetworkOnly",
     },
+    // 팝업 공지 조회·닫기는 닫는 즉시 반영돼야 하므로 캐시하지 않는다.
+    {
+      urlPattern: ({ url }: { url: URL }) =>
+        /^\/api\/notices(?:\/|$)/.test(url.pathname),
+      handler: "NetworkOnly",
+    },
     {
       urlPattern: ({ url }: { url: URL }) =>
         /\/(?:inbody|users\/me|advice\/(?:today|questions\/today))\/?$/.test(url.pathname),
