@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPkcePair, safeInternalPath } from "../dist-test/auth/auth.utils.js";
+import { createPkcePair, safeInternalPath } from "../dist-test/auth/auth/auth.utils.js";
 
 test("PKCE challenge is the S256 digest of a high-entropy verifier", async () => {
   const { verifier, challenge } = createPkcePair();

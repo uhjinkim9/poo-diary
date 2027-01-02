@@ -63,6 +63,7 @@ interface TokenClaims {
   resource_access?: Record<string, {roles?: string[]}>;
 }
 
+const LAST_SEEN_INTERVAL_MS = 5 * 60 * 1000;
 const DEFAULT_SESSION_TTL_DAYS = 30;
 const SSO_HINT_TTL_SECONDS = 60 * 60 * 24 * 365;
 const AUTH_TRANSACTION_TTL_MS = 10 * 60 * 1000;
@@ -72,6 +73,7 @@ const DEFAULT_APP_BASE_URL = "http://localhost:3000";
 
 @Injectable()
 export class AuthService {
+  private readonly pendingTouches = new Set<string>();
   private metadataCache?: Promise<OidcMetadata>;
   private jwksCache?: {expiresAt: number; keys: JsonWebKey[]};
 
@@ -639,30 +641,30 @@ export class AuthService {
     idHash: string,
     rejectedToken?: string,
     timing?: AuthTiming,
-  ): Promise<boolean> {
+  ): Promise<AppSessionEntity | null> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(AppSessionEntity);
       const snapshot = await repo.findOne({where: {idHash}});
-      if (!snapshot) return false;
+      if (!snapshot) return null;
       const user = await measureAuth(timing, "refreshUserLockMs", () =>
         manager.findOne(MercuryUserEntity, {
           where: {id: snapshot.mercuryUserId},
           lock: {mode: "pessimistic_write"},
         }),
       );
-      if (!user || user.accountStatus === "DORMANT") return false;
+      if (!user || user.accountStatus === "DORMANT") return null;
       const session = await measureAuth(timing, "refreshSessionLockMs", () =>
         repo.findOne({
           where: {idHash},
           lock: {mode: "pessimistic_write"},
         }),
       );
-      if (!session || session.expiresAt.getTime() <= Date.now()) return false;
+      if (!session || session.expiresAt.getTime() <= Date.now()) return null;
       if (
         session.accessTokenExpiresAt.getTime() > Date.now() + 30_000 &&
         session.accessTokenEncrypted !== rejectedToken
       )
-        return true;
+        return session;
       try {
         const tokens = await measureAuth(timing, "exchangeTokenMs", () =>
           this.exchangeToken(
@@ -678,7 +680,7 @@ export class AuthService {
           undefined,
           true,
         );
-        if (claims.sub && claims.sub !== session.mercuryUserId) return false;
+        if (claims.sub && claims.sub !== session.mercuryUserId) return null;
         this.requirePlatformRole(claims);
         session.accessTokenEncrypted = this.encrypt(tokens.access_token);
         session.refreshTokenEncrypted = this.encrypt(tokens.refresh_token);
@@ -687,43 +689,15 @@ export class AuthService {
         session.accessTokenExpiresAt = new Date(
           Date.now() + tokens.expires_in * 1000,
         );
+        if (session.expiresAt.getTime() <= Date.now()) return null;
         session.lastSeenAt = new Date();
         await repo.save(session);
         if (timing) timing.didRefresh = true;
-        return true;
+        return session;
       } catch {
         if (rejectedToken === undefined) await repo.delete({idHash});
-        return false;
+        return null;
       }
-    });
-  }
-
-  /** 세션 재사용 직전에 계정 행을 잠가 휴면 배치와 같은 순서로 확인한다. */
-  private async confirmActiveSession(
-    idHash: string,
-    timing?: AuthTiming,
-  ): Promise<AppSessionEntity | null> {
-    return this.dataSource.transaction(async (manager) => {
-      const sessionRepo = manager.getRepository(AppSessionEntity);
-      const snapshot = await sessionRepo.findOne({where: {idHash}});
-      if (!snapshot) return null;
-      const user = await measureAuth(timing, "userLockMs", () =>
-        manager.findOne(MercuryUserEntity, {
-          where: {id: snapshot.mercuryUserId},
-          lock: {mode: "pessimistic_write"},
-        }),
-      );
-      if (!user || user.accountStatus === "DORMANT") return null;
-      const session = await measureAuth(timing, "sessionLockMs", () =>
-        sessionRepo.findOne({
-          where: {idHash},
-          lock: {mode: "pessimistic_write"},
-        }),
-      );
-      if (!session || session.expiresAt.getTime() <= Date.now()) return null;
-      session.lastSeenAt = new Date();
-      await measureAuth(timing, "saveMs", () => sessionRepo.save(session));
-      return session;
     });
   }
 
@@ -770,33 +744,56 @@ export class AuthService {
     }
   }
 
+  // 휴면 전환과 세션 삭제는 한 트랜잭션이므로, 한 SELECT의 스냅샷에서 둘 다 확인한다.
+  private findActiveSession(idHash: string) {
+    return this.sessions.createQueryBuilder("session")
+      .innerJoin("session.mercuryUser", "account")
+      .where("session.idHash = :idHash", {idHash})
+      .andWhere("account.accountStatus = :status", {status: "ACTIVE"})
+      .getOne();
+  }
+
+  // 휴면 판정은 lastAccessedAt을 사용한다. 세션 활동 기록 실패는 인증에 영향을 주지 않는다.
+  private async touchLastSeen(session: AppSessionEntity, now: number) {
+    const {idHash, lastSeenAt} = session;
+    const threshold = new Date(now - LAST_SEEN_INTERVAL_MS);
+    if (lastSeenAt && lastSeenAt > threshold) return;
+    if (this.pendingTouches.has(idHash)) return;
+    this.pendingTouches.add(idHash);
+    try {
+      await this.sessions.createQueryBuilder()
+        .update(AppSessionEntity)
+        .set({lastSeenAt: new Date(now)})
+        .where('"idHash" = :idHash', {idHash})
+        .andWhere('("lastSeenAt" IS NULL OR "lastSeenAt" <= :threshold)', {threshold})
+        .execute();
+    } catch {
+      // 다음 요청에서 재시도한다. 쿼리 오류에는 세션 식별자가 포함될 수 있다.
+      console.warn("[auth] lastSeenAt update failed");
+    } finally {
+      this.pendingTouches.delete(idHash);
+    }
+  }
+
   private async resolveSession(
     request: FastifyRequest,
     refreshIfNeeded = true,
     timing?: AuthTiming,
   ) {
-    const cookies = this.parseCookies(request);
-    const rawSessionId = cookies[this.cookieNames.session];
-    if (rawSessionId) {
-      const session = await measureAuth(timing, "sessionLookupMs", () =>
-        this.sessions.findOne({where: {idHash: this.hash(rawSessionId)}}),
+    const rawSessionId = this.parseCookies(request)[this.cookieNames.session];
+    if (!rawSessionId) return null;
+    const session = await measureAuth(timing, "sessionLookupMs", () =>
+      this.findActiveSession(this.hash(rawSessionId)),
+    );
+    const now = Date.now();
+    if (!session || session.expiresAt.getTime() <= now) return null;
+    if (refreshIfNeeded && session.accessTokenExpiresAt.getTime() <= now + 30_000) {
+      return measureAuth(timing, "refreshMs", () =>
+        this.refreshSession(session.idHash, undefined, timing),
       );
-      if (session && session.expiresAt.getTime() > Date.now()) {
-        if (
-          !refreshIfNeeded ||
-          session.accessTokenExpiresAt.getTime() > Date.now() + 30_000 ||
-          (await measureAuth(timing, "refreshMs", () =>
-            this.refreshSession(session.idHash, undefined, timing),
-          ))
-        ) {
-          return measureAuth(timing, "lockAndConfirmMs", () =>
-            this.confirmActiveSession(session.idHash, timing),
-          );
-        }
-      }
     }
-
-    return null;
+    void this.touchLastSeen(session, now);
+    return session;
   }
 
   async reportPresence(request: FastifyRequest, timeZone: string) {
@@ -811,9 +808,7 @@ export class AuthService {
         );
         if (status !== 401) return;
       }
-      if (!(await this.refreshSession(session.idHash, token))) return;
-
-      const refreshed = await this.confirmActiveSession(session.idHash);
+      const refreshed = await this.refreshSession(session.idHash, token);
       if (refreshed && refreshed.accessTokenExpiresAt.getTime() > Date.now()) {
         await this.mercuryIdentity.reportPresence(
           this.decrypt(refreshed.accessTokenEncrypted),
